@@ -1,0 +1,16 @@
+{
+  "schemaVersion":1,
+  "scenario":"backlog",
+  "status":"SUCCESS",
+  "revision":"9fd304390bf580cb31ff6d33a37e54f4a52ad33b",
+  "generatedAt":"2026-11-29T10:23:51.637468316Z",
+  "productVersion":"0.0.1",
+  "environment":{"os":"Linux 5.14.0-741.22.1.el9_9.x86_64","architecture":"amd64","host":"ns0270.nanoit.kr","javaVersion":"25.0.5+9-LTS","processors":24,"workDir":"build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/confirmation/work/reference/round-8-POWER_LOSS-DEFAULT-BACKLOG","workDirFileSystem":"xfs"},
+  "config":{"durabilities":["POWER_LOSS"],"backlogCount":1000000,"durationMillis":10000,"warmupMillis":3000,"repeats":1,"payloadBytes":256,"batchSize":100,"chunkSize":100,"publishers":1,"consumers":1,"queueKinds":["DEFAULT"],"depths":["BACKLOG"]},
+  "reproduction":{"command":"./gradlew smokeHarness -Psmoke.args='backlog --durability POWER_LOSS --queue-kind DEFAULT --backlog-count 1000000 --depth BACKLOG --duration-ms 10000 --warmup-ms 3000 --repeat 1 --payload-bytes 256 --batch-size 100 --chunk-size 100 --publishers 1 --consumers 1 --output build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/confirmation/reference/samples/round-8-POWER_LOSS-DEFAULT-BACKLOG.json --work-dir build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/confirmation/work/reference/round-8-POWER_LOSS-DEFAULT-BACKLOG'","args":["backlog","--durability","POWER_LOSS","--queue-kind","DEFAULT","--backlog-count","1000000","--depth","BACKLOG","--duration-ms","10000","--warmup-ms","3000","--repeat","1","--payload-bytes","256","--batch-size","100","--chunk-size","100","--publishers","1","--consumers","1","--output","build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/confirmation/reference/samples/round-8-POWER_LOSS-DEFAULT-BACKLOG.json","--work-dir","build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/confirmation/work/reference/round-8-POWER_LOSS-DEFAULT-BACKLOG"]},
+  "publishedMessages":226400,
+  "settledMessages":52700,
+  "results":[{"durability":"POWER_LOSS","queueKind":"DEFAULT","queueConfig":{"maxDeliveries":null,"deadLetterQueue":null,"singleActiveConsumer":false,"leasedHead":false},"preloadedMessages":1000000,"repeat":1,"startDepth":1000000,"startCounts":{"ready":1000000,"leased":0,"delayed":0},"endDepth":1173700,"endCounts":{"ready":1173700,"leased":0,"delayed":0},"publishedMessages":226400,"settledMessages":52700,"elapsedNanos":10001915490,"publishThroughputMessagesPerSecond":22640.000,"settleThroughputMessagesPerSecond":5270.000,"deliveryLatencyP50Nanos":null,"deliveryLatencyP99Nanos":null,"databasePath":"build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/confirmation/work/reference/round-8-POWER_LOSS-DEFAULT-BACKLOG/backlog-6129994855767201625/power_loss/default/depth-1000000-repeat-1.db"}],
+  "depthRatios":[],
+  "diagnostics":[]
+}

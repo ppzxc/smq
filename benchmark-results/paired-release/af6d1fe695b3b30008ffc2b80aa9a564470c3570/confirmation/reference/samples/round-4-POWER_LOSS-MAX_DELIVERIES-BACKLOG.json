@@ -1,0 +1,16 @@
+{
+  "schemaVersion":1,
+  "scenario":"backlog",
+  "status":"SUCCESS",
+  "revision":"9fd304390bf580cb31ff6d33a37e54f4a52ad33b",
+  "generatedAt":"2026-11-29T09:27:45.286578926Z",
+  "productVersion":"0.0.1",
+  "environment":{"os":"Linux 5.14.0-741.22.1.el9_9.x86_64","architecture":"amd64","host":"ns0270.nanoit.kr","javaVersion":"25.0.5+9-LTS","processors":24,"workDir":"build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/confirmation/work/reference/round-4-POWER_LOSS-MAX_DELIVERIES-BACKLOG","workDirFileSystem":"xfs"},
+  "config":{"durabilities":["POWER_LOSS"],"backlogCount":1000000,"durationMillis":10000,"warmupMillis":3000,"repeats":1,"payloadBytes":256,"batchSize":100,"chunkSize":100,"publishers":1,"consumers":1,"queueKinds":["MAX_DELIVERIES"],"depths":["BACKLOG"]},
+  "reproduction":{"command":"./gradlew smokeHarness -Psmoke.args='backlog --durability POWER_LOSS --queue-kind MAX_DELIVERIES --backlog-count 1000000 --depth BACKLOG --duration-ms 10000 --warmup-ms 3000 --repeat 1 --payload-bytes 256 --batch-size 100 --chunk-size 100 --publishers 1 --consumers 1 --output build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/confirmation/reference/samples/round-4-POWER_LOSS-MAX_DELIVERIES-BACKLOG.json --work-dir build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/confirmation/work/reference/round-4-POWER_LOSS-MAX_DELIVERIES-BACKLOG'","args":["backlog","--durability","POWER_LOSS","--queue-kind","MAX_DELIVERIES","--backlog-count","1000000","--depth","BACKLOG","--duration-ms","10000","--warmup-ms","3000","--repeat","1","--payload-bytes","256","--batch-size","100","--chunk-size","100","--publishers","1","--consumers","1","--output","build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/confirmation/reference/samples/round-4-POWER_LOSS-MAX_DELIVERIES-BACKLOG.json","--work-dir","build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/confirmation/work/reference/round-4-POWER_LOSS-MAX_DELIVERIES-BACKLOG"]},
+  "publishedMessages":6400,
+  "settledMessages":2500,
+  "results":[{"durability":"POWER_LOSS","queueKind":"MAX_DELIVERIES","queueConfig":{"maxDeliveries":5,"deadLetterQueue":"backlog-dlq","singleActiveConsumer":false,"leasedHead":false},"preloadedMessages":1000000,"repeat":1,"startDepth":1000000,"startCounts":{"ready":1000000,"leased":0,"delayed":0},"endDepth":1003900,"endCounts":{"ready":1003900,"leased":0,"delayed":0},"publishedMessages":6400,"settledMessages":2500,"elapsedNanos":10012895625,"publishThroughputMessagesPerSecond":640.000,"settleThroughputMessagesPerSecond":250.000,"deliveryLatencyP50Nanos":null,"deliveryLatencyP99Nanos":null,"databasePath":"build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/confirmation/work/reference/round-4-POWER_LOSS-MAX_DELIVERIES-BACKLOG/backlog-14732868583929603153/power_loss/max_deliveries/depth-1000000-repeat-1.db"}],
+  "depthRatios":[],
+  "diagnostics":[]
+}

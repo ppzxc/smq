@@ -1,0 +1,1849 @@
+{
+  "config": {
+    "backlogCount": 1000000,
+    "batchSize": 100,
+    "chunkSize": 100,
+    "consumers": 1,
+    "depths": [
+      "EMPTY",
+      "BACKLOG"
+    ],
+    "durabilities": [
+      "PROCESS_CRASH",
+      "POWER_LOSS"
+    ],
+    "durationMillis": 10000,
+    "payloadBytes": 256,
+    "publishers": 1,
+    "queueKinds": [
+      "DEFAULT",
+      "MAX_DELIVERIES",
+      "SINGLE_ACTIVE_CONSUMER",
+      "LEASED_HEAD"
+    ],
+    "repeats": 3,
+    "warmupMillis": 3000
+  },
+  "depthRatios": [
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": null,
+      "durability": "PROCESS_CRASH",
+      "publishThroughputRatio": 0.8545700135074291,
+      "queueKind": "DEFAULT",
+      "repeat": 1,
+      "settleThroughputRatio": 1.196319018404908
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": null,
+      "durability": "PROCESS_CRASH",
+      "publishThroughputRatio": 1.1129546904913847,
+      "queueKind": "DEFAULT",
+      "repeat": 2,
+      "settleThroughputRatio": 1.0168970814132103
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": null,
+      "durability": "PROCESS_CRASH",
+      "publishThroughputRatio": 1.0469798657718121,
+      "queueKind": "DEFAULT",
+      "repeat": 3,
+      "settleThroughputRatio": 1.4421052631578948
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": null,
+      "durability": "PROCESS_CRASH",
+      "publishThroughputRatio": 0.8574117647058823,
+      "queueKind": "MAX_DELIVERIES",
+      "repeat": 1,
+      "settleThroughputRatio": 1.3666666666666667
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": null,
+      "durability": "PROCESS_CRASH",
+      "publishThroughputRatio": 1.894035900405327,
+      "queueKind": "MAX_DELIVERIES",
+      "repeat": 2,
+      "settleThroughputRatio": 0.4830827067669173
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": null,
+      "durability": "PROCESS_CRASH",
+      "publishThroughputRatio": 0.8566004672897196,
+      "queueKind": "MAX_DELIVERIES",
+      "repeat": 3,
+      "settleThroughputRatio": 1.7291666666666667
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": null,
+      "durability": "PROCESS_CRASH",
+      "publishThroughputRatio": 0.7381316998468607,
+      "queueKind": "SINGLE_ACTIVE_CONSUMER",
+      "repeat": 1,
+      "settleThroughputRatio": 1.244
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": null,
+      "durability": "PROCESS_CRASH",
+      "publishThroughputRatio": 1.5987981618946625,
+      "queueKind": "SINGLE_ACTIVE_CONSUMER",
+      "repeat": 2,
+      "settleThroughputRatio": 0.2916666666666667
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": null,
+      "durability": "PROCESS_CRASH",
+      "publishThroughputRatio": 1.0476843910806175,
+      "queueKind": "SINGLE_ACTIVE_CONSUMER",
+      "repeat": 3,
+      "settleThroughputRatio": 1.4708171206225682
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": 1.346172467569397,
+      "durability": "PROCESS_CRASH",
+      "publishThroughputRatio": 1.7223917022574742,
+      "queueKind": "LEASED_HEAD",
+      "repeat": 1,
+      "settleThroughputRatio": 0.737649063032368
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": 0.9848426135777616,
+      "durability": "PROCESS_CRASH",
+      "publishThroughputRatio": 1.3384358474812135,
+      "queueKind": "LEASED_HEAD",
+      "repeat": 2,
+      "settleThroughputRatio": 1.8888888888888888
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": 0.9958720939053328,
+      "durability": "PROCESS_CRASH",
+      "publishThroughputRatio": 1.1065627030539311,
+      "queueKind": "LEASED_HEAD",
+      "repeat": 3,
+      "settleThroughputRatio": 0.8943661971830986
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": null,
+      "durability": "POWER_LOSS",
+      "publishThroughputRatio": 1.6216407355021216,
+      "queueKind": "DEFAULT",
+      "repeat": 1,
+      "settleThroughputRatio": 0.23339011925042588
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": null,
+      "durability": "POWER_LOSS",
+      "publishThroughputRatio": 1.054415274463007,
+      "queueKind": "DEFAULT",
+      "repeat": 2,
+      "settleThroughputRatio": 1.1823529411764706
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": null,
+      "durability": "POWER_LOSS",
+      "publishThroughputRatio": 0.7569882777276826,
+      "queueKind": "DEFAULT",
+      "repeat": 3,
+      "settleThroughputRatio": 1.9175824175824177
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": null,
+      "durability": "POWER_LOSS",
+      "publishThroughputRatio": 0.9725738396624473,
+      "queueKind": "MAX_DELIVERIES",
+      "repeat": 1,
+      "settleThroughputRatio": 0.8259325044404974
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": null,
+      "durability": "POWER_LOSS",
+      "publishThroughputRatio": 0.8248847926267281,
+      "queueKind": "MAX_DELIVERIES",
+      "repeat": 2,
+      "settleThroughputRatio": 2.3435897435897437
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": null,
+      "durability": "POWER_LOSS",
+      "publishThroughputRatio": 1.115139637432631,
+      "queueKind": "MAX_DELIVERIES",
+      "repeat": 3,
+      "settleThroughputRatio": 0.5450819672131147
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": null,
+      "durability": "POWER_LOSS",
+      "publishThroughputRatio": 1.471008737092931,
+      "queueKind": "SINGLE_ACTIVE_CONSUMER",
+      "repeat": 1,
+      "settleThroughputRatio": 0.7094339622641509
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": null,
+      "durability": "POWER_LOSS",
+      "publishThroughputRatio": 1.1064891846921796,
+      "queueKind": "SINGLE_ACTIVE_CONSUMER",
+      "repeat": 2,
+      "settleThroughputRatio": 0.5421994884910486
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": null,
+      "durability": "POWER_LOSS",
+      "publishThroughputRatio": 0.831056466302368,
+      "queueKind": "SINGLE_ACTIVE_CONSUMER",
+      "repeat": 3,
+      "settleThroughputRatio": 1.813953488372093
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": 1.174799872749473,
+      "durability": "POWER_LOSS",
+      "publishThroughputRatio": 1.1618975903614457,
+      "queueKind": "LEASED_HEAD",
+      "repeat": 1,
+      "settleThroughputRatio": 1.0155642023346303
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": 0.8382154504491397,
+      "durability": "POWER_LOSS",
+      "publishThroughputRatio": 0.8772334293948126,
+      "queueKind": "LEASED_HEAD",
+      "repeat": 2,
+      "settleThroughputRatio": 1.7485207100591715
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": 0.8640179558454865,
+      "durability": "POWER_LOSS",
+      "publishThroughputRatio": 0.9852240228789323,
+      "queueKind": "LEASED_HEAD",
+      "repeat": 3,
+      "settleThroughputRatio": 1.1341991341991342
+    }
+  ],
+  "environment": {
+    "architecture": "amd64",
+    "host": "ns0270.nanoit.kr",
+    "javaVersion": "25.0.5+9-LTS",
+    "os": "Linux 5.14.0-741.22.1.el9_9.x86_64",
+    "processors": 24,
+    "workDir": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-1-POWER_LOSS-DEFAULT-BACKLOG",
+    "workDirFileSystem": "xfs"
+  },
+  "generatedAt": "2026-11-29T08:36:40.601525+00:00",
+  "measurementStartedAt": "2026-11-29T07:51:51.173101+00:00",
+  "productVersion": "0.1.0-SNAPSHOT",
+  "results": [
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-1-PROCESS_CRASH-DEFAULT-EMPTY/backlog-10303228707597504747/process_crash/default/depth-0-repeat-1.db",
+      "deliveryLatencyP50Nanos": 3498817661,
+      "deliveryLatencyP99Nanos": 7270717346,
+      "durability": "PROCESS_CRASH",
+      "elapsedNanos": 10015781240,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 173200
+      },
+      "endDepth": 173200,
+      "preloadedMessages": 0,
+      "publishThroughputMessagesPerSecond": 22210.0,
+      "publishedMessages": 222100,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": false,
+        "maxDeliveries": null,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "DEFAULT",
+      "repeat": 1,
+      "settleThroughputMessagesPerSecond": 4890.0,
+      "settledMessages": 48900,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 0
+      },
+      "startDepth": 0
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-1-PROCESS_CRASH-DEFAULT-BACKLOG/backlog-9327945824327274044/process_crash/default/depth-1000000-repeat-1.db",
+      "deliveryLatencyP50Nanos": null,
+      "deliveryLatencyP99Nanos": null,
+      "durability": "PROCESS_CRASH",
+      "elapsedNanos": 10014403152,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1131300
+      },
+      "endDepth": 1131300,
+      "preloadedMessages": 1000000,
+      "publishThroughputMessagesPerSecond": 18980.0,
+      "publishedMessages": 189800,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": false,
+        "maxDeliveries": null,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "DEFAULT",
+      "repeat": 1,
+      "settleThroughputMessagesPerSecond": 5850.0,
+      "settledMessages": 58500,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1000000
+      },
+      "startDepth": 1000000
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-2-PROCESS_CRASH-DEFAULT-EMPTY/backlog-1748193448714681232/process_crash/default/depth-0-repeat-1.db",
+      "deliveryLatencyP50Nanos": 2483070225,
+      "deliveryLatencyP99Nanos": 4876224287,
+      "durability": "PROCESS_CRASH",
+      "elapsedNanos": 10007462882,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 91600
+      },
+      "endDepth": 91600,
+      "preloadedMessages": 0,
+      "publishThroughputMessagesPerSecond": 15670.0,
+      "publishedMessages": 156700,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": false,
+        "maxDeliveries": null,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "DEFAULT",
+      "repeat": 2,
+      "settleThroughputMessagesPerSecond": 6510.0,
+      "settledMessages": 65100,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 0
+      },
+      "startDepth": 0
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-2-PROCESS_CRASH-DEFAULT-BACKLOG/backlog-4832129719754701918/process_crash/default/depth-1000000-repeat-1.db",
+      "deliveryLatencyP50Nanos": null,
+      "deliveryLatencyP99Nanos": null,
+      "durability": "PROCESS_CRASH",
+      "elapsedNanos": 10008623260,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1108200
+      },
+      "endDepth": 1108200,
+      "preloadedMessages": 1000000,
+      "publishThroughputMessagesPerSecond": 17440.0,
+      "publishedMessages": 174400,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": false,
+        "maxDeliveries": null,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "DEFAULT",
+      "repeat": 2,
+      "settleThroughputMessagesPerSecond": 6620.0,
+      "settledMessages": 66200,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1000000
+      },
+      "startDepth": 1000000
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-3-PROCESS_CRASH-DEFAULT-EMPTY/backlog-14025597552922466709/process_crash/default/depth-0-repeat-1.db",
+      "deliveryLatencyP50Nanos": 4184901530,
+      "deliveryLatencyP99Nanos": 8484340956,
+      "durability": "PROCESS_CRASH",
+      "elapsedNanos": 10013950374,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 185500
+      },
+      "endDepth": 185500,
+      "preloadedMessages": 0,
+      "publishThroughputMessagesPerSecond": 22350.0,
+      "publishedMessages": 223500,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": false,
+        "maxDeliveries": null,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "DEFAULT",
+      "repeat": 3,
+      "settleThroughputMessagesPerSecond": 3800.0,
+      "settledMessages": 38000,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 0
+      },
+      "startDepth": 0
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-3-PROCESS_CRASH-DEFAULT-BACKLOG/backlog-13074741807068657615/process_crash/default/depth-1000000-repeat-1.db",
+      "deliveryLatencyP50Nanos": null,
+      "deliveryLatencyP99Nanos": null,
+      "durability": "PROCESS_CRASH",
+      "elapsedNanos": 10002532273,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1179200
+      },
+      "endDepth": 1179200,
+      "preloadedMessages": 1000000,
+      "publishThroughputMessagesPerSecond": 23400.0,
+      "publishedMessages": 234000,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": false,
+        "maxDeliveries": null,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "DEFAULT",
+      "repeat": 3,
+      "settleThroughputMessagesPerSecond": 5480.0,
+      "settledMessages": 54800,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1000000
+      },
+      "startDepth": 1000000
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-1-PROCESS_CRASH-MAX_DELIVERIES-EMPTY/backlog-14320889375000070056/process_crash/max_deliveries/depth-0-repeat-1.db",
+      "deliveryLatencyP50Nanos": 3256514093,
+      "deliveryLatencyP99Nanos": 7747960327,
+      "durability": "PROCESS_CRASH",
+      "elapsedNanos": 10010624623,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 167500
+      },
+      "endDepth": 167500,
+      "preloadedMessages": 0,
+      "publishThroughputMessagesPerSecond": 21250.0,
+      "publishedMessages": 212500,
+      "queueConfig": {
+        "deadLetterQueue": "backlog-dlq",
+        "leasedHead": false,
+        "maxDeliveries": 5,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "MAX_DELIVERIES",
+      "repeat": 1,
+      "settleThroughputMessagesPerSecond": 4500.0,
+      "settledMessages": 45000,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 0
+      },
+      "startDepth": 0
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-1-PROCESS_CRASH-MAX_DELIVERIES-BACKLOG/backlog-4414335917121895720/process_crash/max_deliveries/depth-1000000-repeat-1.db",
+      "deliveryLatencyP50Nanos": null,
+      "deliveryLatencyP99Nanos": null,
+      "durability": "PROCESS_CRASH",
+      "elapsedNanos": 10009567815,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1120700
+      },
+      "endDepth": 1120700,
+      "preloadedMessages": 1000000,
+      "publishThroughputMessagesPerSecond": 18220.0,
+      "publishedMessages": 182200,
+      "queueConfig": {
+        "deadLetterQueue": "backlog-dlq",
+        "leasedHead": false,
+        "maxDeliveries": 5,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "MAX_DELIVERIES",
+      "repeat": 1,
+      "settleThroughputMessagesPerSecond": 6150.0,
+      "settledMessages": 61500,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1000000
+      },
+      "startDepth": 1000000
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-2-PROCESS_CRASH-MAX_DELIVERIES-EMPTY/backlog-11144604705535390160/process_crash/max_deliveries/depth-0-repeat-1.db",
+      "deliveryLatencyP50Nanos": 2505102771,
+      "deliveryLatencyP99Nanos": 6458684084,
+      "durability": "PROCESS_CRASH",
+      "elapsedNanos": 10007780546,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 119500
+      },
+      "endDepth": 119500,
+      "preloadedMessages": 0,
+      "publishThroughputMessagesPerSecond": 17270.0,
+      "publishedMessages": 172700,
+      "queueConfig": {
+        "deadLetterQueue": "backlog-dlq",
+        "leasedHead": false,
+        "maxDeliveries": 5,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "MAX_DELIVERIES",
+      "repeat": 2,
+      "settleThroughputMessagesPerSecond": 5320.0,
+      "settledMessages": 53200,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 0
+      },
+      "startDepth": 0
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-2-PROCESS_CRASH-MAX_DELIVERIES-BACKLOG/backlog-10999440161231372793/process_crash/max_deliveries/depth-1000000-repeat-1.db",
+      "deliveryLatencyP50Nanos": null,
+      "deliveryLatencyP99Nanos": null,
+      "durability": "PROCESS_CRASH",
+      "elapsedNanos": 10004025476,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1301400
+      },
+      "endDepth": 1301400,
+      "preloadedMessages": 1000000,
+      "publishThroughputMessagesPerSecond": 32710.0,
+      "publishedMessages": 327100,
+      "queueConfig": {
+        "deadLetterQueue": "backlog-dlq",
+        "leasedHead": false,
+        "maxDeliveries": 5,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "MAX_DELIVERIES",
+      "repeat": 2,
+      "settleThroughputMessagesPerSecond": 2570.0,
+      "settledMessages": 25700,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1000000
+      },
+      "startDepth": 1000000
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-3-PROCESS_CRASH-MAX_DELIVERIES-EMPTY/backlog-17347088908509344380/process_crash/max_deliveries/depth-0-repeat-1.db",
+      "deliveryLatencyP50Nanos": 7762010206,
+      "deliveryLatencyP99Nanos": 8961749726,
+      "durability": "PROCESS_CRASH",
+      "elapsedNanos": 10010560133,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 318400
+      },
+      "endDepth": 318400,
+      "preloadedMessages": 0,
+      "publishThroughputMessagesPerSecond": 34240.0,
+      "publishedMessages": 342400,
+      "queueConfig": {
+        "deadLetterQueue": "backlog-dlq",
+        "leasedHead": false,
+        "maxDeliveries": 5,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "MAX_DELIVERIES",
+      "repeat": 3,
+      "settleThroughputMessagesPerSecond": 2400.0,
+      "settledMessages": 24000,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 0
+      },
+      "startDepth": 0
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-3-PROCESS_CRASH-MAX_DELIVERIES-BACKLOG/backlog-12878053381522604262/process_crash/max_deliveries/depth-1000000-repeat-1.db",
+      "deliveryLatencyP50Nanos": null,
+      "deliveryLatencyP99Nanos": null,
+      "durability": "PROCESS_CRASH",
+      "elapsedNanos": 10007059252,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1251800
+      },
+      "endDepth": 1251800,
+      "preloadedMessages": 1000000,
+      "publishThroughputMessagesPerSecond": 29330.0,
+      "publishedMessages": 293300,
+      "queueConfig": {
+        "deadLetterQueue": "backlog-dlq",
+        "leasedHead": false,
+        "maxDeliveries": 5,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "MAX_DELIVERIES",
+      "repeat": 3,
+      "settleThroughputMessagesPerSecond": 4150.0,
+      "settledMessages": 41500,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1000000
+      },
+      "startDepth": 1000000
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-1-PROCESS_CRASH-SINGLE_ACTIVE_CONSUMER-EMPTY/backlog-13313956934128064602/process_crash/single_active_consumer/depth-0-repeat-1.db",
+      "deliveryLatencyP50Nanos": 4333123424,
+      "deliveryLatencyP99Nanos": 6663726776,
+      "durability": "PROCESS_CRASH",
+      "elapsedNanos": 10008542135,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 145900
+      },
+      "endDepth": 145900,
+      "preloadedMessages": 0,
+      "publishThroughputMessagesPerSecond": 19590.0,
+      "publishedMessages": 195900,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": false,
+        "maxDeliveries": null,
+        "singleActiveConsumer": true
+      },
+      "queueKind": "SINGLE_ACTIVE_CONSUMER",
+      "repeat": 1,
+      "settleThroughputMessagesPerSecond": 5000.0,
+      "settledMessages": 50000,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 0
+      },
+      "startDepth": 0
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-1-PROCESS_CRASH-SINGLE_ACTIVE_CONSUMER-BACKLOG/backlog-2475139735390532894/process_crash/single_active_consumer/depth-1000000-repeat-1.db",
+      "deliveryLatencyP50Nanos": null,
+      "deliveryLatencyP99Nanos": null,
+      "durability": "PROCESS_CRASH",
+      "elapsedNanos": 10005913469,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1082400
+      },
+      "endDepth": 1082400,
+      "preloadedMessages": 1000000,
+      "publishThroughputMessagesPerSecond": 14460.0,
+      "publishedMessages": 144600,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": false,
+        "maxDeliveries": null,
+        "singleActiveConsumer": true
+      },
+      "queueKind": "SINGLE_ACTIVE_CONSUMER",
+      "repeat": 1,
+      "settleThroughputMessagesPerSecond": 6220.0,
+      "settledMessages": 62200,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1000000
+      },
+      "startDepth": 1000000
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-2-PROCESS_CRASH-SINGLE_ACTIVE_CONSUMER-EMPTY/backlog-6340655613205437412/process_crash/single_active_consumer/depth-0-repeat-1.db",
+      "deliveryLatencyP50Nanos": 2755971092,
+      "deliveryLatencyP99Nanos": 8011502879,
+      "durability": "PROCESS_CRASH",
+      "elapsedNanos": 10008200995,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 268500
+      },
+      "endDepth": 268500,
+      "preloadedMessages": 0,
+      "publishThroughputMessagesPerSecond": 28290.0,
+      "publishedMessages": 282900,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": false,
+        "maxDeliveries": null,
+        "singleActiveConsumer": true
+      },
+      "queueKind": "SINGLE_ACTIVE_CONSUMER",
+      "repeat": 2,
+      "settleThroughputMessagesPerSecond": 1440.0,
+      "settledMessages": 14400,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 0
+      },
+      "startDepth": 0
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-2-PROCESS_CRASH-SINGLE_ACTIVE_CONSUMER-BACKLOG/backlog-1087816419602617253/process_crash/single_active_consumer/depth-1000000-repeat-1.db",
+      "deliveryLatencyP50Nanos": null,
+      "deliveryLatencyP99Nanos": null,
+      "durability": "PROCESS_CRASH",
+      "elapsedNanos": 10005328864,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1448100
+      },
+      "endDepth": 1448100,
+      "preloadedMessages": 1000000,
+      "publishThroughputMessagesPerSecond": 45230.0,
+      "publishedMessages": 452300,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": false,
+        "maxDeliveries": null,
+        "singleActiveConsumer": true
+      },
+      "queueKind": "SINGLE_ACTIVE_CONSUMER",
+      "repeat": 2,
+      "settleThroughputMessagesPerSecond": 420.0,
+      "settledMessages": 4200,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1000000
+      },
+      "startDepth": 1000000
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-3-PROCESS_CRASH-SINGLE_ACTIVE_CONSUMER-EMPTY/backlog-3622316325700053104/process_crash/single_active_consumer/depth-0-repeat-1.db",
+      "deliveryLatencyP50Nanos": 7367080823,
+      "deliveryLatencyP99Nanos": 8778504440,
+      "durability": "PROCESS_CRASH",
+      "elapsedNanos": 10009718610,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 265800
+      },
+      "endDepth": 265800,
+      "preloadedMessages": 0,
+      "publishThroughputMessagesPerSecond": 29150.0,
+      "publishedMessages": 291500,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": false,
+        "maxDeliveries": null,
+        "singleActiveConsumer": true
+      },
+      "queueKind": "SINGLE_ACTIVE_CONSUMER",
+      "repeat": 3,
+      "settleThroughputMessagesPerSecond": 2570.0,
+      "settledMessages": 25700,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 0
+      },
+      "startDepth": 0
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-3-PROCESS_CRASH-SINGLE_ACTIVE_CONSUMER-BACKLOG/backlog-8229008746937341224/process_crash/single_active_consumer/depth-1000000-repeat-1.db",
+      "deliveryLatencyP50Nanos": null,
+      "deliveryLatencyP99Nanos": null,
+      "durability": "PROCESS_CRASH",
+      "elapsedNanos": 10005657678,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1267600
+      },
+      "endDepth": 1267600,
+      "preloadedMessages": 1000000,
+      "publishThroughputMessagesPerSecond": 30540.0,
+      "publishedMessages": 305400,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": false,
+        "maxDeliveries": null,
+        "singleActiveConsumer": true
+      },
+      "queueKind": "SINGLE_ACTIVE_CONSUMER",
+      "repeat": 3,
+      "settleThroughputMessagesPerSecond": 3780.0,
+      "settledMessages": 37800,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1000000
+      },
+      "startDepth": 1000000
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-1-PROCESS_CRASH-LEASED_HEAD-EMPTY/backlog-9899101260242107128/process_crash/leased_head/depth-0-repeat-1.db",
+      "deliveryLatencyP50Nanos": 2625822044,
+      "deliveryLatencyP99Nanos": 5858498682,
+      "durability": "PROCESS_CRASH",
+      "elapsedNanos": 10006081838,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 105200
+      },
+      "endDepth": 105200,
+      "preloadedMessages": 0,
+      "publishThroughputMessagesPerSecond": 16390.0,
+      "publishedMessages": 163900,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": true,
+        "maxDeliveries": null,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "LEASED_HEAD",
+      "repeat": 1,
+      "settleThroughputMessagesPerSecond": 5870.0,
+      "settledMessages": 58700,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 0
+      },
+      "startDepth": 0
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-1-PROCESS_CRASH-LEASED_HEAD-BACKLOG/backlog-15541037153393431475/process_crash/leased_head/depth-1000000-repeat-1.db",
+      "deliveryLatencyP50Nanos": 5747384232,
+      "deliveryLatencyP99Nanos": 7886549627,
+      "durability": "PROCESS_CRASH",
+      "elapsedNanos": 10004065107,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 1000000,
+        "ready": 239000
+      },
+      "endDepth": 1239000,
+      "preloadedMessages": 1000000,
+      "publishThroughputMessagesPerSecond": 28230.0,
+      "publishedMessages": 282300,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": true,
+        "maxDeliveries": null,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "LEASED_HEAD",
+      "repeat": 1,
+      "settleThroughputMessagesPerSecond": 4330.0,
+      "settledMessages": 43300,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 1000000,
+        "ready": 0
+      },
+      "startDepth": 1000000
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-2-PROCESS_CRASH-LEASED_HEAD-EMPTY/backlog-5342873839730737354/process_crash/leased_head/depth-0-repeat-1.db",
+      "deliveryLatencyP50Nanos": 4105386574,
+      "deliveryLatencyP99Nanos": 9599204833,
+      "durability": "PROCESS_CRASH",
+      "elapsedNanos": 10004372121,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 353000
+      },
+      "endDepth": 353000,
+      "preloadedMessages": 0,
+      "publishThroughputMessagesPerSecond": 35930.0,
+      "publishedMessages": 359300,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": true,
+        "maxDeliveries": null,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "LEASED_HEAD",
+      "repeat": 2,
+      "settleThroughputMessagesPerSecond": 630.0,
+      "settledMessages": 6300,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 0
+      },
+      "startDepth": 0
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-2-PROCESS_CRASH-LEASED_HEAD-BACKLOG/backlog-14543907929687007701/process_crash/leased_head/depth-1000000-repeat-1.db",
+      "deliveryLatencyP50Nanos": 8876842728,
+      "deliveryLatencyP99Nanos": 9453705976,
+      "durability": "PROCESS_CRASH",
+      "elapsedNanos": 10009502587,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 1000000,
+        "ready": 469000
+      },
+      "endDepth": 1469000,
+      "preloadedMessages": 1000000,
+      "publishThroughputMessagesPerSecond": 48090.0,
+      "publishedMessages": 480900,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": true,
+        "maxDeliveries": null,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "LEASED_HEAD",
+      "repeat": 2,
+      "settleThroughputMessagesPerSecond": 1190.0,
+      "settledMessages": 11900,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 1000000,
+        "ready": 0
+      },
+      "startDepth": 1000000
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-3-PROCESS_CRASH-LEASED_HEAD-EMPTY/backlog-9681144885513998880/process_crash/leased_head/depth-0-repeat-1.db",
+      "deliveryLatencyP50Nanos": 7599478237,
+      "deliveryLatencyP99Nanos": 9300920641,
+      "durability": "PROCESS_CRASH",
+      "elapsedNanos": 10009871247,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 279400
+      },
+      "endDepth": 279400,
+      "preloadedMessages": 0,
+      "publishThroughputMessagesPerSecond": 30780.0,
+      "publishedMessages": 307800,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": true,
+        "maxDeliveries": null,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "LEASED_HEAD",
+      "repeat": 3,
+      "settleThroughputMessagesPerSecond": 2840.0,
+      "settledMessages": 28400,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 0
+      },
+      "startDepth": 0
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-3-PROCESS_CRASH-LEASED_HEAD-BACKLOG/backlog-11506023510294011182/process_crash/leased_head/depth-1000000-repeat-1.db",
+      "deliveryLatencyP50Nanos": 4642069770,
+      "deliveryLatencyP99Nanos": 9262527314,
+      "durability": "PROCESS_CRASH",
+      "elapsedNanos": 10005522961,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 1000000,
+        "ready": 315200
+      },
+      "endDepth": 1315200,
+      "preloadedMessages": 1000000,
+      "publishThroughputMessagesPerSecond": 34060.0,
+      "publishedMessages": 340600,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": true,
+        "maxDeliveries": null,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "LEASED_HEAD",
+      "repeat": 3,
+      "settleThroughputMessagesPerSecond": 2540.0,
+      "settledMessages": 25400,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 1000000,
+        "ready": 0
+      },
+      "startDepth": 1000000
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-1-POWER_LOSS-DEFAULT-EMPTY/backlog-12390470499904084841/power_loss/default/depth-0-repeat-1.db",
+      "deliveryLatencyP50Nanos": 3450172081,
+      "deliveryLatencyP99Nanos": 5970405276,
+      "durability": "POWER_LOSS",
+      "elapsedNanos": 10011967611,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 82700
+      },
+      "endDepth": 82700,
+      "preloadedMessages": 0,
+      "publishThroughputMessagesPerSecond": 14140.0,
+      "publishedMessages": 141400,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": false,
+        "maxDeliveries": null,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "DEFAULT",
+      "repeat": 1,
+      "settleThroughputMessagesPerSecond": 5870.0,
+      "settledMessages": 58700,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 0
+      },
+      "startDepth": 0
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-1-POWER_LOSS-DEFAULT-BACKLOG/backlog-1589374872271491921/power_loss/default/depth-1000000-repeat-1.db",
+      "deliveryLatencyP50Nanos": null,
+      "deliveryLatencyP99Nanos": null,
+      "durability": "POWER_LOSS",
+      "elapsedNanos": 10006709979,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1215600
+      },
+      "endDepth": 1215600,
+      "preloadedMessages": 1000000,
+      "publishThroughputMessagesPerSecond": 22930.0,
+      "publishedMessages": 229300,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": false,
+        "maxDeliveries": null,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "DEFAULT",
+      "repeat": 1,
+      "settleThroughputMessagesPerSecond": 1370.0,
+      "settledMessages": 13700,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1000000
+      },
+      "startDepth": 1000000
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-2-POWER_LOSS-DEFAULT-EMPTY/backlog-15855864397992325785/power_loss/default/depth-0-repeat-1.db",
+      "deliveryLatencyP50Nanos": 5265898245,
+      "deliveryLatencyP99Nanos": 9088435846,
+      "durability": "POWER_LOSS",
+      "elapsedNanos": 10010024255,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 192500
+      },
+      "endDepth": 192500,
+      "preloadedMessages": 0,
+      "publishThroughputMessagesPerSecond": 20950.0,
+      "publishedMessages": 209500,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": false,
+        "maxDeliveries": null,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "DEFAULT",
+      "repeat": 2,
+      "settleThroughputMessagesPerSecond": 1700.0,
+      "settledMessages": 17000,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 0
+      },
+      "startDepth": 0
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-2-POWER_LOSS-DEFAULT-BACKLOG/backlog-6691240284530690781/power_loss/default/depth-1000000-repeat-1.db",
+      "deliveryLatencyP50Nanos": null,
+      "deliveryLatencyP99Nanos": null,
+      "durability": "POWER_LOSS",
+      "elapsedNanos": 10006610559,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1200800
+      },
+      "endDepth": 1200800,
+      "preloadedMessages": 1000000,
+      "publishThroughputMessagesPerSecond": 22090.0,
+      "publishedMessages": 220900,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": false,
+        "maxDeliveries": null,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "DEFAULT",
+      "repeat": 2,
+      "settleThroughputMessagesPerSecond": 2010.0,
+      "settledMessages": 20100,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1000000
+      },
+      "startDepth": 1000000
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-3-POWER_LOSS-DEFAULT-EMPTY/backlog-9537000199352503770/power_loss/default/depth-0-repeat-1.db",
+      "deliveryLatencyP50Nanos": 6446503410,
+      "deliveryLatencyP99Nanos": 9047516411,
+      "durability": "POWER_LOSS",
+      "elapsedNanos": 10004378666,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 203600
+      },
+      "endDepth": 203600,
+      "preloadedMessages": 0,
+      "publishThroughputMessagesPerSecond": 22180.0,
+      "publishedMessages": 221800,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": false,
+        "maxDeliveries": null,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "DEFAULT",
+      "repeat": 3,
+      "settleThroughputMessagesPerSecond": 1820.0,
+      "settledMessages": 18200,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 0
+      },
+      "startDepth": 0
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-3-POWER_LOSS-DEFAULT-BACKLOG/backlog-8576725088581874490/power_loss/default/depth-1000000-repeat-1.db",
+      "deliveryLatencyP50Nanos": null,
+      "deliveryLatencyP99Nanos": null,
+      "durability": "POWER_LOSS",
+      "elapsedNanos": 10007628193,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1133000
+      },
+      "endDepth": 1133000,
+      "preloadedMessages": 1000000,
+      "publishThroughputMessagesPerSecond": 16790.0,
+      "publishedMessages": 167900,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": false,
+        "maxDeliveries": null,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "DEFAULT",
+      "repeat": 3,
+      "settleThroughputMessagesPerSecond": 3490.0,
+      "settledMessages": 34900,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1000000
+      },
+      "startDepth": 1000000
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-1-POWER_LOSS-MAX_DELIVERIES-EMPTY/backlog-9139534841562056096/power_loss/max_deliveries/depth-0-repeat-1.db",
+      "deliveryLatencyP50Nanos": 3563821666,
+      "deliveryLatencyP99Nanos": 6157831435,
+      "durability": "POWER_LOSS",
+      "elapsedNanos": 10005863044,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 85900
+      },
+      "endDepth": 85900,
+      "preloadedMessages": 0,
+      "publishThroughputMessagesPerSecond": 14220.0,
+      "publishedMessages": 142200,
+      "queueConfig": {
+        "deadLetterQueue": "backlog-dlq",
+        "leasedHead": false,
+        "maxDeliveries": 5,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "MAX_DELIVERIES",
+      "repeat": 1,
+      "settleThroughputMessagesPerSecond": 5630.0,
+      "settledMessages": 56300,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 0
+      },
+      "startDepth": 0
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-1-POWER_LOSS-MAX_DELIVERIES-BACKLOG/backlog-3045353264700797346/power_loss/max_deliveries/depth-1000000-repeat-1.db",
+      "deliveryLatencyP50Nanos": null,
+      "deliveryLatencyP99Nanos": null,
+      "durability": "POWER_LOSS",
+      "elapsedNanos": 10010974765,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1091800
+      },
+      "endDepth": 1091800,
+      "preloadedMessages": 1000000,
+      "publishThroughputMessagesPerSecond": 13830.0,
+      "publishedMessages": 138300,
+      "queueConfig": {
+        "deadLetterQueue": "backlog-dlq",
+        "leasedHead": false,
+        "maxDeliveries": 5,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "MAX_DELIVERIES",
+      "repeat": 1,
+      "settleThroughputMessagesPerSecond": 4650.0,
+      "settledMessages": 46500,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1000000
+      },
+      "startDepth": 1000000
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-2-POWER_LOSS-MAX_DELIVERIES-EMPTY/backlog-10182795549109952090/power_loss/max_deliveries/depth-0-repeat-1.db",
+      "deliveryLatencyP50Nanos": 4190808549,
+      "deliveryLatencyP99Nanos": 8795268488,
+      "durability": "POWER_LOSS",
+      "elapsedNanos": 10004155074,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 175800
+      },
+      "endDepth": 175800,
+      "preloadedMessages": 0,
+      "publishThroughputMessagesPerSecond": 19530.0,
+      "publishedMessages": 195300,
+      "queueConfig": {
+        "deadLetterQueue": "backlog-dlq",
+        "leasedHead": false,
+        "maxDeliveries": 5,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "MAX_DELIVERIES",
+      "repeat": 2,
+      "settleThroughputMessagesPerSecond": 1950.0,
+      "settledMessages": 19500,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 0
+      },
+      "startDepth": 0
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-2-POWER_LOSS-MAX_DELIVERIES-BACKLOG/backlog-4529261425301590601/power_loss/max_deliveries/depth-1000000-repeat-1.db",
+      "deliveryLatencyP50Nanos": null,
+      "deliveryLatencyP99Nanos": null,
+      "durability": "POWER_LOSS",
+      "elapsedNanos": 10006895149,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1115400
+      },
+      "endDepth": 1115400,
+      "preloadedMessages": 1000000,
+      "publishThroughputMessagesPerSecond": 16110.0,
+      "publishedMessages": 161100,
+      "queueConfig": {
+        "deadLetterQueue": "backlog-dlq",
+        "leasedHead": false,
+        "maxDeliveries": 5,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "MAX_DELIVERIES",
+      "repeat": 2,
+      "settleThroughputMessagesPerSecond": 4570.0,
+      "settledMessages": 45700,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1000000
+      },
+      "startDepth": 1000000
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-3-POWER_LOSS-MAX_DELIVERIES-EMPTY/backlog-2940623906282243341/power_loss/max_deliveries/depth-0-repeat-1.db",
+      "deliveryLatencyP50Nanos": 5286347261,
+      "deliveryLatencyP99Nanos": 8704228555,
+      "durability": "POWER_LOSS",
+      "elapsedNanos": 10008855415,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 179700
+      },
+      "endDepth": 179700,
+      "preloadedMessages": 0,
+      "publishThroughputMessagesPerSecond": 20410.0,
+      "publishedMessages": 204100,
+      "queueConfig": {
+        "deadLetterQueue": "backlog-dlq",
+        "leasedHead": false,
+        "maxDeliveries": 5,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "MAX_DELIVERIES",
+      "repeat": 3,
+      "settleThroughputMessagesPerSecond": 2440.0,
+      "settledMessages": 24400,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 0
+      },
+      "startDepth": 0
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-3-POWER_LOSS-MAX_DELIVERIES-BACKLOG/backlog-3561257337024513228/power_loss/max_deliveries/depth-1000000-repeat-1.db",
+      "deliveryLatencyP50Nanos": null,
+      "deliveryLatencyP99Nanos": null,
+      "durability": "POWER_LOSS",
+      "elapsedNanos": 10007661012,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1214300
+      },
+      "endDepth": 1214300,
+      "preloadedMessages": 1000000,
+      "publishThroughputMessagesPerSecond": 22760.0,
+      "publishedMessages": 227600,
+      "queueConfig": {
+        "deadLetterQueue": "backlog-dlq",
+        "leasedHead": false,
+        "maxDeliveries": 5,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "MAX_DELIVERIES",
+      "repeat": 3,
+      "settleThroughputMessagesPerSecond": 1330.0,
+      "settledMessages": 13300,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1000000
+      },
+      "startDepth": 1000000
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-1-POWER_LOSS-SINGLE_ACTIVE_CONSUMER-EMPTY/backlog-7265060747895226518/power_loss/single_active_consumer/depth-0-repeat-1.db",
+      "deliveryLatencyP50Nanos": 3412262791,
+      "deliveryLatencyP99Nanos": 5894845572,
+      "durability": "POWER_LOSS",
+      "elapsedNanos": 10010252000,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 72900
+      },
+      "endDepth": 72900,
+      "preloadedMessages": 0,
+      "publishThroughputMessagesPerSecond": 12590.0,
+      "publishedMessages": 125900,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": false,
+        "maxDeliveries": null,
+        "singleActiveConsumer": true
+      },
+      "queueKind": "SINGLE_ACTIVE_CONSUMER",
+      "repeat": 1,
+      "settleThroughputMessagesPerSecond": 5300.0,
+      "settledMessages": 53000,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 0
+      },
+      "startDepth": 0
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-1-POWER_LOSS-SINGLE_ACTIVE_CONSUMER-BACKLOG/backlog-7648625551473215297/power_loss/single_active_consumer/depth-1000000-repeat-1.db",
+      "deliveryLatencyP50Nanos": null,
+      "deliveryLatencyP99Nanos": null,
+      "durability": "POWER_LOSS",
+      "elapsedNanos": 10006815563,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1147600
+      },
+      "endDepth": 1147600,
+      "preloadedMessages": 1000000,
+      "publishThroughputMessagesPerSecond": 18520.0,
+      "publishedMessages": 185200,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": false,
+        "maxDeliveries": null,
+        "singleActiveConsumer": true
+      },
+      "queueKind": "SINGLE_ACTIVE_CONSUMER",
+      "repeat": 1,
+      "settleThroughputMessagesPerSecond": 3760.0,
+      "settledMessages": 37600,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1000000
+      },
+      "startDepth": 1000000
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-2-POWER_LOSS-SINGLE_ACTIVE_CONSUMER-EMPTY/backlog-11808281897863955827/power_loss/single_active_consumer/depth-0-repeat-1.db",
+      "deliveryLatencyP50Nanos": 3896507632,
+      "deliveryLatencyP99Nanos": 7983041858,
+      "durability": "POWER_LOSS",
+      "elapsedNanos": 10009177475,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 141200
+      },
+      "endDepth": 141200,
+      "preloadedMessages": 0,
+      "publishThroughputMessagesPerSecond": 18030.0,
+      "publishedMessages": 180300,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": false,
+        "maxDeliveries": null,
+        "singleActiveConsumer": true
+      },
+      "queueKind": "SINGLE_ACTIVE_CONSUMER",
+      "repeat": 2,
+      "settleThroughputMessagesPerSecond": 3910.0,
+      "settledMessages": 39100,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 0
+      },
+      "startDepth": 0
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-2-POWER_LOSS-SINGLE_ACTIVE_CONSUMER-BACKLOG/backlog-1952402743638170927/power_loss/single_active_consumer/depth-1000000-repeat-1.db",
+      "deliveryLatencyP50Nanos": null,
+      "deliveryLatencyP99Nanos": null,
+      "durability": "POWER_LOSS",
+      "elapsedNanos": 10008543995,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1178300
+      },
+      "endDepth": 1178300,
+      "preloadedMessages": 1000000,
+      "publishThroughputMessagesPerSecond": 19950.0,
+      "publishedMessages": 199500,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": false,
+        "maxDeliveries": null,
+        "singleActiveConsumer": true
+      },
+      "queueKind": "SINGLE_ACTIVE_CONSUMER",
+      "repeat": 2,
+      "settleThroughputMessagesPerSecond": 2120.0,
+      "settledMessages": 21200,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1000000
+      },
+      "startDepth": 1000000
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-3-POWER_LOSS-SINGLE_ACTIVE_CONSUMER-EMPTY/backlog-10760065491250634840/power_loss/single_active_consumer/depth-0-repeat-1.db",
+      "deliveryLatencyP50Nanos": 3872334006,
+      "deliveryLatencyP99Nanos": 9017401768,
+      "durability": "POWER_LOSS",
+      "elapsedNanos": 10011563989,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 202400
+      },
+      "endDepth": 202400,
+      "preloadedMessages": 0,
+      "publishThroughputMessagesPerSecond": 21960.0,
+      "publishedMessages": 219600,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": false,
+        "maxDeliveries": null,
+        "singleActiveConsumer": true
+      },
+      "queueKind": "SINGLE_ACTIVE_CONSUMER",
+      "repeat": 3,
+      "settleThroughputMessagesPerSecond": 1720.0,
+      "settledMessages": 17200,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 0
+      },
+      "startDepth": 0
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-3-POWER_LOSS-SINGLE_ACTIVE_CONSUMER-BACKLOG/backlog-11791028588917528672/power_loss/single_active_consumer/depth-1000000-repeat-1.db",
+      "deliveryLatencyP50Nanos": null,
+      "deliveryLatencyP99Nanos": null,
+      "durability": "POWER_LOSS",
+      "elapsedNanos": 10003458037,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1151300
+      },
+      "endDepth": 1151300,
+      "preloadedMessages": 1000000,
+      "publishThroughputMessagesPerSecond": 18250.0,
+      "publishedMessages": 182500,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": false,
+        "maxDeliveries": null,
+        "singleActiveConsumer": true
+      },
+      "queueKind": "SINGLE_ACTIVE_CONSUMER",
+      "repeat": 3,
+      "settleThroughputMessagesPerSecond": 3120.0,
+      "settledMessages": 31200,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 1000000
+      },
+      "startDepth": 1000000
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-1-POWER_LOSS-LEASED_HEAD-EMPTY/backlog-7899923749437801534/power_loss/leased_head/depth-0-repeat-1.db",
+      "deliveryLatencyP50Nanos": 3837869254,
+      "deliveryLatencyP99Nanos": 6280395207,
+      "durability": "POWER_LOSS",
+      "elapsedNanos": 10013229111,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 81400
+      },
+      "endDepth": 81400,
+      "preloadedMessages": 0,
+      "publishThroughputMessagesPerSecond": 13280.0,
+      "publishedMessages": 132800,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": true,
+        "maxDeliveries": null,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "LEASED_HEAD",
+      "repeat": 1,
+      "settleThroughputMessagesPerSecond": 5140.0,
+      "settledMessages": 51400,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 0
+      },
+      "startDepth": 0
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-1-POWER_LOSS-LEASED_HEAD-BACKLOG/backlog-2549175167309443398/power_loss/leased_head/depth-1000000-repeat-1.db",
+      "deliveryLatencyP50Nanos": 4720819443,
+      "deliveryLatencyP99Nanos": 7378207490,
+      "durability": "POWER_LOSS",
+      "elapsedNanos": 10006458159,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 1000000,
+        "ready": 102100
+      },
+      "endDepth": 1102100,
+      "preloadedMessages": 1000000,
+      "publishThroughputMessagesPerSecond": 15430.0,
+      "publishedMessages": 154300,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": true,
+        "maxDeliveries": null,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "LEASED_HEAD",
+      "repeat": 1,
+      "settleThroughputMessagesPerSecond": 5220.0,
+      "settledMessages": 52200,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 1000000,
+        "ready": 0
+      },
+      "startDepth": 1000000
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-2-POWER_LOSS-LEASED_HEAD-EMPTY/backlog-18160344862953629456/power_loss/leased_head/depth-0-repeat-1.db",
+      "deliveryLatencyP50Nanos": 3593542900,
+      "deliveryLatencyP99Nanos": 7908676110,
+      "durability": "POWER_LOSS",
+      "elapsedNanos": 10010821087,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 139700
+      },
+      "endDepth": 139700,
+      "preloadedMessages": 0,
+      "publishThroughputMessagesPerSecond": 17350.0,
+      "publishedMessages": 173500,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": true,
+        "maxDeliveries": null,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "LEASED_HEAD",
+      "repeat": 2,
+      "settleThroughputMessagesPerSecond": 3380.0,
+      "settledMessages": 33800,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 0
+      },
+      "startDepth": 0
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-2-POWER_LOSS-LEASED_HEAD-BACKLOG/backlog-5909253889289791658/power_loss/leased_head/depth-1000000-repeat-1.db",
+      "deliveryLatencyP50Nanos": 4287106651,
+      "deliveryLatencyP99Nanos": 6629174508,
+      "durability": "POWER_LOSS",
+      "elapsedNanos": 10009802445,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 1000000,
+        "ready": 93100
+      },
+      "endDepth": 1093100,
+      "preloadedMessages": 1000000,
+      "publishThroughputMessagesPerSecond": 15220.0,
+      "publishedMessages": 152200,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": true,
+        "maxDeliveries": null,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "LEASED_HEAD",
+      "repeat": 2,
+      "settleThroughputMessagesPerSecond": 5910.0,
+      "settledMessages": 59100,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 1000000,
+        "ready": 0
+      },
+      "startDepth": 1000000
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-3-POWER_LOSS-LEASED_HEAD-EMPTY/backlog-15148776545410410692/power_loss/leased_head/depth-0-repeat-1.db",
+      "deliveryLatencyP50Nanos": 5801389566,
+      "deliveryLatencyP99Nanos": 8796936915,
+      "durability": "POWER_LOSS",
+      "elapsedNanos": 10005992100,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 186700
+      },
+      "endDepth": 186700,
+      "preloadedMessages": 0,
+      "publishThroughputMessagesPerSecond": 20980.0,
+      "publishedMessages": 209800,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": true,
+        "maxDeliveries": null,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "LEASED_HEAD",
+      "repeat": 3,
+      "settleThroughputMessagesPerSecond": 2310.0,
+      "settledMessages": 23100,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 0,
+        "ready": 0
+      },
+      "startDepth": 0
+    },
+    {
+      "databasePath": "build/release-benchmark/af6d1fe695b3b30008ffc2b80aa9a564470c3570/paired/work/candidate/round-3-POWER_LOSS-LEASED_HEAD-BACKLOG/backlog-4324362819572370824/power_loss/leased_head/depth-1000000-repeat-1.db",
+      "deliveryLatencyP50Nanos": 3622184651,
+      "deliveryLatencyP99Nanos": 7600711451,
+      "durability": "POWER_LOSS",
+      "elapsedNanos": 10008379076,
+      "endCounts": {
+        "delayed": 0,
+        "leased": 1000000,
+        "ready": 180500
+      },
+      "endDepth": 1180500,
+      "preloadedMessages": 1000000,
+      "publishThroughputMessagesPerSecond": 20670.0,
+      "publishedMessages": 206700,
+      "queueConfig": {
+        "deadLetterQueue": null,
+        "leasedHead": true,
+        "maxDeliveries": null,
+        "singleActiveConsumer": false
+      },
+      "queueKind": "LEASED_HEAD",
+      "repeat": 3,
+      "settleThroughputMessagesPerSecond": 2620.0,
+      "settledMessages": 26200,
+      "startCounts": {
+        "delayed": 0,
+        "leased": 1000000,
+        "ready": 0
+      },
+      "startDepth": 1000000
+    }
+  ],
+  "revision": "af6d1fe695b3b30008ffc2b80aa9a564470c3570",
+  "sampleFiles": [
+    "round-1-POWER_LOSS-DEFAULT-BACKLOG.json",
+    "round-1-POWER_LOSS-DEFAULT-EMPTY.json",
+    "round-1-POWER_LOSS-LEASED_HEAD-BACKLOG.json",
+    "round-1-POWER_LOSS-LEASED_HEAD-EMPTY.json",
+    "round-1-POWER_LOSS-MAX_DELIVERIES-BACKLOG.json",
+    "round-1-POWER_LOSS-MAX_DELIVERIES-EMPTY.json",
+    "round-1-POWER_LOSS-SINGLE_ACTIVE_CONSUMER-BACKLOG.json",
+    "round-1-POWER_LOSS-SINGLE_ACTIVE_CONSUMER-EMPTY.json",
+    "round-1-PROCESS_CRASH-DEFAULT-BACKLOG.json",
+    "round-1-PROCESS_CRASH-DEFAULT-EMPTY.json",
+    "round-1-PROCESS_CRASH-LEASED_HEAD-BACKLOG.json",
+    "round-1-PROCESS_CRASH-LEASED_HEAD-EMPTY.json",
+    "round-1-PROCESS_CRASH-MAX_DELIVERIES-BACKLOG.json",
+    "round-1-PROCESS_CRASH-MAX_DELIVERIES-EMPTY.json",
+    "round-1-PROCESS_CRASH-SINGLE_ACTIVE_CONSUMER-BACKLOG.json",
+    "round-1-PROCESS_CRASH-SINGLE_ACTIVE_CONSUMER-EMPTY.json",
+    "round-2-POWER_LOSS-DEFAULT-BACKLOG.json",
+    "round-2-POWER_LOSS-DEFAULT-EMPTY.json",
+    "round-2-POWER_LOSS-LEASED_HEAD-BACKLOG.json",
+    "round-2-POWER_LOSS-LEASED_HEAD-EMPTY.json",
+    "round-2-POWER_LOSS-MAX_DELIVERIES-BACKLOG.json",
+    "round-2-POWER_LOSS-MAX_DELIVERIES-EMPTY.json",
+    "round-2-POWER_LOSS-SINGLE_ACTIVE_CONSUMER-BACKLOG.json",
+    "round-2-POWER_LOSS-SINGLE_ACTIVE_CONSUMER-EMPTY.json",
+    "round-2-PROCESS_CRASH-DEFAULT-BACKLOG.json",
+    "round-2-PROCESS_CRASH-DEFAULT-EMPTY.json",
+    "round-2-PROCESS_CRASH-LEASED_HEAD-BACKLOG.json",
+    "round-2-PROCESS_CRASH-LEASED_HEAD-EMPTY.json",
+    "round-2-PROCESS_CRASH-MAX_DELIVERIES-BACKLOG.json",
+    "round-2-PROCESS_CRASH-MAX_DELIVERIES-EMPTY.json",
+    "round-2-PROCESS_CRASH-SINGLE_ACTIVE_CONSUMER-BACKLOG.json",
+    "round-2-PROCESS_CRASH-SINGLE_ACTIVE_CONSUMER-EMPTY.json",
+    "round-3-POWER_LOSS-DEFAULT-BACKLOG.json",
+    "round-3-POWER_LOSS-DEFAULT-EMPTY.json",
+    "round-3-POWER_LOSS-LEASED_HEAD-BACKLOG.json",
+    "round-3-POWER_LOSS-LEASED_HEAD-EMPTY.json",
+    "round-3-POWER_LOSS-MAX_DELIVERIES-BACKLOG.json",
+    "round-3-POWER_LOSS-MAX_DELIVERIES-EMPTY.json",
+    "round-3-POWER_LOSS-SINGLE_ACTIVE_CONSUMER-BACKLOG.json",
+    "round-3-POWER_LOSS-SINGLE_ACTIVE_CONSUMER-EMPTY.json",
+    "round-3-PROCESS_CRASH-DEFAULT-BACKLOG.json",
+    "round-3-PROCESS_CRASH-DEFAULT-EMPTY.json",
+    "round-3-PROCESS_CRASH-LEASED_HEAD-BACKLOG.json",
+    "round-3-PROCESS_CRASH-LEASED_HEAD-EMPTY.json",
+    "round-3-PROCESS_CRASH-MAX_DELIVERIES-BACKLOG.json",
+    "round-3-PROCESS_CRASH-MAX_DELIVERIES-EMPTY.json",
+    "round-3-PROCESS_CRASH-SINGLE_ACTIVE_CONSUMER-BACKLOG.json",
+    "round-3-PROCESS_CRASH-SINGLE_ACTIVE_CONSUMER-EMPTY.json"
+  ],
+  "scenario": "backlog",
+  "schemaVersion": 1,
+  "status": "SUCCESS"
+}

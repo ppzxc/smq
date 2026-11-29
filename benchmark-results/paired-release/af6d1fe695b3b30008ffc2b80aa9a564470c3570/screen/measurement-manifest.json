@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "stage": "screen",
+  "referenceKind": "approved-release",
+  "referenceRef": "0.0.1",
+  "referenceRevision": "9fd304390bf580cb31ff6d33a37e54f4a52ad33b",
+  "candidateRevision": "af6d1fe695b3b30008ffc2b80aa9a564470c3570",
+  "host": "ns0270.nanoit.kr",
+  "filesystem": "xfs",
+  "repeatsPerCondition": 3,
+  "conditionKeys": [
+    "PROCESS_CRASH/DEFAULT/EMPTY",
+    "PROCESS_CRASH/DEFAULT/BACKLOG",
+    "PROCESS_CRASH/MAX_DELIVERIES/EMPTY",
+    "PROCESS_CRASH/MAX_DELIVERIES/BACKLOG",
+    "PROCESS_CRASH/SINGLE_ACTIVE_CONSUMER/EMPTY",
+    "PROCESS_CRASH/SINGLE_ACTIVE_CONSUMER/BACKLOG",
+    "PROCESS_CRASH/LEASED_HEAD/EMPTY",
+    "PROCESS_CRASH/LEASED_HEAD/BACKLOG",
+    "POWER_LOSS/DEFAULT/EMPTY",
+    "POWER_LOSS/DEFAULT/BACKLOG",
+    "POWER_LOSS/MAX_DELIVERIES/EMPTY",
+    "POWER_LOSS/MAX_DELIVERIES/BACKLOG",
+    "POWER_LOSS/SINGLE_ACTIVE_CONSUMER/EMPTY",
+    "POWER_LOSS/SINGLE_ACTIVE_CONSUMER/BACKLOG",
+    "POWER_LOSS/LEASED_HEAD/EMPTY",
+    "POWER_LOSS/LEASED_HEAD/BACKLOG"
+  ],
+  "pairingOrder": "reference-first on odd pairs; candidate-first on even pairs",
+  "compatibilityShim": "The current public-API harness is used for both product JARs; its optional snapshot reflection is outside BacklogRunner."
+}

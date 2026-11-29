@@ -22,12 +22,11 @@
 |---|---|
 | Linux·Windows `check` | CI. 공개 워크플로가 조회 |
 | 배포 테스트 (a), Linux·Windows | CI. 공개 워크플로가 조회 |
-| `randomBenchSmoke` | CI. 공개 워크플로가 조회 |
-| ns0270 기준선 벤치 PASS | 릴리스 PR head에서 수동. PR 본문에 기록 |
-| 전체 `randomBench` 불변식 위반 0 | 릴리스 PR head에서 수동. PR 본문에 기록. 위반은 공개 전에 반드시 고친다 |
+| 공개 API 스모크와 JVM 복구 스모크 | Linux CI에서 실행하고 결과 artifact 보관 |
+| 지정 장비 성능 보고서 | `benchmark-results/release-report.json`의 환경·revision·완전성을 `benchmark-gate`가 확인. 임시 성능 기준은 정보용이며 차단하지 않음 |
 | 배포 테스트 (b) | 공개 워크플로 안. 실패하면 Publish하지 않는다 |
 
-조회하는 CI는 릴리스 커밋(main에서 실행한 SHA)의 main push 실행이다. 네 개의 필수 체크 `linux-build`, `windows-build`, `linux-deploy-test`, `windows-deploy-test`가 모두 `success`여야 한다. `randomBenchSmoke`는 `linux-build` 잡 안의 단계라서 그 잡이 녹색이면 통과한 것이다. 배포 테스트 (a), (b), (c)는 같은 하네스(`deploy-test/run-all.sh`)를 쓰고 저장소 URL만 다르다. (a)는 `publishToMavenLocal`, (b)는 Portal 스테이징, (c)는 공개 후 Central이다.
+조회하는 CI는 릴리스 커밋(main에서 실행한 SHA)의 main push 실행이다. 네 개의 필수 체크 `linux-build`, `windows-build`, `linux-deploy-test`, `windows-deploy-test`가 모두 `success`여야 한다. Linux 잡은 공개 API 스모크와 JVM 복구를 실행하고 결과를 artifact로 보관한다. 배포 테스트 (a), (b), (c)는 같은 하네스(`deploy-test/run-all.sh`)를 쓰고 저장소 URL만 다르다. (a)는 `publishToMavenLocal`, (b)는 Portal 스테이징, (c)는 공개 후 Central이다.
 
 ## 1. 릴리스 PR
 
@@ -46,25 +45,56 @@
 
 ### 수동 게이트 실행
 
-PR head를 체크아웃해서 돌린다. 다른 부하가 없는 베어메탈 Linux(ns0270 또는 이를 대체한 장비)에서 한다.
+깨끗한 candidate checkout에서 `ns0270.nanoit.kr`의 XFS에 paired release gate를 실행한다. 기준 revision은 마지막 승인 릴리스여야 한다. 그 릴리스가 실행되지 않으면 required CI가 녹색인 가장 최근 main SHA를 `green-main` fallback으로 기록한다.
+
+Fallback을 쓸 때는 GitHub에서 모든 required CI가 녹색인 가장 최근 main SHA를 확인하고, 현재 깨끗한 후보 checkout에서 그 SHA를 reference로 측정한다. Seed run의 candidate 쪽 결과는 버리고 `reference/backlog-report.json`에서 임시 기준을 만든다. `--allow-external-revision`은 지정 호스트와 XFS 확인은 유지하면서 report revision이 현재 후보 HEAD와 같아야 한다는 조건만 해제한다. 기준선을 파일에 반영해 커밋하면 후보 SHA가 바뀌므로 그 다음 paired release gate를 새로 실행한다.
 
 ```bash
-./gradlew benchmark      # ns0270 기준선과 비교. FAIL이 하나라도 있으면 비정상 종료한다. 비율 검사는 3회 측정의 중앙값으로 판정한다
-./gradlew randomBench    # 전체 무작위 테스트. 첫 위반에서 멈추고 비정상 종료한다
+SMQ_REFERENCE_KIND=green-main SMQ_REFERENCE_REF="$GREEN_MAIN_SHA" \
+  ./smoke-harness/run-paired-release-suite.sh "$GREEN_MAIN_SHA" "$(git rev-parse HEAD)" screen build/green-main-seed
+python3 smoke-harness/release_gate.py baseline \
+  --report build/green-main-seed/reference/backlog-report.json \
+  --output build/green-main-baseline.json \
+  --reference-kind green-main --reference-ref "$GREEN_MAIN_SHA" \
+  --allow-external-revision
+cp build/green-main-baseline.json smoke-harness/release-baseline.json
+git add smoke-harness/release-baseline.json
+git commit -m "Use green main as provisional release reference"
 ```
 
-`benchmark`는 비율 검사(scaling, depth)의 S1 조건 약 20개를 기본 3회 재서 하네스가 중앙값으로 판정하므로, 비율 항목이 FAIL이면 손으로 다시 재지 말고 그대로 막는다. 소요 시간은 단발일 때의 약 1.5~2배다(조건 38개에 비율 조건 20개가 두 번 더 돈다). PR 본문에는 `scaling`, `depth` 줄의 바퀴별 값과 중앙값을 그대로 옮긴다. 시간이 부족한 개발 환경에서는 `./gradlew benchmark --repeat 1`(또는 `-Pbenchmark.args="--repeat 1"`)로 줄일 수 있지만 게이트에서는 기본값을 쓴다.
+```bash
+./smoke-harness/run-release-gate.sh  # 3쌍 선별, 필요한 조건의 새 10쌍 확인, 보고서 작성
+```
 
-벤치 절차와 비교 기준은 [docs/benchmark.md](benchmark.md), 기준선은 [benchmark/README.md](../benchmark/README.md)를 본다. `randomBench`의 옵션(`--seed`, `--budget` 등)과 결과 위치도 docs/benchmark.md에 있다. 위반이 나오면 실패한 실행의 시드로 재현해 고치고, 공개는 미룬다.
+실행기는 16개 조건(내구성 2 × 큐 종류 4 × 깊이 2)의 reference/candidate 쌍을 세 번 교차 측정한다. Holm 조정 구간이 경계와 겹치는 조건만 같은 revision 쌍으로 새 10회씩 재측정한다. 각 반복은 별도 JVM과 SQLite 파일을 쓴다. 지정 호스트/XFS가 아니거나 보고서가 누락·손상되거나 쌍의 설정이 다르면 측정 유효성 오류다. 통계 분석은 48개 비교 family에 Holm 보정을 적용하고 원시 표본, 조정 구간, 분석 revision과 교차 순서 manifest를 남긴다. 80% 처리량, 70% 정산 깊이, 120% p99는 임시값이라 회귀 결과도 현재 INFO로 보고 릴리스를 차단하지 않는다.
+
+후보 결과와 최종 통계 분석을 `benchmark-results/release-report.json`에 저장한다. paired raw samples와 manifest는 `benchmark-results/paired-release/<revision>/`에 보존한다. 보고서는 측정 revision 기준 14일 이내여야 하고, 측정 뒤 변경은 결과 해석, 하네스, 문서, 워크플로와 증거 파일에 한정한다. Release workflow는 표본과 환경 외에 최종 분석의 reference/candidate revision도 확인한다. 보고서의 측정 revision이 병합 후 main 이력에 남도록 이 변경은 merge commit으로 병합한다. Squash 또는 rebase로 병합한 경우에는 병합된 main revision에서 다시 측정한다.
+
+```bash
+revision=$(git rev-parse HEAD)
+report_dir="build/release-benchmark/$revision"
+evidence_dir="benchmark-results/paired-release/$revision"
+mkdir -p "$evidence_dir"
+cp "$report_dir/backlog-report.json" benchmark-results/release-report.json
+cp -R "$report_dir/paired" "$evidence_dir/screen"
+if [ -d "$report_dir/confirmation" ]; then cp -R "$report_dir/confirmation" "$evidence_dir/confirmation"; fi
+git add benchmark-results/release-report.json
+git add "$evidence_dir"
+git commit -m "record designated-host release benchmark"
+```
+
+`Release` 워크플로는 파일이 없거나 오래됐거나, 표본·환경·paired 분석 revision·manifest가 유효하지 않으면 `benchmark-gate`에서 실패한다. 임시 성능 한계 미달, `REGRESSION`, `INCONCLUSIVE`는 현재 정보용이고 업로드를 막지 않는다. 대표 워크로드의 절대 목표와 회귀 허용치가 승인된 뒤에만 통계 판정을 차단 기준으로 승격한다.
+
+기존 성능 기준과 무작위 불변식의 대응은 [벤치마크 전환표](benchmark-transition.md)에 기록한다. PR 본문에는 새 기준선 보고서와 지정 장비 릴리스 게이트 결과를 남긴다.
 
 ### PR 본문 양식
 
 ```markdown
-## 수동 게이트 결과 (PR head <커밋 SHA>)
+## 릴리스 게이트 결과 (PR head <커밋 SHA>)
 
 - 장비: <호스트, OS, 파일시스템, 컨트롤러 캐시 상태>
-- ns0270 기준선 벤치: PASS (`./gradlew benchmark`, 합계: 통과 <n>, 실패 0, 건너뜀 <n>)
-- 전체 `randomBench`: 불변식 위반 0 (마스터 시드 <값>, 실행 <n>회, 예산 <시간>)
+- smq paired 통계 비교: INFO (`./smoke-harness/run-release-gate.sh`, `MET`/`REGRESSION`/`INCONCLUSIVE` 요약, 보고서 <경로>)
+- 제품 절대 성능 목표: 미정, 보고 전용
 
 ## 바꾼 곳
 
@@ -181,4 +211,5 @@ Portal 토큰은 만료가 없어서 폐기하지 않으면 계속 유효하다.
 
 - 워크플로: `.github/workflows/release.yml`(Release), `.github/workflows/deploy-test.yml`(Deploy test), `linux.yml`, `windows.yml`
 - 배포 테스트 하네스: `deploy-test/run-all.sh`
-- 벤치마크: [docs/benchmark.md](benchmark.md)
+- 벤치마크 전환표: [docs/benchmark-transition.md](benchmark-transition.md)
+- 성능·내구성 하네스: [smoke-harness/README.md](../smoke-harness/README.md)

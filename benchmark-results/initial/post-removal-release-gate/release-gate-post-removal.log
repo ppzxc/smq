@@ -3,7 +3,7 @@
 > Task :build-logic:processResources UP-TO-DATE
 
 > Task :build-logic:compileKotlin
-w: file://./build-logic/src/main/kotlin/io/github/ppzxc/gradle/JavaQualityPlugin.kt:176:57 Condition is always 'false'.
+w: <checkout>/build-logic/src/main/kotlin/io/github/ppzxc/gradle/JavaQualityPlugin.kt:176:57 Condition is always 'false'.
 
 > Task :build-logic:compileJava NO-SOURCE
 > Task :build-logic:classes UP-TO-DATE
@@ -17,7 +17,7 @@ w: file://./build-logic/src/main/kotlin/io/github/ppzxc/gradle/JavaQualityPlugin
 > Task :pmd-rules:classes UP-TO-DATE
 > Task :pmd-rules:jar UP-TO-DATE
 
-[Incubating] Problems report is available at: file://./build/reports/problems/problems-report.html
+[Incubating] Problems report is available at: <checkout>/build/reports/problems/problems-report.html
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
 

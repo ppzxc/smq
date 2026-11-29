@@ -46,6 +46,7 @@ ALLOWED_RESULT_PATHS = {
     "smoke-harness/src/main/java/io/github/ppzxc/smq/harness/BacklogReport.java",
     "smoke-harness/src/test/java/io/github/ppzxc/smq/harness/BacklogReportTest.java",
     "smoke-harness/src/main/java/io/github/ppzxc/smq/harness/StorageLossController.java",
+    ".gitleaksignore",
     "docs/benchmark-transition.md",
     "docs/release.md",
     ".github/workflows/linux.yml",

@@ -15,7 +15,7 @@
 > Task :pmd-rules:classes UP-TO-DATE
 > Task :pmd-rules:jar UP-TO-DATE
 
-[Incubating] Problems report is available at: file://./build/reports/problems/problems-report.html
+[Incubating] Problems report is available at: <checkout>/build/reports/problems/problems-report.html
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
 

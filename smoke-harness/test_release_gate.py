@@ -14,6 +14,9 @@ REVISION = "a" * 40
 
 
 class ReleaseGateTest(unittest.TestCase):
+    def test_secret_scan_allowlist_is_an_allowed_post_measurement_change(self):
+        self.assertTrue(release_gate.result_path_allowed(".gitleaksignore"))
+
     def test_baseline_cli_can_accept_a_valid_external_reference_revision(self):
         report = make_report()
         with tempfile.TemporaryDirectory() as temporary:

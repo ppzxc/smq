@@ -291,7 +291,7 @@ S2 POWER_LOSS      2KB         2,623     15,729     6.0x
 S2 POWER_LOSS      4KB         2,591     16,293     6.3x
 S2 POWER_LOSS      6KB         2,386     10,458     4.4x
 
-[Incubating] Problems report is available at: file://./build/reports/problems/problems-report.html
+[Incubating] Problems report is available at: <checkout>/build/reports/problems/problems-report.html
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
 

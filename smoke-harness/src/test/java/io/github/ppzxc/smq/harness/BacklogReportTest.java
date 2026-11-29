@@ -2,16 +2,22 @@ package io.github.ppzxc.smq.harness;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 
 class BacklogReportTest {
 
     @Test
     void reportPathsInsideTheRunDirectoryArePortableRelativePaths() {
+        final Path reportRoot = Path.of(System.getProperty("java.io.tmpdir"))
+                .resolve("bench-root")
+                .toAbsolutePath()
+                .normalize();
+        final Path reportPath = reportRoot.resolve("build/work");
         final String previousReportRoot = System.getProperty("smoke.reportRoot");
-        System.setProperty("smoke.reportRoot", "/tmp/bench-root");
+        System.setProperty("smoke.reportRoot", reportRoot.toString());
         try {
-            assertEquals("build/work", JsonReport.portablePath("/tmp/bench-root/build/work"));
+            assertEquals(reportRoot.relativize(reportPath).toString(), JsonReport.portablePath(reportPath.toString()));
         } finally {
             if (previousReportRoot == null) {
                 System.clearProperty("smoke.reportRoot");

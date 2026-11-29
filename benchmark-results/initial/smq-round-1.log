@@ -20,7 +20,7 @@ smq smoke completed 120000 messages
 
 > Task :smokeHarness
 
-[Incubating] Problems report is available at: file:///home/ppzxc/smq-spec258-ticket8/build/reports/problems/problems-report.html
+[Incubating] Problems report is available at: file://./build/reports/problems/problems-report.html
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
 

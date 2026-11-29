@@ -1450,6 +1450,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     baseline_parser.add_argument("--reference-ref")
     baseline_parser.add_argument("--approval-reason")
+    baseline_parser.add_argument(
+        "--allow-external-revision",
+        action="store_true",
+        help="validate designated host and filesystem without requiring the report revision to equal HEAD",
+    )
     check_parser = commands.add_parser("check", help="check a designated-host report against the baseline")
     check_parser.add_argument("--report", type=Path, required=True)
     check_parser.add_argument("--baseline", type=Path, required=True)
@@ -1532,7 +1537,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         report = load_json(args.report)
         if args.command == "baseline":
-            verify_current_host(report)
+            verify_current_host(report, verify_git_revision=not args.allow_external_revision)
             baseline = build_baseline(report)
             baseline["referenceKind"] = args.reference_kind
             baseline["referenceRef"] = args.reference_ref

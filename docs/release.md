@@ -47,15 +47,19 @@
 
 깨끗한 candidate checkout에서 `ns0270.nanoit.kr`의 XFS에 paired release gate를 실행한다. 기준 revision은 마지막 승인 릴리스여야 한다. 그 릴리스가 실행되지 않으면 required CI가 녹색인 가장 최근 main SHA를 `green-main` fallback으로 기록한다.
 
-Fallback을 쓸 때는 GitHub에서 모든 required CI가 녹색인 가장 최근 main SHA를 확인하고, 그 SHA를 `run-paired-release-suite.sh`의 reference로 측정한다. 그 결과의 `reference/backlog-report.json`에서 provisional 기준을 만들고 SHA 출처를 기록한다.
+Fallback을 쓸 때는 GitHub에서 모든 required CI가 녹색인 가장 최근 main SHA를 확인하고, 현재 깨끗한 후보 checkout에서 그 SHA를 reference로 측정한다. Seed run의 candidate 쪽 결과는 버리고 `reference/backlog-report.json`에서 임시 기준을 만든다. `--allow-external-revision`은 지정 호스트와 XFS 확인은 유지하면서 report revision이 현재 후보 HEAD와 같아야 한다는 조건만 해제한다. 기준선을 파일에 반영해 커밋하면 후보 SHA가 바뀌므로 그 다음 paired release gate를 새로 실행한다.
 
 ```bash
 SMQ_REFERENCE_KIND=green-main SMQ_REFERENCE_REF="$GREEN_MAIN_SHA" \
-  ./smoke-harness/run-paired-release-suite.sh "$GREEN_MAIN_SHA" "$CANDIDATE_SHA" screen build/green-main-pair
+  ./smoke-harness/run-paired-release-suite.sh "$GREEN_MAIN_SHA" "$(git rev-parse HEAD)" screen build/green-main-seed
 python3 smoke-harness/release_gate.py baseline \
-  --report build/green-main-pair/reference/backlog-report.json \
+  --report build/green-main-seed/reference/backlog-report.json \
   --output build/green-main-baseline.json \
-  --reference-kind green-main --reference-ref "$GREEN_MAIN_SHA"
+  --reference-kind green-main --reference-ref "$GREEN_MAIN_SHA" \
+  --allow-external-revision
+cp build/green-main-baseline.json smoke-harness/release-baseline.json
+git add smoke-harness/release-baseline.json
+git commit -m "Use green main as provisional release reference"
 ```
 
 ```bash

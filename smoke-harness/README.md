@@ -111,6 +111,8 @@ SMQ_KAFKA_DOCKER_TESTS=true ./gradlew -p smoke-harness test --tests io.github.pp
 
 루트의 `./gradlew check`는 smq JAR/소스 JAR에서 하네스와 그 의존성이 빠졌는지 검사하고 하네스 CLI 테스트도 실행한다. 이 테스트는 별도 JVM에서 배포 JAR을 이름 있는 JPMS 모듈로 실행한다.
 
+루트 Spotless는 하네스 Java도 포맷하지만, PMD·SpotBugs·Error Prone·NullAway는 별도 Gradle 빌드의 하네스 소스에 적용되지 않는다. 특히 `@NullMarked`인 하네스 코드의 NullAway 분석은 아직 품질 부채로 남아 있다.
+
 ## 지정 장비 기준선과 릴리스 게이트
 
 `backlog`는 `--queue-kind DEFAULT|MAX_DELIVERIES|SINGLE_ACTIVE_CONSUMER|LEASED_HEAD`와 `--depth EMPTY|BACKLOG`로 단일 조건을 선택할 수 있다. 지정 장비 실행 스크립트는 내구성·큐 설정·깊이·반복 조합마다 별도 Java 프로세스와 새 데이터베이스를 만들고, 같은 조건의 별도 데이터베이스에서 워밍업한 뒤 3회 측정한다. 각 측정 보고서에 실행 호스트, 파일시스템, 코드 revision과 설정을 기록한다.

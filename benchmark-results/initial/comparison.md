@@ -73,3 +73,5 @@ Kafka 전달 p99는 발행 완료 뒤 별도로 consume하는 구간의 메시�
 ## 원시 산출물
 
 각 엔진의 완전한 JSON 보고서와 실행 로그, 기존·새 benchmark 보고서, gate 표본을 이 디렉터리에서 찾을 수 있다. 재현 명령은 각 JSON의 `reproduction` 필드에 들어 있다. 임시 성능 한계는 report-only이므로 과거의 PASS/FAIL 개수는 현재 릴리스 판정이 아니다. 실제 통계 실행은 교차 수집 manifest와 paired raw samples를 함께 확인한다.
+
+보존한 historical artifacts의 workspace 경로는 checkout 기준 상대경로로 정규화했다. 호스트, OS, Java 버전, 파일시스템 기록은 그대로 유지했다.

@@ -15,7 +15,7 @@
 > Task :pmd-rules:classes UP-TO-DATE
 > Task :pmd-rules:jar UP-TO-DATE
 
-[Incubating] Problems report is available at: file:///home/ppzxc/smq-spec258-ticket8/build/reports/problems/problems-report.html
+[Incubating] Problems report is available at: file://./build/reports/problems/problems-report.html
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
 
@@ -48,5 +48,5 @@ RabbitMQ recovery scenarios completed 6 observations
 BUILD SUCCESSFUL in 1m 9s
 4 actionable tasks: 1 executed, 3 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.8.2/userguide/configuration_cache_enabling.html
-Reports: /home/ppzxc/smq-spec258-ticket8/smoke-harness/build/smoke-harness/rabbit-report.json and rabbit-recovery-report.json
+Reports: ./smoke-harness/build/smoke-harness/rabbit-report.json and rabbit-recovery-report.json
 Container smq-rabbitmq-initial-r2 and Docker volume smq-rabbitmq-initial-r2-12ffb75 mounted at /var/lib/rabbitmq are left in place.

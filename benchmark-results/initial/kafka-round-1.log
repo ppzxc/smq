@@ -4,7 +4,7 @@
 > Task :classes UP-TO-DATE
 > Task :jar UP-TO-DATE
 > Task :run
-Kafka workload and recovery completed: /home/ppzxc/smq-spec258-ticket8/smoke-harness/build/smoke-harness/initial-kafka-round-1.json
+Kafka workload and recovery completed: ./smoke-harness/build/smoke-harness/initial-kafka-round-1.json
 
 BUILD SUCCESSFUL in 4m 25s
 4 actionable tasks: 1 executed, 3 up-to-date

@@ -3,7 +3,7 @@
 > Task :build-logic:processResources UP-TO-DATE
 
 > Task :build-logic:compileKotlin
-w: file:///home/ppzxc/smq-spec258-ticket8/build-logic/src/main/kotlin/io/github/ppzxc/gradle/JavaQualityPlugin.kt:176:57 Condition is always 'false'.
+w: file://./build-logic/src/main/kotlin/io/github/ppzxc/gradle/JavaQualityPlugin.kt:176:57 Condition is always 'false'.
 
 > Task :build-logic:compileJava NO-SOURCE
 > Task :build-logic:classes UP-TO-DATE
@@ -17,7 +17,7 @@ w: file:///home/ppzxc/smq-spec258-ticket8/build-logic/src/main/kotlin/io/github/
 > Task :pmd-rules:classes UP-TO-DATE
 > Task :pmd-rules:jar UP-TO-DATE
 
-[Incubating] Problems report is available at: file:///home/ppzxc/smq-spec258-ticket8/build/reports/problems/problems-report.html
+[Incubating] Problems report is available at: file://./build/reports/problems/problems-report.html
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
 
@@ -631,8 +631,8 @@ smq backlog completed 1 measurements
 BUILD SUCCESSFUL in 44s
 4 actionable tasks: 1 executed, 3 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.8.2/userguide/configuration_cache_enabling.html
-aggregated 48 isolated samples into /home/ppzxc/smq-spec258-ticket8/build/release-benchmark/83efc61b254ec6f4520381927f9e15bc23e3a2c2/backlog-report.json
-aggregated report: /home/ppzxc/smq-spec258-ticket8/build/release-benchmark/83efc61b254ec6f4520381927f9e15bc23e3a2c2/backlog-report.json
+aggregated 48 isolated samples into ./build/release-benchmark/83efc61b254ec6f4520381927f9e15bc23e3a2c2/backlog-report.json
+aggregated report: ./build/release-benchmark/83efc61b254ec6f4520381927f9e15bc23e3a2c2/backlog-report.json
 FAIL settle throughput regressed for PROCESS_CRASH/DEFAULT/BACKLOG: median 1670.000, minimum 3104.000
 FAIL median settle depth ratio below 70% for PROCESS_CRASH/DEFAULT: 28.2%
 FAIL settle throughput regressed for PROCESS_CRASH/MAX_DELIVERIES/BACKLOG: median 1720.000, minimum 4488.000

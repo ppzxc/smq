@@ -248,14 +248,14 @@
     "javaVersion": "25.0.5+9-LTS",
     "os": "Linux 5.14.0-741.22.1.el9_9.x86_64",
     "processors": 24,
-    "workDir": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-POWER_LOSS-DEFAULT-BACKLOG",
+    "workDir": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-POWER_LOSS-DEFAULT-BACKLOG",
     "workDirFileSystem": "xfs"
   },
   "generatedAt": "2026-11-28T14:45:05.848913+00:00",
   "measurementStartedAt": "2026-11-28T14:25:01.041052+00:00",
   "results": [
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-PROCESS_CRASH-DEFAULT-EMPTY/backlog-1951004310314869196/process_crash/default/depth-0-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-PROCESS_CRASH-DEFAULT-EMPTY/backlog-1951004310314869196/process_crash/default/depth-0-repeat-1.db",
       "deliveryLatencyP50Nanos": 2734403025,
       "deliveryLatencyP99Nanos": 5200244223,
       "durability": "PROCESS_CRASH",
@@ -287,7 +287,7 @@
       "startDepth": 0
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-PROCESS_CRASH-DEFAULT-BACKLOG/backlog-18206063045278632964/process_crash/default/depth-1000000-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-PROCESS_CRASH-DEFAULT-BACKLOG/backlog-18206063045278632964/process_crash/default/depth-1000000-repeat-1.db",
       "deliveryLatencyP50Nanos": null,
       "deliveryLatencyP99Nanos": null,
       "durability": "PROCESS_CRASH",
@@ -319,7 +319,7 @@
       "startDepth": 1000000
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-PROCESS_CRASH-DEFAULT-EMPTY/backlog-17750843913316408254/process_crash/default/depth-0-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-PROCESS_CRASH-DEFAULT-EMPTY/backlog-17750843913316408254/process_crash/default/depth-0-repeat-1.db",
       "deliveryLatencyP50Nanos": 2763967155,
       "deliveryLatencyP99Nanos": 5142972062,
       "durability": "PROCESS_CRASH",
@@ -351,7 +351,7 @@
       "startDepth": 0
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-PROCESS_CRASH-DEFAULT-BACKLOG/backlog-1277791315406016539/process_crash/default/depth-1000000-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-PROCESS_CRASH-DEFAULT-BACKLOG/backlog-1277791315406016539/process_crash/default/depth-1000000-repeat-1.db",
       "deliveryLatencyP50Nanos": null,
       "deliveryLatencyP99Nanos": null,
       "durability": "PROCESS_CRASH",
@@ -383,7 +383,7 @@
       "startDepth": 1000000
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-PROCESS_CRASH-DEFAULT-EMPTY/backlog-11446376406299667603/process_crash/default/depth-0-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-PROCESS_CRASH-DEFAULT-EMPTY/backlog-11446376406299667603/process_crash/default/depth-0-repeat-1.db",
       "deliveryLatencyP50Nanos": 2534927334,
       "deliveryLatencyP99Nanos": 5166703106,
       "durability": "PROCESS_CRASH",
@@ -415,7 +415,7 @@
       "startDepth": 0
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-PROCESS_CRASH-DEFAULT-BACKLOG/backlog-737399971353575793/process_crash/default/depth-1000000-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-PROCESS_CRASH-DEFAULT-BACKLOG/backlog-737399971353575793/process_crash/default/depth-1000000-repeat-1.db",
       "deliveryLatencyP50Nanos": null,
       "deliveryLatencyP99Nanos": null,
       "durability": "PROCESS_CRASH",
@@ -447,7 +447,7 @@
       "startDepth": 1000000
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-PROCESS_CRASH-MAX_DELIVERIES-EMPTY/backlog-3768740087310242493/process_crash/max_deliveries/depth-0-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-PROCESS_CRASH-MAX_DELIVERIES-EMPTY/backlog-3768740087310242493/process_crash/max_deliveries/depth-0-repeat-1.db",
       "deliveryLatencyP50Nanos": 2680655030,
       "deliveryLatencyP99Nanos": 5091171031,
       "durability": "PROCESS_CRASH",
@@ -479,7 +479,7 @@
       "startDepth": 0
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-PROCESS_CRASH-MAX_DELIVERIES-BACKLOG/backlog-8428886503507198138/process_crash/max_deliveries/depth-1000000-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-PROCESS_CRASH-MAX_DELIVERIES-BACKLOG/backlog-8428886503507198138/process_crash/max_deliveries/depth-1000000-repeat-1.db",
       "deliveryLatencyP50Nanos": null,
       "deliveryLatencyP99Nanos": null,
       "durability": "PROCESS_CRASH",
@@ -511,7 +511,7 @@
       "startDepth": 1000000
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-PROCESS_CRASH-MAX_DELIVERIES-EMPTY/backlog-5038046133370186723/process_crash/max_deliveries/depth-0-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-PROCESS_CRASH-MAX_DELIVERIES-EMPTY/backlog-5038046133370186723/process_crash/max_deliveries/depth-0-repeat-1.db",
       "deliveryLatencyP50Nanos": 2655767777,
       "deliveryLatencyP99Nanos": 5222040537,
       "durability": "PROCESS_CRASH",
@@ -543,7 +543,7 @@
       "startDepth": 0
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-PROCESS_CRASH-MAX_DELIVERIES-BACKLOG/backlog-1924966821385843167/process_crash/max_deliveries/depth-1000000-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-PROCESS_CRASH-MAX_DELIVERIES-BACKLOG/backlog-1924966821385843167/process_crash/max_deliveries/depth-1000000-repeat-1.db",
       "deliveryLatencyP50Nanos": null,
       "deliveryLatencyP99Nanos": null,
       "durability": "PROCESS_CRASH",
@@ -575,7 +575,7 @@
       "startDepth": 1000000
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-PROCESS_CRASH-MAX_DELIVERIES-EMPTY/backlog-5245231980362224120/process_crash/max_deliveries/depth-0-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-PROCESS_CRASH-MAX_DELIVERIES-EMPTY/backlog-5245231980362224120/process_crash/max_deliveries/depth-0-repeat-1.db",
       "deliveryLatencyP50Nanos": 2720798957,
       "deliveryLatencyP99Nanos": 5069201124,
       "durability": "PROCESS_CRASH",
@@ -607,7 +607,7 @@
       "startDepth": 0
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-PROCESS_CRASH-MAX_DELIVERIES-BACKLOG/backlog-15552723367457896408/process_crash/max_deliveries/depth-1000000-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-PROCESS_CRASH-MAX_DELIVERIES-BACKLOG/backlog-15552723367457896408/process_crash/max_deliveries/depth-1000000-repeat-1.db",
       "deliveryLatencyP50Nanos": null,
       "deliveryLatencyP99Nanos": null,
       "durability": "PROCESS_CRASH",
@@ -639,7 +639,7 @@
       "startDepth": 1000000
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-PROCESS_CRASH-SINGLE_ACTIVE_CONSUMER-EMPTY/backlog-4044535857652203510/process_crash/single_active_consumer/depth-0-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-PROCESS_CRASH-SINGLE_ACTIVE_CONSUMER-EMPTY/backlog-4044535857652203510/process_crash/single_active_consumer/depth-0-repeat-1.db",
       "deliveryLatencyP50Nanos": 2633886142,
       "deliveryLatencyP99Nanos": 5082677278,
       "durability": "PROCESS_CRASH",
@@ -671,7 +671,7 @@
       "startDepth": 0
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-PROCESS_CRASH-SINGLE_ACTIVE_CONSUMER-BACKLOG/backlog-10177892533409798549/process_crash/single_active_consumer/depth-1000000-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-PROCESS_CRASH-SINGLE_ACTIVE_CONSUMER-BACKLOG/backlog-10177892533409798549/process_crash/single_active_consumer/depth-1000000-repeat-1.db",
       "deliveryLatencyP50Nanos": null,
       "deliveryLatencyP99Nanos": null,
       "durability": "PROCESS_CRASH",
@@ -703,7 +703,7 @@
       "startDepth": 1000000
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-PROCESS_CRASH-SINGLE_ACTIVE_CONSUMER-EMPTY/backlog-15950715514477087429/process_crash/single_active_consumer/depth-0-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-PROCESS_CRASH-SINGLE_ACTIVE_CONSUMER-EMPTY/backlog-15950715514477087429/process_crash/single_active_consumer/depth-0-repeat-1.db",
       "deliveryLatencyP50Nanos": 2942246964,
       "deliveryLatencyP99Nanos": 5347551400,
       "durability": "PROCESS_CRASH",
@@ -735,7 +735,7 @@
       "startDepth": 0
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-PROCESS_CRASH-SINGLE_ACTIVE_CONSUMER-BACKLOG/backlog-1360917545967459016/process_crash/single_active_consumer/depth-1000000-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-PROCESS_CRASH-SINGLE_ACTIVE_CONSUMER-BACKLOG/backlog-1360917545967459016/process_crash/single_active_consumer/depth-1000000-repeat-1.db",
       "deliveryLatencyP50Nanos": null,
       "deliveryLatencyP99Nanos": null,
       "durability": "PROCESS_CRASH",
@@ -767,7 +767,7 @@
       "startDepth": 1000000
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-PROCESS_CRASH-SINGLE_ACTIVE_CONSUMER-EMPTY/backlog-12361633307963041957/process_crash/single_active_consumer/depth-0-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-PROCESS_CRASH-SINGLE_ACTIVE_CONSUMER-EMPTY/backlog-12361633307963041957/process_crash/single_active_consumer/depth-0-repeat-1.db",
       "deliveryLatencyP50Nanos": 2310663934,
       "deliveryLatencyP99Nanos": 5625282979,
       "durability": "PROCESS_CRASH",
@@ -799,7 +799,7 @@
       "startDepth": 0
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-PROCESS_CRASH-SINGLE_ACTIVE_CONSUMER-BACKLOG/backlog-3834874440019718585/process_crash/single_active_consumer/depth-1000000-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-PROCESS_CRASH-SINGLE_ACTIVE_CONSUMER-BACKLOG/backlog-3834874440019718585/process_crash/single_active_consumer/depth-1000000-repeat-1.db",
       "deliveryLatencyP50Nanos": null,
       "deliveryLatencyP99Nanos": null,
       "durability": "PROCESS_CRASH",
@@ -831,7 +831,7 @@
       "startDepth": 1000000
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-PROCESS_CRASH-LEASED_HEAD-EMPTY/backlog-13311570556877211390/process_crash/leased_head/depth-0-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-PROCESS_CRASH-LEASED_HEAD-EMPTY/backlog-13311570556877211390/process_crash/leased_head/depth-0-repeat-1.db",
       "deliveryLatencyP50Nanos": 2843574005,
       "deliveryLatencyP99Nanos": 5243317670,
       "durability": "PROCESS_CRASH",
@@ -863,7 +863,7 @@
       "startDepth": 0
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-PROCESS_CRASH-LEASED_HEAD-BACKLOG/backlog-11132109379613791432/process_crash/leased_head/depth-1000000-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-PROCESS_CRASH-LEASED_HEAD-BACKLOG/backlog-11132109379613791432/process_crash/leased_head/depth-1000000-repeat-1.db",
       "deliveryLatencyP50Nanos": 1727127154,
       "deliveryLatencyP99Nanos": 6935497700,
       "durability": "PROCESS_CRASH",
@@ -895,7 +895,7 @@
       "startDepth": 1000000
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-PROCESS_CRASH-LEASED_HEAD-EMPTY/backlog-17735762650907475350/process_crash/leased_head/depth-0-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-PROCESS_CRASH-LEASED_HEAD-EMPTY/backlog-17735762650907475350/process_crash/leased_head/depth-0-repeat-1.db",
       "deliveryLatencyP50Nanos": 2783323830,
       "deliveryLatencyP99Nanos": 5116481799,
       "durability": "PROCESS_CRASH",
@@ -927,7 +927,7 @@
       "startDepth": 0
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-PROCESS_CRASH-LEASED_HEAD-BACKLOG/backlog-4033776190737553326/process_crash/leased_head/depth-1000000-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-PROCESS_CRASH-LEASED_HEAD-BACKLOG/backlog-4033776190737553326/process_crash/leased_head/depth-1000000-repeat-1.db",
       "deliveryLatencyP50Nanos": 3526403112,
       "deliveryLatencyP99Nanos": 8068381542,
       "durability": "PROCESS_CRASH",
@@ -959,7 +959,7 @@
       "startDepth": 1000000
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-PROCESS_CRASH-LEASED_HEAD-EMPTY/backlog-2310505803963681856/process_crash/leased_head/depth-0-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-PROCESS_CRASH-LEASED_HEAD-EMPTY/backlog-2310505803963681856/process_crash/leased_head/depth-0-repeat-1.db",
       "deliveryLatencyP50Nanos": 3005368670,
       "deliveryLatencyP99Nanos": 5549275859,
       "durability": "PROCESS_CRASH",
@@ -991,7 +991,7 @@
       "startDepth": 0
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-PROCESS_CRASH-LEASED_HEAD-BACKLOG/backlog-14099071218903241191/process_crash/leased_head/depth-1000000-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-PROCESS_CRASH-LEASED_HEAD-BACKLOG/backlog-14099071218903241191/process_crash/leased_head/depth-1000000-repeat-1.db",
       "deliveryLatencyP50Nanos": 4300377755,
       "deliveryLatencyP99Nanos": 7112980087,
       "durability": "PROCESS_CRASH",
@@ -1023,7 +1023,7 @@
       "startDepth": 1000000
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-POWER_LOSS-DEFAULT-EMPTY/backlog-3133519965850443594/power_loss/default/depth-0-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-POWER_LOSS-DEFAULT-EMPTY/backlog-3133519965850443594/power_loss/default/depth-0-repeat-1.db",
       "deliveryLatencyP50Nanos": 3527504748,
       "deliveryLatencyP99Nanos": 6041208534,
       "durability": "POWER_LOSS",
@@ -1055,7 +1055,7 @@
       "startDepth": 0
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-POWER_LOSS-DEFAULT-BACKLOG/backlog-17071309462113450786/power_loss/default/depth-1000000-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-POWER_LOSS-DEFAULT-BACKLOG/backlog-17071309462113450786/power_loss/default/depth-1000000-repeat-1.db",
       "deliveryLatencyP50Nanos": null,
       "deliveryLatencyP99Nanos": null,
       "durability": "POWER_LOSS",
@@ -1087,7 +1087,7 @@
       "startDepth": 1000000
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-POWER_LOSS-DEFAULT-EMPTY/backlog-1121897723745471515/power_loss/default/depth-0-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-POWER_LOSS-DEFAULT-EMPTY/backlog-1121897723745471515/power_loss/default/depth-0-repeat-1.db",
       "deliveryLatencyP50Nanos": 3512716130,
       "deliveryLatencyP99Nanos": 6005939685,
       "durability": "POWER_LOSS",
@@ -1119,7 +1119,7 @@
       "startDepth": 0
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-POWER_LOSS-DEFAULT-BACKLOG/backlog-10822232526491716661/power_loss/default/depth-1000000-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-POWER_LOSS-DEFAULT-BACKLOG/backlog-10822232526491716661/power_loss/default/depth-1000000-repeat-1.db",
       "deliveryLatencyP50Nanos": null,
       "deliveryLatencyP99Nanos": null,
       "durability": "POWER_LOSS",
@@ -1151,7 +1151,7 @@
       "startDepth": 1000000
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-POWER_LOSS-DEFAULT-EMPTY/backlog-8818563074284371073/power_loss/default/depth-0-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-POWER_LOSS-DEFAULT-EMPTY/backlog-8818563074284371073/power_loss/default/depth-0-repeat-1.db",
       "deliveryLatencyP50Nanos": 3428793738,
       "deliveryLatencyP99Nanos": 7932852608,
       "durability": "POWER_LOSS",
@@ -1183,7 +1183,7 @@
       "startDepth": 0
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-POWER_LOSS-DEFAULT-BACKLOG/backlog-11721784332996629799/power_loss/default/depth-1000000-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-POWER_LOSS-DEFAULT-BACKLOG/backlog-11721784332996629799/power_loss/default/depth-1000000-repeat-1.db",
       "deliveryLatencyP50Nanos": null,
       "deliveryLatencyP99Nanos": null,
       "durability": "POWER_LOSS",
@@ -1215,7 +1215,7 @@
       "startDepth": 1000000
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-POWER_LOSS-MAX_DELIVERIES-EMPTY/backlog-16479091398644281390/power_loss/max_deliveries/depth-0-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-POWER_LOSS-MAX_DELIVERIES-EMPTY/backlog-16479091398644281390/power_loss/max_deliveries/depth-0-repeat-1.db",
       "deliveryLatencyP50Nanos": 3460212285,
       "deliveryLatencyP99Nanos": 5947425773,
       "durability": "POWER_LOSS",
@@ -1247,7 +1247,7 @@
       "startDepth": 0
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-POWER_LOSS-MAX_DELIVERIES-BACKLOG/backlog-17513870730913601982/power_loss/max_deliveries/depth-1000000-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-POWER_LOSS-MAX_DELIVERIES-BACKLOG/backlog-17513870730913601982/power_loss/max_deliveries/depth-1000000-repeat-1.db",
       "deliveryLatencyP50Nanos": null,
       "deliveryLatencyP99Nanos": null,
       "durability": "POWER_LOSS",
@@ -1279,7 +1279,7 @@
       "startDepth": 1000000
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-POWER_LOSS-MAX_DELIVERIES-EMPTY/backlog-14444117092693285240/power_loss/max_deliveries/depth-0-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-POWER_LOSS-MAX_DELIVERIES-EMPTY/backlog-14444117092693285240/power_loss/max_deliveries/depth-0-repeat-1.db",
       "deliveryLatencyP50Nanos": 3344000033,
       "deliveryLatencyP99Nanos": 5804837644,
       "durability": "POWER_LOSS",
@@ -1311,7 +1311,7 @@
       "startDepth": 0
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-POWER_LOSS-MAX_DELIVERIES-BACKLOG/backlog-3351162407814038898/power_loss/max_deliveries/depth-1000000-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-POWER_LOSS-MAX_DELIVERIES-BACKLOG/backlog-3351162407814038898/power_loss/max_deliveries/depth-1000000-repeat-1.db",
       "deliveryLatencyP50Nanos": null,
       "deliveryLatencyP99Nanos": null,
       "durability": "POWER_LOSS",
@@ -1343,7 +1343,7 @@
       "startDepth": 1000000
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-POWER_LOSS-MAX_DELIVERIES-EMPTY/backlog-11716113811720577947/power_loss/max_deliveries/depth-0-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-POWER_LOSS-MAX_DELIVERIES-EMPTY/backlog-11716113811720577947/power_loss/max_deliveries/depth-0-repeat-1.db",
       "deliveryLatencyP50Nanos": 3719384834,
       "deliveryLatencyP99Nanos": 7593038356,
       "durability": "POWER_LOSS",
@@ -1375,7 +1375,7 @@
       "startDepth": 0
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-POWER_LOSS-MAX_DELIVERIES-BACKLOG/backlog-1513406577775703402/power_loss/max_deliveries/depth-1000000-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-POWER_LOSS-MAX_DELIVERIES-BACKLOG/backlog-1513406577775703402/power_loss/max_deliveries/depth-1000000-repeat-1.db",
       "deliveryLatencyP50Nanos": null,
       "deliveryLatencyP99Nanos": null,
       "durability": "POWER_LOSS",
@@ -1407,7 +1407,7 @@
       "startDepth": 1000000
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-POWER_LOSS-SINGLE_ACTIVE_CONSUMER-EMPTY/backlog-5452992055313045948/power_loss/single_active_consumer/depth-0-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-POWER_LOSS-SINGLE_ACTIVE_CONSUMER-EMPTY/backlog-5452992055313045948/power_loss/single_active_consumer/depth-0-repeat-1.db",
       "deliveryLatencyP50Nanos": 3225236698,
       "deliveryLatencyP99Nanos": 5662303600,
       "durability": "POWER_LOSS",
@@ -1439,7 +1439,7 @@
       "startDepth": 0
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-POWER_LOSS-SINGLE_ACTIVE_CONSUMER-BACKLOG/backlog-8679261618825770319/power_loss/single_active_consumer/depth-1000000-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-POWER_LOSS-SINGLE_ACTIVE_CONSUMER-BACKLOG/backlog-8679261618825770319/power_loss/single_active_consumer/depth-1000000-repeat-1.db",
       "deliveryLatencyP50Nanos": null,
       "deliveryLatencyP99Nanos": null,
       "durability": "POWER_LOSS",
@@ -1471,7 +1471,7 @@
       "startDepth": 1000000
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-POWER_LOSS-SINGLE_ACTIVE_CONSUMER-EMPTY/backlog-7035950940510622252/power_loss/single_active_consumer/depth-0-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-POWER_LOSS-SINGLE_ACTIVE_CONSUMER-EMPTY/backlog-7035950940510622252/power_loss/single_active_consumer/depth-0-repeat-1.db",
       "deliveryLatencyP50Nanos": 3509656586,
       "deliveryLatencyP99Nanos": 6065259638,
       "durability": "POWER_LOSS",
@@ -1503,7 +1503,7 @@
       "startDepth": 0
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-POWER_LOSS-SINGLE_ACTIVE_CONSUMER-BACKLOG/backlog-6889703369087562958/power_loss/single_active_consumer/depth-1000000-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-POWER_LOSS-SINGLE_ACTIVE_CONSUMER-BACKLOG/backlog-6889703369087562958/power_loss/single_active_consumer/depth-1000000-repeat-1.db",
       "deliveryLatencyP50Nanos": null,
       "deliveryLatencyP99Nanos": null,
       "durability": "POWER_LOSS",
@@ -1535,7 +1535,7 @@
       "startDepth": 1000000
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-POWER_LOSS-SINGLE_ACTIVE_CONSUMER-EMPTY/backlog-9042802378185315647/power_loss/single_active_consumer/depth-0-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-POWER_LOSS-SINGLE_ACTIVE_CONSUMER-EMPTY/backlog-9042802378185315647/power_loss/single_active_consumer/depth-0-repeat-1.db",
       "deliveryLatencyP50Nanos": 5646135832,
       "deliveryLatencyP99Nanos": 7658955052,
       "durability": "POWER_LOSS",
@@ -1567,7 +1567,7 @@
       "startDepth": 0
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-POWER_LOSS-SINGLE_ACTIVE_CONSUMER-BACKLOG/backlog-9024850420270753386/power_loss/single_active_consumer/depth-1000000-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-POWER_LOSS-SINGLE_ACTIVE_CONSUMER-BACKLOG/backlog-9024850420270753386/power_loss/single_active_consumer/depth-1000000-repeat-1.db",
       "deliveryLatencyP50Nanos": null,
       "deliveryLatencyP99Nanos": null,
       "durability": "POWER_LOSS",
@@ -1599,7 +1599,7 @@
       "startDepth": 1000000
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-POWER_LOSS-LEASED_HEAD-EMPTY/backlog-15781700592413008285/power_loss/leased_head/depth-0-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-POWER_LOSS-LEASED_HEAD-EMPTY/backlog-15781700592413008285/power_loss/leased_head/depth-0-repeat-1.db",
       "deliveryLatencyP50Nanos": 3435067591,
       "deliveryLatencyP99Nanos": 5941379844,
       "durability": "POWER_LOSS",
@@ -1631,7 +1631,7 @@
       "startDepth": 0
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-POWER_LOSS-LEASED_HEAD-BACKLOG/backlog-16933665934299741140/power_loss/leased_head/depth-1000000-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-1-POWER_LOSS-LEASED_HEAD-BACKLOG/backlog-16933665934299741140/power_loss/leased_head/depth-1000000-repeat-1.db",
       "deliveryLatencyP50Nanos": 2273842202,
       "deliveryLatencyP99Nanos": 5846170539,
       "durability": "POWER_LOSS",
@@ -1663,7 +1663,7 @@
       "startDepth": 1000000
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-POWER_LOSS-LEASED_HEAD-EMPTY/backlog-6195809918650743013/power_loss/leased_head/depth-0-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-POWER_LOSS-LEASED_HEAD-EMPTY/backlog-6195809918650743013/power_loss/leased_head/depth-0-repeat-1.db",
       "deliveryLatencyP50Nanos": 3303782541,
       "deliveryLatencyP99Nanos": 5747543546,
       "durability": "POWER_LOSS",
@@ -1695,7 +1695,7 @@
       "startDepth": 0
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-POWER_LOSS-LEASED_HEAD-BACKLOG/backlog-9490662662693973455/power_loss/leased_head/depth-1000000-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-2-POWER_LOSS-LEASED_HEAD-BACKLOG/backlog-9490662662693973455/power_loss/leased_head/depth-1000000-repeat-1.db",
       "deliveryLatencyP50Nanos": 6018517414,
       "deliveryLatencyP99Nanos": 8141553086,
       "durability": "POWER_LOSS",
@@ -1727,7 +1727,7 @@
       "startDepth": 1000000
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-POWER_LOSS-LEASED_HEAD-EMPTY/backlog-13426730993062880379/power_loss/leased_head/depth-0-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-POWER_LOSS-LEASED_HEAD-EMPTY/backlog-13426730993062880379/power_loss/leased_head/depth-0-repeat-1.db",
       "deliveryLatencyP50Nanos": 2913735654,
       "deliveryLatencyP99Nanos": 8444860776,
       "durability": "POWER_LOSS",
@@ -1759,7 +1759,7 @@
       "startDepth": 0
     },
     {
-      "databasePath": "/home/ppzxc/smq-spec258-ticket8/build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-POWER_LOSS-LEASED_HEAD-BACKLOG/backlog-4555207866478757891/power_loss/leased_head/depth-1000000-repeat-1.db",
+      "databasePath": "./build/release-benchmark/1575da2dafe4628bdb7165005727ea9968591341/work/round-3-POWER_LOSS-LEASED_HEAD-BACKLOG/backlog-4555207866478757891/power_loss/leased_head/depth-1000000-repeat-1.db",
       "deliveryLatencyP50Nanos": 2687157315,
       "deliveryLatencyP99Nanos": 5991669584,
       "durability": "POWER_LOSS",

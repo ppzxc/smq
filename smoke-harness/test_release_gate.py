@@ -3,6 +3,7 @@ import json
 import contextlib
 import io
 import tempfile
+from unittest.mock import patch
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
 
@@ -13,6 +14,35 @@ REVISION = "a" * 40
 
 
 class ReleaseGateTest(unittest.TestCase):
+    def test_baseline_cli_can_accept_a_valid_external_reference_revision(self):
+        report = make_report()
+        with tempfile.TemporaryDirectory() as temporary:
+            report_path = Path(temporary) / "reference.json"
+            baseline_path = Path(temporary) / "baseline.json"
+            report_path.write_text(json.dumps(report), encoding="utf-8")
+            with patch.object(release_gate, "verify_current_host") as verify_host:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    result = release_gate.main(
+                        [
+                            "baseline",
+                            "--report",
+                            str(report_path),
+                            "--output",
+                            str(baseline_path),
+                            "--reference-kind",
+                            "green-main",
+                            "--reference-ref",
+                            REVISION,
+                            "--allow-external-revision",
+                        ]
+                    )
+
+            self.assertEqual(0, result)
+            verify_host.assert_called_once_with(report, verify_git_revision=False)
+            baseline = release_gate.load_json(baseline_path)
+            self.assertEqual("green-main", baseline["referenceKind"])
+            self.assertEqual(REVISION, baseline["sourceRevision"])
+
     def test_timestamp_parser_accepts_java_nanosecond_precision(self):
         timestamp = release_gate.parse_timestamp("2026-11-28T10:55:30.716066426+00:00")
 

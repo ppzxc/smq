@@ -1259,6 +1259,8 @@ def equivalent_json(actual, expected) -> bool:
         )
     if isinstance(expected, float) and isinstance(actual, (int, float)):
         return math.isclose(actual, expected, rel_tol=1e-12, abs_tol=1e-15)
+    if type(actual) is not type(expected):
+        return False
     return actual == expected
 
 

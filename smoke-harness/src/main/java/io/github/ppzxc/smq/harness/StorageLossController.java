@@ -9,6 +9,8 @@ import io.github.ppzxc.smq.Smq;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -377,10 +379,37 @@ final class StorageLossController {
         Files.deleteIfExists(snapshot);
         try (Smq smq = this.open(database, Durability.POWER_LOSS)) {
             smq.declare(QUEUE, QueueOptions.defaults());
-            smq.snapshot(snapshot);
+            this.invokeSnapshot(smq, snapshot);
         }
         try (FileChannel channel = FileChannel.open(snapshot, StandardOpenOption.WRITE)) {
             channel.force(true);
+        }
+    }
+
+    private void invokeSnapshot(final Smq smq, final Path snapshot) throws IOException {
+        final Method method;
+        try {
+            method = Smq.class.getMethod("snapshot", Path.class);
+        } catch (final NoSuchMethodException exception) {
+            throw new UnsupportedOperationException(
+                    "storage-loss verification requires the Smq.snapshot(Path) API", exception);
+        }
+        try {
+            method.invoke(smq, snapshot);
+        } catch (final IllegalAccessException exception) {
+            throw new IllegalStateException("could not invoke the public Smq.snapshot(Path) API", exception);
+        } catch (final InvocationTargetException exception) {
+            final Throwable cause = exception.getCause();
+            if (cause instanceof IOException ioException) {
+                throw ioException;
+            }
+            if (cause instanceof RuntimeException runtimeException) {
+                throw runtimeException;
+            }
+            if (cause instanceof Error error) {
+                throw error;
+            }
+            throw new IOException("Smq.snapshot(Path) failed", cause);
         }
     }
 

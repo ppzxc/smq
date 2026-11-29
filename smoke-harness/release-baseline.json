@@ -1,5 +1,7 @@
 {
-  "capturedAt": "2026-11-28T11:21:33.582878+00:00",
+  "approvalReason": "Measured from approved release tag 0.0.1; this derived baseline awaits report review and promotion.",
+  "approvalStatus": "provisional",
+  "capturedAt": "2026-11-29T06:03:48.702805+00:00",
   "config": {
     "backlogCount": 1000000,
     "batchSize": 100,
@@ -30,308 +32,889 @@
       "backlogCount": 1000000,
       "deliveryLatencyP99Ratio": null,
       "durability": "PROCESS_CRASH",
-      "publishThroughputRatio": 1.283436669619132,
+      "publishThroughputRatio": 1.3996109790360924,
       "queueKind": "DEFAULT",
       "repeat": 1,
-      "settleThroughputRatio": 0.9675810473815462
+      "settleThroughputRatio": 0.23076923076923078
     },
     {
       "backlogCount": 1000000,
       "deliveryLatencyP99Ratio": null,
       "durability": "PROCESS_CRASH",
-      "publishThroughputRatio": 1.134624468587624,
+      "publishThroughputRatio": 1.2581587920116901,
       "queueKind": "DEFAULT",
       "repeat": 2,
-      "settleThroughputRatio": 0.7129277566539924
+      "settleThroughputRatio": 0.9681372549019608
     },
     {
       "backlogCount": 1000000,
       "deliveryLatencyP99Ratio": null,
       "durability": "PROCESS_CRASH",
-      "publishThroughputRatio": 1.5272244355909694,
+      "publishThroughputRatio": 1.091635588705381,
       "queueKind": "DEFAULT",
       "repeat": 3,
-      "settleThroughputRatio": 0.6442006269592476
+      "settleThroughputRatio": 1.0228136882129277
     },
     {
       "backlogCount": 1000000,
       "deliveryLatencyP99Ratio": null,
       "durability": "PROCESS_CRASH",
-      "publishThroughputRatio": 1.3119804400977995,
+      "publishThroughputRatio": 0.01851289833080425,
       "queueKind": "MAX_DELIVERIES",
       "repeat": 1,
-      "settleThroughputRatio": 0.8156182212581344
+      "settleThroughputRatio": 0.6341463414634146
     },
     {
       "backlogCount": 1000000,
       "deliveryLatencyP99Ratio": null,
       "durability": "PROCESS_CRASH",
-      "publishThroughputRatio": 0.8509498295177789,
+      "publishThroughputRatio": 0.27539779681762544,
       "queueKind": "MAX_DELIVERIES",
       "repeat": 2,
-      "settleThroughputRatio": 1.1987179487179487
+      "settleThroughputRatio": 0.0781758957654723
     },
     {
       "backlogCount": 1000000,
       "deliveryLatencyP99Ratio": null,
       "durability": "PROCESS_CRASH",
-      "publishThroughputRatio": 0.9809134287661895,
+      "publishThroughputRatio": 0.05191256830601093,
       "queueKind": "MAX_DELIVERIES",
       "repeat": 3,
-      "settleThroughputRatio": 0.9570552147239264
+      "settleThroughputRatio": 0.24761904761904763
     },
     {
       "backlogCount": 1000000,
       "deliveryLatencyP99Ratio": null,
       "durability": "PROCESS_CRASH",
-      "publishThroughputRatio": 1.213145896656535,
+      "publishThroughputRatio": 0.08900523560209424,
       "queueKind": "SINGLE_ACTIVE_CONSUMER",
       "repeat": 1,
+      "settleThroughputRatio": 0.1308411214953271
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": null,
+      "durability": "PROCESS_CRASH",
+      "publishThroughputRatio": 0.0782122905027933,
+      "queueKind": "SINGLE_ACTIVE_CONSUMER",
+      "repeat": 2,
+      "settleThroughputRatio": 0.07493540051679587
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": null,
+      "durability": "PROCESS_CRASH",
+      "publishThroughputRatio": 0.03247773703509691,
+      "queueKind": "SINGLE_ACTIVE_CONSUMER",
+      "repeat": 3,
+      "settleThroughputRatio": 0.16292134831460675
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": 0.5304930662154012,
+      "durability": "PROCESS_CRASH",
+      "publishThroughputRatio": 0.006688068485821295,
+      "queueKind": "LEASED_HEAD",
+      "repeat": 1,
+      "settleThroughputRatio": 0.03435114503816794
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": null,
+      "durability": "PROCESS_CRASH",
+      "publishThroughputRatio": 0.0,
+      "queueKind": "LEASED_HEAD",
+      "repeat": 2,
+      "settleThroughputRatio": 0.0
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": 0.6037575436157329,
+      "durability": "PROCESS_CRASH",
+      "publishThroughputRatio": 0.006756756756756757,
+      "queueKind": "LEASED_HEAD",
+      "repeat": 3,
+      "settleThroughputRatio": 0.018255578093306288
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": null,
+      "durability": "POWER_LOSS",
+      "publishThroughputRatio": 1.3025616239729338,
+      "queueKind": "DEFAULT",
+      "repeat": 1,
+      "settleThroughputRatio": 0.5207547169811321
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": null,
+      "durability": "POWER_LOSS",
+      "publishThroughputRatio": 1.7030878859857481,
+      "queueKind": "DEFAULT",
+      "repeat": 2,
+      "settleThroughputRatio": 0.08375
+    },
+    {
+      "backlogCount": 1000000,
+      "deliveryLatencyP99Ratio": null,
+      "durability": "POWER_LOSS",
+      "publishThroughputRatio": 1.0580616346583296,
+      "queueKind": "DEFAULT",
+      "repeat": 3,
       "settleThroughputRatio": 1.0
     },
     {
       "backlogCount": 1000000,
       "deliveryLatencyP99Ratio": null,
-      "durability": "PROCESS_CRASH",
-      "publishThroughputRatio": 1.3296364756623538,
-      "queueKind": "SINGLE_ACTIVE_CONSUMER",
-      "repeat": 2,
-      "settleThroughputRatio": 0.7213930348258707
-    },
-    {
-      "backlogCount": 1000000,
-      "deliveryLatencyP99Ratio": null,
-      "durability": "PROCESS_CRASH",
-      "publishThroughputRatio": 1.1178571428571429,
-      "queueKind": "SINGLE_ACTIVE_CONSUMER",
-      "repeat": 3,
-      "settleThroughputRatio": 0.9458646616541353
-    },
-    {
-      "backlogCount": 1000000,
-      "deliveryLatencyP99Ratio": 0.9456681800157307,
-      "durability": "PROCESS_CRASH",
-      "publishThroughputRatio": 1.332046332046332,
-      "queueKind": "LEASED_HEAD",
-      "repeat": 1,
-      "settleThroughputRatio": 0.8179775280898877
-    },
-    {
-      "backlogCount": 1000000,
-      "deliveryLatencyP99Ratio": 1.0104111616268858,
-      "durability": "PROCESS_CRASH",
-      "publishThroughputRatio": 1.0598052851182198,
-      "queueKind": "LEASED_HEAD",
-      "repeat": 2,
-      "settleThroughputRatio": 0.9949832775919732
-    },
-    {
-      "backlogCount": 1000000,
-      "deliveryLatencyP99Ratio": 1.1557129245180728,
-      "durability": "PROCESS_CRASH",
-      "publishThroughputRatio": 1.1929215822345594,
-      "queueKind": "LEASED_HEAD",
-      "repeat": 3,
-      "settleThroughputRatio": 0.814327485380117
-    },
-    {
-      "backlogCount": 1000000,
-      "deliveryLatencyP99Ratio": null,
       "durability": "POWER_LOSS",
-      "publishThroughputRatio": 0.997055359246172,
-      "queueKind": "DEFAULT",
-      "repeat": 1,
-      "settleThroughputRatio": 0.9325581395348838
-    },
-    {
-      "backlogCount": 1000000,
-      "deliveryLatencyP99Ratio": null,
-      "durability": "POWER_LOSS",
-      "publishThroughputRatio": 0.9558441558441558,
-      "queueKind": "DEFAULT",
-      "repeat": 2,
-      "settleThroughputRatio": 0.863013698630137
-    },
-    {
-      "backlogCount": 1000000,
-      "deliveryLatencyP99Ratio": null,
-      "durability": "POWER_LOSS",
-      "publishThroughputRatio": 1.0663716814159292,
-      "queueKind": "DEFAULT",
-      "repeat": 3,
-      "settleThroughputRatio": 0.9879518072289156
-    },
-    {
-      "backlogCount": 1000000,
-      "deliveryLatencyP99Ratio": null,
-      "durability": "POWER_LOSS",
-      "publishThroughputRatio": 0.914906103286385,
+      "publishThroughputRatio": 0.18242343541944075,
       "queueKind": "MAX_DELIVERIES",
       "repeat": 1,
-      "settleThroughputRatio": 1.7067669172932332
+      "settleThroughputRatio": 0.06956521739130435
     },
     {
       "backlogCount": 1000000,
       "deliveryLatencyP99Ratio": null,
       "durability": "POWER_LOSS",
-      "publishThroughputRatio": 1.0670391061452513,
+      "publishThroughputRatio": 0.1731266149870801,
       "queueKind": "MAX_DELIVERIES",
       "repeat": 2,
-      "settleThroughputRatio": 0.8144144144144144
+      "settleThroughputRatio": 0.1016260162601626
     },
     {
       "backlogCount": 1000000,
       "deliveryLatencyP99Ratio": null,
       "durability": "POWER_LOSS",
-      "publishThroughputRatio": 1.1314800901577762,
+      "publishThroughputRatio": 0.07630522088353414,
       "queueKind": "MAX_DELIVERIES",
       "repeat": 3,
-      "settleThroughputRatio": 0.8605108055009824
+      "settleThroughputRatio": 0.13333333333333333
     },
     {
       "backlogCount": 1000000,
       "deliveryLatencyP99Ratio": null,
       "durability": "POWER_LOSS",
-      "publishThroughputRatio": 1.0871473354231975,
+      "publishThroughputRatio": 0.10115236875800256,
       "queueKind": "SINGLE_ACTIVE_CONSUMER",
       "repeat": 1,
-      "settleThroughputRatio": 1.139650872817955
+      "settleThroughputRatio": 0.07547169811320754
     },
     {
       "backlogCount": 1000000,
       "deliveryLatencyP99Ratio": null,
       "durability": "POWER_LOSS",
-      "publishThroughputRatio": 1.184017595307918,
+      "publishThroughputRatio": 0.15455594002306805,
       "queueKind": "SINGLE_ACTIVE_CONSUMER",
       "repeat": 2,
-      "settleThroughputRatio": 0.7918088737201365
+      "settleThroughputRatio": 0.1695906432748538
     },
     {
       "backlogCount": 1000000,
       "deliveryLatencyP99Ratio": null,
       "durability": "POWER_LOSS",
-      "publishThroughputRatio": 1.416851441241685,
+      "publishThroughputRatio": 0.0748768472906404,
       "queueKind": "SINGLE_ACTIVE_CONSUMER",
       "repeat": 3,
-      "settleThroughputRatio": 0.5302752293577981
+      "settleThroughputRatio": 0.2265625
     },
     {
       "backlogCount": 1000000,
-      "deliveryLatencyP99Ratio": 1.2794304113824464,
+      "deliveryLatencyP99Ratio": 0.7923947257861006,
       "durability": "POWER_LOSS",
-      "publishThroughputRatio": 1.1256218905472637,
+      "publishThroughputRatio": 0.010065425264217413,
       "queueKind": "LEASED_HEAD",
       "repeat": 1,
-      "settleThroughputRatio": 0.612
+      "settleThroughputRatio": 0.01592920353982301
     },
     {
       "backlogCount": 1000000,
-      "deliveryLatencyP99Ratio": 0.9437731826290723,
+      "deliveryLatencyP99Ratio": 0.7169782778272087,
       "durability": "POWER_LOSS",
-      "publishThroughputRatio": 0.9875183553597651,
+      "publishThroughputRatio": 0.010156971375807941,
       "queueKind": "LEASED_HEAD",
       "repeat": 2,
-      "settleThroughputRatio": 1.0420475319926874
+      "settleThroughputRatio": 0.019083969465648856
     },
     {
       "backlogCount": 1000000,
-      "deliveryLatencyP99Ratio": 0.9598486646312285,
+      "deliveryLatencyP99Ratio": 0.6167348518818552,
       "durability": "POWER_LOSS",
-      "publishThroughputRatio": 0.993722839208112,
+      "publishThroughputRatio": 0.009270965023177412,
       "queueKind": "LEASED_HEAD",
       "repeat": 3,
-      "settleThroughputRatio": 1.4974358974358974
+      "settleThroughputRatio": 0.038461538461538464
     }
   ],
   "designatedHost": "ns0270.nanoit.kr",
+  "gateMode": "report-only",
   "limits": {
     "latencyP99MaximumFraction": 1.2,
     "minimumSettleDepthRatio": 0.7,
     "throughputMinimumFraction": 0.8
   },
+  "measurementEnvironment": {
+    "architecture": "amd64",
+    "host": "ns0270.nanoit.kr",
+    "javaVersion": "25.0.5+9-LTS",
+    "os": "Linux 5.14.0-741.22.1.el9_9.x86_64",
+    "processors": 24,
+    "workDir": "./build/release-baseline-0.0.1-tag-9fd3043/work/round-1-POWER_LOSS-DEFAULT-BACKLOG",
+    "workDirFileSystem": "xfs"
+  },
+  "referenceKind": "approved-release",
+  "referenceRef": "0.0.1",
   "references": {
     "POWER_LOSS/DEFAULT/BACKLOG": {
       "deliveryLatencyP99MedianNanos": null,
-      "publishMedianMessagesPerSecond": 14720.0,
-      "settleMedianMessagesPerSecond": 4410.0
+      "deliveryLatencyP99Samples": [],
+      "publishMedianMessagesPerSecond": 26950.0,
+      "publishSamples": [
+        {
+          "messagesPerSecond": 26950.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 28680.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 23690.0,
+          "repeat": 3
+        }
+      ],
+      "settleMedianMessagesPerSecond": 2760.0,
+      "settleSamples": [
+        {
+          "messagesPerSecond": 2760.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 670.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 4100.0,
+          "repeat": 3
+        }
+      ]
     },
     "POWER_LOSS/DEFAULT/EMPTY": {
-      "deliveryLatencyP99MedianNanos": 6597764961.0,
-      "publishMedianMessagesPerSecond": 15400.0,
-      "settleMedianMessagesPerSecond": 5110.0
+      "deliveryLatencyP99MedianNanos": 7517473945.0,
+      "deliveryLatencyP99Samples": [
+        {
+          "nanos": 7517473945,
+          "repeat": 1
+        },
+        {
+          "nanos": 5149442272,
+          "repeat": 2
+        },
+        {
+          "nanos": 8385973452,
+          "repeat": 3
+        }
+      ],
+      "publishMedianMessagesPerSecond": 20690.0,
+      "publishSamples": [
+        {
+          "messagesPerSecond": 20690.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 16840.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 22390.0,
+          "repeat": 3
+        }
+      ],
+      "settleMedianMessagesPerSecond": 5300.0,
+      "settleSamples": [
+        {
+          "messagesPerSecond": 5300.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 8000.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 4100.0,
+          "repeat": 3
+        }
+      ]
     },
     "POWER_LOSS/LEASED_HEAD/BACKLOG": {
       "deliveryLatencyP99MedianNanos": null,
-      "publishMedianMessagesPerSecond": 18100.0,
-      "settleMedianMessagesPerSecond": 3060.0
+      "deliveryLatencyP99Samples": [],
+      "publishMedianMessagesPerSecond": 220.0,
+      "publishSamples": [
+        {
+          "messagesPerSecond": 200.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 220.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 220.0,
+          "repeat": 3
+        }
+      ],
+      "settleMedianMessagesPerSecond": 100.0,
+      "settleSamples": [
+        {
+          "messagesPerSecond": 90.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 100.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 100.0,
+          "repeat": 3
+        }
+      ]
     },
     "POWER_LOSS/LEASED_HEAD/EMPTY": {
-      "deliveryLatencyP99MedianNanos": 6634807936.0,
-      "publishMedianMessagesPerSecond": 16080.0,
-      "settleMedianMessagesPerSecond": 5000.0
+      "deliveryLatencyP99MedianNanos": 7609200451.0,
+      "deliveryLatencyP99Samples": [
+        {
+          "nanos": 6684276723,
+          "repeat": 1
+        },
+        {
+          "nanos": 7609200451,
+          "repeat": 2
+        },
+        {
+          "nanos": 8935083385,
+          "repeat": 3
+        }
+      ],
+      "publishMedianMessagesPerSecond": 21660.0,
+      "publishSamples": [
+        {
+          "messagesPerSecond": 19870.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 21660.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 23730.0,
+          "repeat": 3
+        }
+      ],
+      "settleMedianMessagesPerSecond": 5240.0,
+      "settleSamples": [
+        {
+          "messagesPerSecond": 5650.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 5240.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 2600.0,
+          "repeat": 3
+        }
+      ]
     },
     "POWER_LOSS/MAX_DELIVERIES/BACKLOG": {
       "deliveryLatencyP99MedianNanos": null,
-      "publishMedianMessagesPerSecond": 15280.0,
-      "settleMedianMessagesPerSecond": 4520.0
+      "deliveryLatencyP99Samples": [],
+      "publishMedianMessagesPerSecond": 1340.0,
+      "publishSamples": [
+        {
+          "messagesPerSecond": 1370.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 1340.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 760.0,
+          "repeat": 3
+        }
+      ],
+      "settleMedianMessagesPerSecond": 250.0,
+      "settleSamples": [
+        {
+          "messagesPerSecond": 240.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 250.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 260.0,
+          "repeat": 3
+        }
+      ]
     },
     "POWER_LOSS/MAX_DELIVERIES/EMPTY": {
-      "deliveryLatencyP99MedianNanos": 6202750649.0,
-      "publishMedianMessagesPerSecond": 14320.0,
-      "settleMedianMessagesPerSecond": 5090.0
+      "deliveryLatencyP99MedianNanos": 8100400654.0,
+      "deliveryLatencyP99Samples": [
+        {
+          "nanos": 6781944625,
+          "repeat": 1
+        },
+        {
+          "nanos": 8100400654,
+          "repeat": 2
+        },
+        {
+          "nanos": 8796732008,
+          "repeat": 3
+        }
+      ],
+      "publishMedianMessagesPerSecond": 7740.0,
+      "publishSamples": [
+        {
+          "messagesPerSecond": 7510.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 7740.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 9960.0,
+          "repeat": 3
+        }
+      ],
+      "settleMedianMessagesPerSecond": 2460.0,
+      "settleSamples": [
+        {
+          "messagesPerSecond": 3450.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 2460.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 1950.0,
+          "repeat": 3
+        }
+      ]
     },
     "POWER_LOSS/SINGLE_ACTIVE_CONSUMER/BACKLOG": {
       "deliveryLatencyP99MedianNanos": null,
-      "publishMedianMessagesPerSecond": 17340.0,
-      "settleMedianMessagesPerSecond": 4570.0
+      "deliveryLatencyP99Samples": [],
+      "publishMedianMessagesPerSecond": 790.0,
+      "publishSamples": [
+        {
+          "messagesPerSecond": 790.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 1340.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 760.0,
+          "repeat": 3
+        }
+      ],
+      "settleMedianMessagesPerSecond": 290.0,
+      "settleSamples": [
+        {
+          "messagesPerSecond": 280.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 290.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 290.0,
+          "repeat": 3
+        }
+      ]
     },
     "POWER_LOSS/SINGLE_ACTIVE_CONSUMER/EMPTY": {
-      "deliveryLatencyP99MedianNanos": 6149082793.0,
-      "publishMedianMessagesPerSecond": 13640.0,
-      "settleMedianMessagesPerSecond": 5450.0
+      "deliveryLatencyP99MedianNanos": 9102181428.0,
+      "deliveryLatencyP99Samples": [
+        {
+          "nanos": 6549866958,
+          "repeat": 1
+        },
+        {
+          "nanos": 9102181428,
+          "repeat": 2
+        },
+        {
+          "nanos": 9378051698,
+          "repeat": 3
+        }
+      ],
+      "publishMedianMessagesPerSecond": 8670.0,
+      "publishSamples": [
+        {
+          "messagesPerSecond": 7810.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 8670.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 10150.0,
+          "repeat": 3
+        }
+      ],
+      "settleMedianMessagesPerSecond": 1710.0,
+      "settleSamples": [
+        {
+          "messagesPerSecond": 3710.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 1710.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 1280.0,
+          "repeat": 3
+        }
+      ]
     },
     "PROCESS_CRASH/DEFAULT/BACKLOG": {
       "deliveryLatencyP99MedianNanos": null,
-      "publishMedianMessagesPerSecond": 24020.0,
-      "settleMedianMessagesPerSecond": 3880.0
+      "deliveryLatencyP99Samples": [],
+      "publishMedianMessagesPerSecond": 40980.0,
+      "publishSamples": [
+        {
+          "messagesPerSecond": 64760.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 25830.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 40980.0,
+          "repeat": 3
+        }
+      ],
+      "settleMedianMessagesPerSecond": 2690.0,
+      "settleSamples": [
+        {
+          "messagesPerSecond": 90.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 7900.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 2690.0,
+          "repeat": 3
+        }
+      ]
     },
     "PROCESS_CRASH/DEFAULT/EMPTY": {
-      "deliveryLatencyP99MedianNanos": 6477974556.0,
-      "publishMedianMessagesPerSecond": 21170.0,
-      "settleMedianMessagesPerSecond": 5260.0
+      "deliveryLatencyP99MedianNanos": 9253970233.0,
+      "deliveryLatencyP99Samples": [
+        {
+          "nanos": 9253970233,
+          "repeat": 1
+        },
+        {
+          "nanos": 5500404633,
+          "repeat": 2
+        },
+        {
+          "nanos": 9271298308,
+          "repeat": 3
+        }
+      ],
+      "publishMedianMessagesPerSecond": 37540.0,
+      "publishSamples": [
+        {
+          "messagesPerSecond": 46270.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 20530.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 37540.0,
+          "repeat": 3
+        }
+      ],
+      "settleMedianMessagesPerSecond": 2630.0,
+      "settleSamples": [
+        {
+          "messagesPerSecond": 390.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 8160.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 2630.0,
+          "repeat": 3
+        }
+      ]
     },
     "PROCESS_CRASH/LEASED_HEAD/BACKLOG": {
       "deliveryLatencyP99MedianNanos": null,
-      "publishMedianMessagesPerSecond": 17190.0,
-      "settleMedianMessagesPerSecond": 5570.0
+      "deliveryLatencyP99Samples": [],
+      "publishMedianMessagesPerSecond": 240.0,
+      "publishSamples": [
+        {
+          "messagesPerSecond": 250.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 0.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 240.0,
+          "repeat": 3
+        }
+      ],
+      "settleMedianMessagesPerSecond": 90.0,
+      "settleSamples": [
+        {
+          "messagesPerSecond": 90.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 0.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 90.0,
+          "repeat": 3
+        }
+      ]
     },
     "PROCESS_CRASH/LEASED_HEAD/EMPTY": {
-      "deliveryLatencyP99MedianNanos": 5961817348.0,
-      "publishMedianMessagesPerSecond": 14410.0,
-      "settleMedianMessagesPerSecond": 5980.0
+      "deliveryLatencyP99MedianNanos": 8868653060.0,
+      "deliveryLatencyP99Samples": [
+        {
+          "nanos": 8868653060,
+          "repeat": 1
+        },
+        {
+          "nanos": 5996470812,
+          "repeat": 2
+        },
+        {
+          "nanos": 9039160386,
+          "repeat": 3
+        }
+      ],
+      "publishMedianMessagesPerSecond": 35520.0,
+      "publishSamples": [
+        {
+          "messagesPerSecond": 37380.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 25310.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 35520.0,
+          "repeat": 3
+        }
+      ],
+      "settleMedianMessagesPerSecond": 4930.0,
+      "settleSamples": [
+        {
+          "messagesPerSecond": 2620.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 7500.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 4930.0,
+          "repeat": 3
+        }
+      ]
     },
     "PROCESS_CRASH/MAX_DELIVERIES/BACKLOG": {
       "deliveryLatencyP99MedianNanos": null,
-      "publishMedianMessagesPerSecond": 17470.0,
-      "settleMedianMessagesPerSecond": 5610.0
+      "deliveryLatencyP99Samples": [],
+      "publishMedianMessagesPerSecond": 610.0,
+      "publishSamples": [
+        {
+          "messagesPerSecond": 610.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 2250.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 570.0,
+          "repeat": 3
+        }
+      ],
+      "settleMedianMessagesPerSecond": 260.0,
+      "settleSamples": [
+        {
+          "messagesPerSecond": 260.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 240.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 260.0,
+          "repeat": 3
+        }
+      ]
     },
     "PROCESS_CRASH/MAX_DELIVERIES/EMPTY": {
-      "deliveryLatencyP99MedianNanos": 7289025834.0,
-      "publishMedianMessagesPerSecond": 20450.0,
-      "settleMedianMessagesPerSecond": 4680.0
+      "deliveryLatencyP99MedianNanos": 9481555180.0,
+      "deliveryLatencyP99Samples": [
+        {
+          "nanos": 9710810214,
+          "repeat": 1
+        },
+        {
+          "nanos": 7362740634,
+          "repeat": 2
+        },
+        {
+          "nanos": 9481555180,
+          "repeat": 3
+        }
+      ],
+      "publishMedianMessagesPerSecond": 10980.0,
+      "publishSamples": [
+        {
+          "messagesPerSecond": 32950.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 8170.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 10980.0,
+          "repeat": 3
+        }
+      ],
+      "settleMedianMessagesPerSecond": 1050.0,
+      "settleSamples": [
+        {
+          "messagesPerSecond": 410.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 3070.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 1050.0,
+          "repeat": 3
+        }
+      ]
     },
     "PROCESS_CRASH/SINGLE_ACTIVE_CONSUMER/BACKLOG": {
       "deliveryLatencyP99MedianNanos": null,
-      "publishMedianMessagesPerSecond": 21580.0,
-      "settleMedianMessagesPerSecond": 4350.0
+      "deliveryLatencyP99Samples": [],
+      "publishMedianMessagesPerSecond": 700.0,
+      "publishSamples": [
+        {
+          "messagesPerSecond": 1360.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 700.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 620.0,
+          "repeat": 3
+        }
+      ],
+      "settleMedianMessagesPerSecond": 290.0,
+      "settleSamples": [
+        {
+          "messagesPerSecond": 280.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 290.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 290.0,
+          "repeat": 3
+        }
+      ]
     },
     "PROCESS_CRASH/SINGLE_ACTIVE_CONSUMER/EMPTY": {
-      "deliveryLatencyP99MedianNanos": 5855470008.0,
-      "publishMedianMessagesPerSecond": 16230.0,
-      "settleMedianMessagesPerSecond": 6030.0
+      "deliveryLatencyP99MedianNanos": 7340853212.0,
+      "deliveryLatencyP99Samples": [
+        {
+          "nanos": 8171392951,
+          "repeat": 1
+        },
+        {
+          "nanos": 6501810766,
+          "repeat": 2
+        },
+        {
+          "nanos": 7340853212,
+          "repeat": 3
+        }
+      ],
+      "publishMedianMessagesPerSecond": 15280.0,
+      "publishSamples": [
+        {
+          "messagesPerSecond": 15280.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 8950.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 19090.0,
+          "repeat": 3
+        }
+      ],
+      "settleMedianMessagesPerSecond": 2140.0,
+      "settleSamples": [
+        {
+          "messagesPerSecond": 2140.0,
+          "repeat": 1
+        },
+        {
+          "messagesPerSecond": 3870.0,
+          "repeat": 2
+        },
+        {
+          "messagesPerSecond": 1780.0,
+          "repeat": 3
+        }
+      ]
     }
   },
   "schemaVersion": 1,
-  "sourceRevision": "0db7e18f99496a5db67528f6f2f0ef0036e3cd8a",
+  "sourceProductVersion": "0.0.1",
+  "sourceRevision": "9fd304390bf580cb31ff6d33a37e54f4a52ad33b",
   "workDirFileSystem": "xfs"
 }

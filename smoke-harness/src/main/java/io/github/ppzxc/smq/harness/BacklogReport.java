@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 
 final class BacklogReport {
 
@@ -18,7 +19,7 @@ final class BacklogReport {
             final BacklogOptions options,
             final List<BacklogRunner.Sample> results,
             final String status,
-            final String diagnostic)
+            final @Nullable String diagnostic)
             throws IOException {
         Files.createDirectories(options.output().getParent());
         final StringBuilder json = new StringBuilder(8_192);
@@ -41,7 +42,8 @@ final class BacklogReport {
                 .append(JsonReport.quote(Runtime.version().toString()));
         json.append(",\"processors\":").append(Runtime.getRuntime().availableProcessors());
         json.append(",\"workDir\":")
-                .append(JsonReport.quote(options.workDir().toString()))
+                .append(JsonReport.quote(
+                        JsonReport.portablePath(options.workDir().toString())))
                 .append(",\"workDirFileSystem\":")
                 .append(JsonReport.quote(fileSystem(options.workDir())))
                 .append("},");
@@ -67,7 +69,7 @@ final class BacklogReport {
         json.append("\n  \"reproduction\":{\"command\":")
                 .append(JsonReport.quote(reproductionCommand(options)))
                 .append(",\"args\":")
-                .append(strings(options.reproductionArguments()))
+                .append(strings(portableArguments(options.reproductionArguments())))
                 .append("},");
         json.append("\n  \"publishedMessages\":")
                 .append(results.stream()
@@ -129,7 +131,7 @@ final class BacklogReport {
         json.append(",\"deliveryLatencyP50Nanos\":").append(nullable(sample.deliveryLatencyP50Nanos()));
         json.append(",\"deliveryLatencyP99Nanos\":").append(nullable(sample.deliveryLatencyP99Nanos()));
         json.append(",\"databasePath\":")
-                .append(JsonReport.quote(sample.databasePath()))
+                .append(JsonReport.quote(JsonReport.portablePath(sample.databasePath())))
                 .append('}');
     }
 
@@ -203,10 +205,14 @@ final class BacklogReport {
     }
 
     private static String reproductionCommand(final BacklogOptions options) {
-        final String args = options.reproductionArguments().stream()
+        final String args = portableArguments(options.reproductionArguments()).stream()
                 .map(BacklogReport::commandArgument)
                 .collect(Collectors.joining(" "));
         return "./gradlew smokeHarness -Psmoke.args='" + args.replace("'", "'\\''") + "'";
+    }
+
+    private static List<String> portableArguments(final List<String> arguments) {
+        return arguments.stream().map(JsonReport::portablePath).toList();
     }
 
     private static String commandArgument(final String argument) {
@@ -217,7 +223,11 @@ final class BacklogReport {
         return "\"" + argument.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
     }
 
-    private static String revision() {
+    static String revision() {
+        final String measuredRevision = System.getProperty("smoke.revision");
+        if (measuredRevision != null && !measuredRevision.isBlank()) {
+            return measuredRevision;
+        }
         try {
             final Process process = new ProcessBuilder("git", "rev-parse", "HEAD")
                     .redirectErrorStream(true)

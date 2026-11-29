@@ -30,9 +30,12 @@ val kafkaClientModuleJar = tasks.register<Jar>("kafkaClientModuleJar") {
     manifest.attributes["Automatic-Module-Name"] = "kafka.clients"
 }
 val smqVersion = providers.provider<String> {
-    JarFile(smqJar.get()).use { jar ->
-        jar.manifest.mainAttributes.getValue("Implementation-Version") ?: "unknown"
+    val artifact = smqJar.get()
+    val manifestVersion = JarFile(artifact).use { jar ->
+        jar.manifest?.mainAttributes?.getValue("Implementation-Version")
     }
+    manifestVersion?.takeIf { it.isNotBlank() }
+        ?: artifact.name.removePrefix("smq-").removeSuffix(".jar").ifBlank { "unknown" }
 }
 
 dependencies {
@@ -66,8 +69,14 @@ tasks.test {
 }
 
 tasks.run {
+    val reportRoot = layout.projectDirectory.dir("..").asFile
+    workingDir = reportRoot
     jvmArgs("--enable-native-access=org.xerial.sqlitejdbc")
     systemProperty("smq.version", smqVersion.get())
+    systemProperty("smoke.reportRoot", reportRoot.absolutePath)
+    providers.gradleProperty("smokeRevision").orNull?.let { revision ->
+        systemProperty("smoke.revision", revision)
+    }
     systemProperty(
         "smoke.modulePath",
         files(sourceSets.main.get().output.classesDirs, configurations.runtimeClasspath).asPath

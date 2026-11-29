@@ -87,6 +87,7 @@ jobs:
           python3 smoke-harness/release_gate.py check-committed
           --report benchmark-results/release-report.json
           --baseline smoke-harness/release-baseline.json
+          --require-statistical-analysis
           --current-revision "$CURRENT_REVISION"
 
   upload:

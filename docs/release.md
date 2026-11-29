@@ -23,7 +23,7 @@
 | Linux·Windows `check` | CI. 공개 워크플로가 조회 |
 | 배포 테스트 (a), Linux·Windows | CI. 공개 워크플로가 조회 |
 | 공개 API 스모크와 JVM 복구 스모크 | Linux CI에서 실행하고 결과 artifact 보관 |
-| 지정 장비 릴리스 기준선 | `benchmark-results/release-report.json`을 `benchmark-gate`가 확인 |
+| 지정 장비 성능 보고서 | `benchmark-results/release-report.json`의 환경·revision·완전성을 `benchmark-gate`가 확인. 임시 성능 기준은 정보용이며 차단하지 않음 |
 | 배포 테스트 (b) | 공개 워크플로 안. 실패하면 Publish하지 않는다 |
 
 조회하는 CI는 릴리스 커밋(main에서 실행한 SHA)의 main push 실행이다. 네 개의 필수 체크 `linux-build`, `windows-build`, `linux-deploy-test`, `windows-deploy-test`가 모두 `success`여야 한다. Linux 잡은 공개 API 스모크와 JVM 복구를 실행하고 결과를 artifact로 보관한다. 배포 테스트 (a), (b), (c)는 같은 하네스(`deploy-test/run-all.sh`)를 쓰고 저장소 URL만 다르다. (a)는 `publishToMavenLocal`, (b)는 Portal 스테이징, (c)는 공개 후 Central이다.
@@ -45,24 +45,41 @@
 
 ### 수동 게이트 실행
 
-먼저 PR head를 기준 장비 `ns0270.nanoit.kr`에서 체크아웃하고 새 게이트를 실행한다. 작업 디렉터리와 결과 저장소는 로컬 XFS에 둔다.
+깨끗한 candidate checkout에서 `ns0270.nanoit.kr`의 XFS에 paired release gate를 실행한다. 기준 revision은 마지막 승인 릴리스여야 한다. 그 릴리스가 실행되지 않으면 required CI가 녹색인 가장 최근 main SHA를 `green-main` fallback으로 기록한다.
+
+Fallback을 쓸 때는 GitHub에서 모든 required CI가 녹색인 가장 최근 main SHA를 확인하고, 그 SHA를 `run-paired-release-suite.sh`의 reference로 측정한다. 그 결과의 `reference/backlog-report.json`에서 provisional 기준을 만들고 SHA 출처를 기록한다.
 
 ```bash
-./smoke-harness/run-release-gate.sh  # 48개 새 하네스 표본 누락·회귀 검사
+SMQ_REFERENCE_KIND=green-main SMQ_REFERENCE_REF="$GREEN_MAIN_SHA" \
+  ./smoke-harness/run-paired-release-suite.sh "$GREEN_MAIN_SHA" "$CANDIDATE_SHA" screen build/green-main-pair
+python3 smoke-harness/release_gate.py baseline \
+  --report build/green-main-pair/reference/backlog-report.json \
+  --output build/green-main-baseline.json \
+  --reference-kind green-main --reference-ref "$GREEN_MAIN_SHA"
 ```
 
-게이트는 깨끗한 checkout과 현재 코드 revision을 확인하고, 두 내구성 수준·네 큐 설정·빈 큐/100만 건 깊이·각 3회 표본을 별도 JVM과 SQLite 파일로 실행한다. 보고서에 지정 호스트/XFS 정보가 없거나 표본이 누락되거나 기준을 위반하면 실패한다. 백로그 표본에서 측정 중 새 발행분까지 도달하지 못하면 p99가 `null`일 수 있어 p99 회귀는 빈 큐에서 판정하고, 백로그는 처리량과 정착 깊이 비율로 판정한다. 결과는 `build/release-benchmark/<revision>/backlog-report.json`과 같은 디렉터리의 개별 표본에 남는다. 릴리스 PR에는 revision, PASS 요약과 보고서 위치를 적는다.
+```bash
+./smoke-harness/run-release-gate.sh  # 3쌍 선별, 필요한 조건의 새 10쌍 확인, 보고서 작성
+```
 
-같은 결과를 릴리스 워크플로가 확인하도록 보고서를 저장소에 추가한다. 보고서는 측정 revision 기준 14일 이내여야 하고, 보고서 생성 뒤 릴리스 코드 변경이 없어야 한다. 결과 파일만 추가한 commit을 릴리스 PR에 포함한다.
+실행기는 16개 조건(내구성 2 × 큐 종류 4 × 깊이 2)의 reference/candidate 쌍을 세 번 교차 측정한다. Holm 조정 구간이 경계와 겹치는 조건만 같은 revision 쌍으로 새 10회씩 재측정한다. 각 반복은 별도 JVM과 SQLite 파일을 쓴다. 지정 호스트/XFS가 아니거나 보고서가 누락·손상되거나 쌍의 설정이 다르면 측정 유효성 오류다. 통계 분석은 48개 비교 family에 Holm 보정을 적용하고 원시 표본, 조정 구간, 분석 revision과 교차 순서 manifest를 남긴다. 80% 처리량, 70% 정산 깊이, 120% p99는 임시값이라 회귀 결과도 현재 INFO로 보고 릴리스를 차단하지 않는다.
+
+후보 결과와 최종 통계 분석을 `benchmark-results/release-report.json`에 저장한다. paired raw samples와 manifest는 `benchmark-results/paired-release/<revision>/`에 보존한다. 보고서는 측정 revision 기준 14일 이내여야 하고, 측정 뒤 변경은 결과 해석, 하네스, 문서, 워크플로와 증거 파일에 한정한다. Release workflow는 표본과 환경 외에 최종 분석의 reference/candidate revision도 확인한다.
 
 ```bash
 revision=$(git rev-parse HEAD)
-cp "build/release-benchmark/$revision/backlog-report.json" benchmark-results/release-report.json
+report_dir="build/release-benchmark/$revision"
+evidence_dir="benchmark-results/paired-release/$revision"
+mkdir -p "$evidence_dir"
+cp "$report_dir/backlog-report.json" benchmark-results/release-report.json
+cp -R "$report_dir/paired" "$evidence_dir/screen"
+if [ -d "$report_dir/confirmation" ]; then cp -R "$report_dir/confirmation" "$evidence_dir/confirmation"; fi
 git add benchmark-results/release-report.json
+git add "$evidence_dir"
 git commit -m "record designated-host release benchmark"
 ```
 
-`Release` 워크플로는 이 파일이 없거나 오래됐거나, 필수 표본·기준을 만족하지 못하거나, 측정 뒤 소스가 바뀌면 `benchmark-gate`에서 실패한다. 이 단계가 통과해야 Portal 업로드 작업을 시작한다.
+`Release` 워크플로는 파일이 없거나 오래됐거나, 표본·환경·paired 분석 revision·manifest가 유효하지 않으면 `benchmark-gate`에서 실패한다. 임시 성능 한계 미달, `REGRESSION`, `INCONCLUSIVE`는 현재 정보용이고 업로드를 막지 않는다. 대표 워크로드의 절대 목표와 회귀 허용치가 승인된 뒤에만 통계 판정을 차단 기준으로 승격한다.
 
 기존 성능 기준과 무작위 불변식의 대응은 [벤치마크 전환표](benchmark-transition.md)에 기록한다. PR 본문에는 새 기준선 보고서와 지정 장비 릴리스 게이트 결과를 남긴다.
 
@@ -72,8 +89,8 @@ git commit -m "record designated-host release benchmark"
 ## 릴리스 게이트 결과 (PR head <커밋 SHA>)
 
 - 장비: <호스트, OS, 파일시스템, 컨트롤러 캐시 상태>
-- 새 smq 기준선: PASS (`./smoke-harness/run-release-gate.sh`, 통과 <n>, 실패 0, 보고서 <경로>)
-- 새 하네스 기준선: <회귀 한도와 백로그 깊이 판정>
+- smq paired 통계 비교: INFO (`./smoke-harness/run-release-gate.sh`, `MET`/`REGRESSION`/`INCONCLUSIVE` 요약, 보고서 <경로>)
+- 제품 절대 성능 목표: 미정, 보고 전용
 
 ## 바꾼 곳
 

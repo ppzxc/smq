@@ -117,15 +117,15 @@ SMQ_KAFKA_DOCKER_TESTS=true ./gradlew -p smoke-harness test --tests io.github.pp
 
 첫 구·신 하네스 및 smq·RabbitMQ·Kafka 비교 결과는 [초기 비교 보고서](../benchmark-results/initial/comparison.md)에 보존했다. 비교는 지정 장비의 XFS에서 순차 실행했다.
 
-새 하네스의 반복 표본 보고서([초기 48개 결과](../benchmark-results/initial/new-backlog-round-1/backlog-report.json))에서 기준선을 만들었고, 현재 판정 기준은 [release-baseline.json](release-baseline.json)에 보존했다. 기준선을 다시 만들 때는 지정 장비의 깨끗한 checkout에서 그 revision으로 생성한 전체 표본 보고서를 사용해야 한다. 기존 측정 보고서는 다른 revision에서 나온 것이므로 재사용하지 않는다.
+최초 전환 기준은 [승인 릴리스 0.0.1 측정](../benchmark-results/initial/approved-release-0.0.1-tag-9fd3043/measurement-manifest.json)의 원시 표본에서 만들었다. [release-baseline.json](release-baseline.json)은 기준 출처 revision `9fd304390bf580cb31ff6d33a37e54f4a52ad33b`과 tag `0.0.1`을 기록하지만, 기준선 승격은 보고서 검토 전이라 provisional이다. 승인 릴리스를 기준 장비에서 실행할 수 없을 때는 required CI가 녹색인 가장 최근 main revision을 측정해 `green-main` 출처로 기록한다.
 
-기준선을 만든 뒤 같은 ns0270 checkout에서 필수 릴리스 게이트를 실행한다. 게이트는 깨끗한 checkout, 현재 코드 revision, 지정 호스트와 XFS, 48개 필수 표본, 보고서 설정, 처리량·지연 회귀 및 깊이 기준을 확인한다. 누락되거나 불일치하는 표본은 실패한다.
+`./smoke-harness/run-release-gate.sh`는 지정 장비에서 reference/candidate 쌍을 번갈아 실행해 16개 조건의 3쌍 선별 측정을 한다. Holm 조정 구간이 임계값과 겹치는 조건은 같은 두 revision으로 새 10쌍 확인 측정을 하고, 확인 구간만 최종 판정에 사용한다. 48개 비교는 publish·settle 처리량, 빈 큐 p99, backlog/empty settle 비율로 구성한다. 각 반복마다 별도 Java 프로세스와 저장소를 사용한다.
 
 ```sh
 ./smoke-harness/run-release-gate.sh
 ```
 
-리포트는 `build/release-benchmark/<revision>/backlog-report.json`에 기록된다. 새 처리량 지표는 기존 S1 단건/묶음 절대 하한과 워크로드가 달라 절대값을 직접 복사하지 않는다. 각 깊이의 기준선 반복 중앙값에서 처리량 80% 하한을 적용해 기존 20% 회귀 허용치를 유지한다. 기존 S1 백로그 처리량 기준은 새 `settleThroughput`의 100만 건/빈 큐 비율에 대응시켜 70%를 유지하며, 반복 비율의 중앙값으로 판정한다. 기존 S3의 p99 10ms는 부하·발행 간격이 달라 직접 대응할 수 없어 빈 큐 기준선 대비 20% 증가 상한으로 바꾼다. 100만 건 백로그에서는 측정 구간에 새 발행분까지 도달하지 못해 p99가 `null`일 수 있으므로 p99 회귀는 빈 큐에서만 판정한다. 설정·원시 결과와 기준선은 첫 측정 뒤 `benchmark-results/`에 보존한다.
+리포트는 `build/release-benchmark/<revision>/backlog-report.json`에, 두 제품 revision별 원시 표본과 manifest는 `paired/` 및 `confirmation/` 아래에 기록된다. 80% 처리량, 70% settle 깊이, 120% p99는 provisional이라 결과는 보고 전용이다. 대표 워크로드와 절대 제품 목표도 아직 정해지지 않았다. 측정 기준과 Holm 판정은 [벤치마크 전환표](../docs/benchmark-transition.md)를 참조한다.
 
 ## RabbitMQ 비교 (선택 실행)
 

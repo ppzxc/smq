@@ -26,7 +26,8 @@ final class JsonReport {
         json.append(",\"architecture\":").append(quote(System.getProperty("os.arch")));
         json.append(",\"javaVersion\":").append(quote(Runtime.version().toString()));
         json.append(",\"processors\":").append(Runtime.getRuntime().availableProcessors());
-        json.append(",\"databasePath\":").append(quote(options.workDir().toString()));
+        json.append(",\"databasePath\":")
+                .append(quote(portablePath(options.workDir().toString())));
         json.append(",\"fileSystem\":")
                 .append(quote(fileSystem(options.workDir())))
                 .append("},");
@@ -47,7 +48,7 @@ final class JsonReport {
         json.append("\n  \"reproduction\":{");
         json.append("\"command\":").append(quote(reproductionCommand(options))).append(',');
         json.append("\"args\":")
-                .append(strings(options.reproductionArguments()))
+                .append(strings(portableArguments(options.reproductionArguments())))
                 .append("},");
         json.append("\n  \"completed\":").append(completed(results));
         json.append(",\n  \"failed\":").append(diagnostic == null ? 0 : 1);
@@ -107,10 +108,28 @@ final class JsonReport {
     }
 
     private static String reproductionCommand(final Options options) {
-        final String arguments = options.reproductionArguments().stream()
+        final String arguments = portableArguments(options.reproductionArguments()).stream()
                 .map(JsonReport::gradleArgument)
                 .collect(Collectors.joining(" "));
         return "./gradlew -p smoke-harness run --args='" + arguments.replace("'", "'\\''") + "'";
+    }
+
+    static String portablePath(final String value) {
+        final Path path = Path.of(value);
+        if (!path.isAbsolute()) {
+            return value;
+        }
+        final Path workingDirectory = Path.of(System.getProperty("smoke.reportRoot", System.getProperty("user.dir")))
+                .toAbsolutePath()
+                .normalize();
+        final Path normalizedPath = path.normalize();
+        return normalizedPath.startsWith(workingDirectory)
+                ? workingDirectory.relativize(normalizedPath).toString()
+                : value;
+    }
+
+    private static List<String> portableArguments(final List<String> arguments) {
+        return arguments.stream().map(JsonReport::portablePath).toList();
     }
 
     private static String gradleArgument(final String argument) {

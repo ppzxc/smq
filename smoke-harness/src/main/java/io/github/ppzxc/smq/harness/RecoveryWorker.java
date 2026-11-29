@@ -22,7 +22,7 @@ final class RecoveryWorker {
     private RecoveryWorker() {}
 
     static int execute(final String[] args) {
-        if (args.length != 9 || !"--worker".equals(args[0])) {
+        if ((args.length != 9 && args.length != 10) || !"--worker".equals(args[0])) {
             System.err.println("invalid recovery worker arguments");
             return 1;
         }
@@ -41,7 +41,8 @@ final class RecoveryWorker {
             final Queue queue = smq.declare(queueName, QueueOptions.defaults());
             return switch (operation) {
                 case "publish" -> publish(queue, requestId, correlationId);
-                case "settle" -> settle(queue, requestId, correlationId);
+                case "settle" ->
+                    settle(smq, queue, requestId, correlationId, args.length == 10 ? Path.of(args[9]) : null);
                 case "deliver" -> deliver(queue, requestId, correlationId);
                 case "publish-batch" -> publishBatch(queue, requestId, correlationId, messageCount);
                 case "settle-batch" -> settleBatch(queue, requestId, correlationId, messageCount);
@@ -61,9 +62,17 @@ final class RecoveryWorker {
         return 0;
     }
 
-    private static int settle(final Queue queue, final String requestId, final String correlationId)
+    private static int settle(
+            final Smq smq,
+            final Queue queue,
+            final String requestId,
+            final String correlationId,
+            final Path preSettlementSnapshot)
             throws IOException, InterruptedException {
         final Chunk chunk = requiredChunk(queue, 1);
+        if (preSettlementSnapshot != null) {
+            smq.snapshot(preSettlementSnapshot);
+        }
         final Outcomes outcomes = queue.settle(chunk.ackAll());
         requireAllOk(outcomes, "settlement");
         respond("RESPONSE|" + requestId + "|SETTLE|" + correlationId + "|acknowledged=1");

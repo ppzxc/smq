@@ -251,22 +251,26 @@ final class KafkaWorkloadRunner {
         int sent = 0;
         while (sent < count) {
             final int window = Math.min(windowSize, count - sent);
+            final long windowStartedNanos = System.nanoTime();
             final List<PendingPublish> pending = new ArrayList<>(window);
             for (int index = 0; index < window; index++) {
                 final String key = keyPrefix + "-" + sent;
-                final long started = System.nanoTime();
                 final ProducerRecord<String, byte[]> record =
                         new ProducerRecord<>(topic, null, System.currentTimeMillis(), key, payload);
-                pending.add(new PendingPublish(producer.send(record), started));
+                pending.add(new PendingPublish(producer.send(record)));
                 sent++;
             }
             for (final PendingPublish publish : pending) {
                 publish.future().get(OPERATION_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
-                if (latencies != null) {
-                    latencies.add(System.nanoTime() - publish.startedNanos());
-                }
+            }
+            if (latencies != null) {
+                latencies.add(windowLatencyNanos(windowStartedNanos, System.nanoTime()));
             }
         }
+    }
+
+    static long windowLatencyNanos(final long startedNanos, final long completedNanos) {
+        return Math.max(0L, completedNanos - startedNanos);
     }
 
     private static Map<String, Object> producerConfiguration() {
@@ -300,5 +304,5 @@ final class KafkaWorkloadRunner {
 
     record ConsumerSummary(int commitResponses) {}
 
-    private record PendingPublish(Future<RecordMetadata> future, long startedNanos) {}
+    private record PendingPublish(Future<RecordMetadata> future) {}
 }

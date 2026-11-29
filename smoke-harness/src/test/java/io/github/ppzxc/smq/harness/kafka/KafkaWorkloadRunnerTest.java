@@ -20,6 +20,11 @@ class KafkaWorkloadRunnerTest {
     }
 
     @Test
+    void reportsOneLatencyForTheWholePublishWindow() {
+        assertEquals(9L, KafkaWorkloadRunner.windowLatencyNanos(10L, 19L));
+    }
+
+    @Test
     void reportsGroupOffsetsByTopicAndPartition() {
         assertEquals(
                 Map.of("orders:0", 7L),

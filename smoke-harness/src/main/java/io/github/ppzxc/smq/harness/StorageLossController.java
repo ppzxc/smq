@@ -18,6 +18,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -161,16 +162,29 @@ final class StorageLossController {
     private void verifyPowerLossSettlement(final List<StorageLossResult> results) throws Exception {
         final String correlationId = "power-loss-settlement";
         final Path database = this.database("power-loss-settlement.db");
+        final Path beforeSettlement = this.stores.resolve("power-loss-settlement-before.db");
         this.initialize(database, Durability.POWER_LOSS, List.of(correlationId));
+        Files.deleteIfExists(beforeSettlement);
         final StorageLossResult result = this.result(
                 results,
                 "power-loss-settlement",
                 StorageLossResult.JVM_TERMINATION,
                 Durability.POWER_LOSS,
                 correlationId);
-        this.runConfirmedWorker(database, Durability.POWER_LOSS, "settle", correlationId, result);
+        this.runConfirmedWorker(
+                database,
+                Durability.POWER_LOSS,
+                "settle",
+                correlationId,
+                result,
+                "drop-confirmed-settlement".equals(this.options.negativeControl()) ? beforeSettlement : null);
 
-        try (Smq smq = this.open(database, Durability.POWER_LOSS)) {
+        if ("drop-confirmed-settlement".equals(this.options.negativeControl())) {
+            this.restoreSnapshot(beforeSettlement, database);
+            result.recoveryObservation = "negative control restored the message before its confirmed settlement";
+        }
+
+        try (Smq smq = this.openAfterLeaseExpiry(database, Durability.POWER_LOSS)) {
             final Chunk chunk = smq.declare(QUEUE, QueueOptions.defaults()).pull(2, Duration.ZERO);
             if (!chunk.isEmpty()) {
                 result.recoveryObservation = "successfully settled POWER_LOSS message was redelivered";
@@ -209,7 +223,7 @@ final class StorageLossController {
         this.runConfirmedWorker(database, Durability.PROCESS_CRASH, "publish", unsyncedWriteId, volatileWrite);
         this.restoreSnapshot(syncSnapshot, database);
 
-        try (Smq smq = this.open(database, Durability.PROCESS_CRASH)) {
+        try (Smq smq = this.openAfterLeaseExpiry(database, Durability.PROCESS_CRASH)) {
             final Chunk chunk = smq.declare(QUEUE, QueueOptions.defaults()).pull(10, Duration.ZERO);
             final List<String> correlations = chunk.messages().stream()
                     .map(message -> message.headers().get(CORRELATION_HEADER))
@@ -257,7 +271,7 @@ final class StorageLossController {
         this.runConfirmedWorker(database, Durability.PROCESS_CRASH, "publish", unsyncedWriteId, unsynced);
         this.restoreSnapshot(syncSnapshot, database);
 
-        try (Smq smq = this.open(database, Durability.PROCESS_CRASH)) {
+        try (Smq smq = this.openAfterLeaseExpiry(database, Durability.PROCESS_CRASH)) {
             final Chunk chunk = smq.declare(QUEUE, QueueOptions.defaults()).pull(2, Duration.ZERO);
             if (!chunk.isEmpty()) {
                 final String observed = correlation(chunk);
@@ -291,8 +305,19 @@ final class StorageLossController {
             final String correlationId,
             final StorageLossResult result)
             throws Exception {
-        final Process process = new ProcessBuilder(
-                        this.workerCommand(database, durability, operation, result.requestId, correlationId))
+        this.runConfirmedWorker(database, durability, operation, correlationId, result, null);
+    }
+
+    private void runConfirmedWorker(
+            final Path database,
+            final Durability durability,
+            final String operation,
+            final String correlationId,
+            final StorageLossResult result,
+            final Path preSettlementSnapshot)
+            throws Exception {
+        final Process process = new ProcessBuilder(this.workerCommand(
+                        database, durability, operation, result.requestId, correlationId, preSettlementSnapshot))
                 .redirectErrorStream(true)
                 .start();
         try {
@@ -329,11 +354,21 @@ final class StorageLossController {
             final String operation,
             final String requestId,
             final String correlationId) {
+        return this.workerCommand(database, durability, operation, requestId, correlationId, null);
+    }
+
+    private List<String> workerCommand(
+            final Path database,
+            final Durability durability,
+            final String operation,
+            final String requestId,
+            final String correlationId,
+            final Path preSettlementSnapshot) {
         final String modulePath = System.getProperty("smoke.modulePath");
         if (modulePath == null || modulePath.isBlank()) {
             throw new IllegalStateException("smoke.modulePath is required to launch the target JVM");
         }
-        return List.of(
+        final List<String> command = new ArrayList<>(List.of(
                 Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "--enable-native-access=org.xerial.sqlitejdbc",
                 "--module-path",
@@ -348,7 +383,11 @@ final class StorageLossController {
                 requestId,
                 correlationId,
                 Long.toString(this.options.leaseMillis()),
-                "1");
+                "1"));
+        if (preSettlementSnapshot != null) {
+            command.add(preSettlementSnapshot.toString());
+        }
+        return command;
     }
 
     private void appendCompletionRecord(final String response) throws IOException {
@@ -373,6 +412,14 @@ final class StorageLossController {
                 queue.publish(messages.stream().map(this::message).toList());
             }
         }
+    }
+
+    private Smq openAfterLeaseExpiry(final Path database, final Durability durability) {
+        final Instant recoveryTime = Instant.now().plusMillis(this.options.leaseMillis() + 1);
+        return Smq.sqlite(database)
+                .durability(durability)
+                .clock(java.time.InstantSource.fixed(recoveryTime))
+                .open();
     }
 
     private void snapshot(final Path database, final Path snapshot) throws IOException {

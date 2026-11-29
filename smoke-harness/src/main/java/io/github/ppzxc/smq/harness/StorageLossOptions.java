@@ -45,8 +45,10 @@ record StorageLossOptions(
         final boolean simulate = booleanValue(values, "simulate-storage-loss", true);
         final boolean require = booleanValue(values, "require-storage-loss", false);
         final String negativeControl = values.getOrDefault("negative-control", "none");
-        if (!List.of("none", "drop-confirmed-publish").contains(negativeControl)) {
-            throw new IllegalArgumentException("--negative-control must be none or drop-confirmed-publish");
+        if (!List.of("none", "drop-confirmed-publish", "drop-confirmed-settlement")
+                .contains(negativeControl)) {
+            throw new IllegalArgumentException(
+                    "--negative-control must be none, drop-confirmed-publish, or drop-confirmed-settlement");
         }
         final long leaseMillis = positiveLong(values, "lease-ms", 200L);
         return new StorageLossOptions(

@@ -233,6 +233,33 @@ class SmokeCliTest {
     }
 
     @Test
+    void storageLossNegativeControlDetectsLostConfirmedSettlement() throws Exception {
+        final Path report = this.directory.resolve("storage-loss-settlement-negative.json");
+        final Process process = new ProcessBuilder(this.javaCommand(
+                        "storage-loss",
+                        "--durability",
+                        "POWER_LOSS",
+                        "--negative-control",
+                        "drop-confirmed-settlement",
+                        "--require-storage-loss",
+                        "true",
+                        "--output",
+                        report.toString(),
+                        "--work-dir",
+                        this.directory
+                                .resolve("storage-loss-settlement-negative-work")
+                                .toString()))
+                .redirectErrorStream(true)
+                .start();
+        final String diagnostics = new String(process.getInputStream().readAllBytes());
+
+        assertEquals(1, process.waitFor(), diagnostics);
+        final String json = Files.readString(report);
+        assertTrue(json.contains("\"status\":\"FAILURE\""), json);
+        assertTrue(json.contains("successfully settled POWER_LOSS message was redelivered"), json);
+    }
+
+    @Test
     void recoveryCommandClassifiesInterruptedBatchesAsUnknownAndChecksAtomicity() throws Exception {
         final Path report = this.directory.resolve("recovery-atomicity.json");
         final Process process = new ProcessBuilder(this.javaCommand(

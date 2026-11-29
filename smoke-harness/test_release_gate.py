@@ -282,6 +282,35 @@ class ReleaseGateTest(unittest.TestCase):
 
         self.assertEqual([], result.failures)
 
+    def test_committed_analysis_must_match_retained_paired_samples(self):
+        root = Path(__file__).resolve().parents[1]
+        report = release_gate.load_json(root / "benchmark-results/release-report.json")
+        baseline = release_gate.load_json(root / "smoke-harness/release-baseline.json")
+        forged = json.loads(json.dumps(report["statisticalAnalysis"]))
+        forged["comparisons"][0].pop("confidenceInterval")
+
+        with self.assertRaisesRegex(ValueError, "final analysis does not match"):
+            release_gate.validate_analysis_evidence(
+                report,
+                baseline,
+                forged,
+                root / "benchmark-results/paired-release",
+            )
+
+    def test_committed_analysis_requires_paired_evidence_files(self):
+        root = Path(__file__).resolve().parents[1]
+        report = release_gate.load_json(root / "benchmark-results/release-report.json")
+        baseline = release_gate.load_json(root / "smoke-harness/release-baseline.json")
+
+        with tempfile.TemporaryDirectory() as temporary:
+            with self.assertRaisesRegex(FileNotFoundError, "measurement-manifest"):
+                release_gate.validate_analysis_evidence(
+                    report,
+                    baseline,
+                    report["statisticalAnalysis"],
+                    Path(temporary),
+                )
+
     def test_committed_release_rejects_a_screen_inconclusive_without_fresh_confirmation(self):
         report = make_report()
         now = datetime.now(timezone.utc).isoformat()

@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.InstantSource;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -78,7 +79,7 @@ final class RecoveryController {
         results.add(result);
         this.runTarget(options, durability, database, "settle", requestId, correlationId, 1, result, "SETTLE");
 
-        try (Smq smq = this.open(database, durability, options)) {
+        try (Smq smq = this.openAfterLeaseExpiry(database, durability, options.leaseMillis())) {
             final Queue queue = smq.declare(QUEUE, QueueOptions.defaults());
             final Chunk chunk = queue.pull(1, Duration.ZERO);
             if (!chunk.isEmpty()) {
@@ -300,6 +301,14 @@ final class RecoveryController {
         return Smq.sqlite(database)
                 .durability(durability)
                 .leaseDuration(Duration.ofMillis(options.leaseMillis()))
+                .open();
+    }
+
+    private Smq openAfterLeaseExpiry(final Path database, final Durability durability, final long leaseMillis) {
+        final Instant recoveryTime = Instant.now().plusMillis(leaseMillis + 1);
+        return Smq.sqlite(database)
+                .durability(durability)
+                .clock(InstantSource.fixed(recoveryTime))
                 .open();
     }
 

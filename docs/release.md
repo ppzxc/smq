@@ -68,7 +68,7 @@ git commit -m "Use green main as provisional release reference"
 
 실행기는 16개 조건(내구성 2 × 큐 종류 4 × 깊이 2)의 reference/candidate 쌍을 세 번 교차 측정한다. Holm 조정 구간이 경계와 겹치는 조건만 같은 revision 쌍으로 새 10회씩 재측정한다. 각 반복은 별도 JVM과 SQLite 파일을 쓴다. 지정 호스트/XFS가 아니거나 보고서가 누락·손상되거나 쌍의 설정이 다르면 측정 유효성 오류다. 통계 분석은 48개 비교 family에 Holm 보정을 적용하고 원시 표본, 조정 구간, 분석 revision과 교차 순서 manifest를 남긴다. 80% 처리량, 70% 정산 깊이, 120% p99는 임시값이라 회귀 결과도 현재 INFO로 보고 릴리스를 차단하지 않는다.
 
-후보 결과와 최종 통계 분석을 `benchmark-results/release-report.json`에 저장한다. paired raw samples와 manifest는 `benchmark-results/paired-release/<revision>/`에 보존한다. 보고서는 측정 revision 기준 14일 이내여야 하고, 측정 뒤 변경은 결과 해석, 하네스, 문서, 워크플로와 증거 파일에 한정한다. Release workflow는 표본과 환경 외에 최종 분석의 reference/candidate revision도 확인한다.
+후보 결과와 최종 통계 분석을 `benchmark-results/release-report.json`에 저장한다. paired raw samples와 manifest는 `benchmark-results/paired-release/<revision>/`에 보존한다. 보고서는 측정 revision 기준 14일 이내여야 하고, 측정 뒤 변경은 결과 해석, 하네스, 문서, 워크플로와 증거 파일에 한정한다. Release workflow는 표본과 환경 외에 최종 분석의 reference/candidate revision도 확인한다. 보고서의 측정 revision이 병합 후 main 이력에 남도록 이 변경은 merge commit으로 병합한다. Squash 또는 rebase로 병합한 경우에는 병합된 main revision에서 다시 측정한다.
 
 ```bash
 revision=$(git rev-parse HEAD)

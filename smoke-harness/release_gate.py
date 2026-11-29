@@ -46,6 +46,12 @@ ALLOWED_RESULT_PATHS = {
     "smoke-harness/src/main/java/io/github/ppzxc/smq/harness/BacklogReport.java",
     "smoke-harness/src/test/java/io/github/ppzxc/smq/harness/BacklogReportTest.java",
     "smoke-harness/src/main/java/io/github/ppzxc/smq/harness/StorageLossController.java",
+    "smoke-harness/src/main/java/io/github/ppzxc/smq/harness/StorageLossOptions.java",
+    "smoke-harness/src/main/java/io/github/ppzxc/smq/harness/RecoveryController.java",
+    "smoke-harness/src/main/java/io/github/ppzxc/smq/harness/RecoveryWorker.java",
+    "smoke-harness/src/main/java/io/github/ppzxc/smq/harness/kafka/KafkaWorkloadRunner.java",
+    "smoke-harness/src/test/java/io/github/ppzxc/smq/harness/SmokeCliTest.java",
+    "smoke-harness/src/test/java/io/github/ppzxc/smq/harness/kafka/KafkaWorkloadRunnerTest.java",
     ".gitleaksignore",
     "docs/benchmark-transition.md",
     "docs/release.md",
@@ -1142,6 +1148,7 @@ def check_committed_report(
     current_revision: str,
     changed_paths: list[str],
     require_statistical_analysis: bool = False,
+    evidence_root: Path | None = None,
 ) -> GateResult:
     result = check_report(report, baseline, report.get("revision", ""))
     failures = list(result.failures)
@@ -1149,6 +1156,11 @@ def check_committed_report(
     advisories = list(result.advisories)
     if require_statistical_analysis and result.analysis is None:
         failures.append("release report is missing its paired Holm statistical analysis")
+    if require_statistical_analysis and result.analysis is not None and evidence_root is not None:
+        try:
+            validate_analysis_evidence(report, baseline, result.analysis, evidence_root)
+        except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError) as error:
+            failures.append(f"paired statistical evidence is invalid: {error}")
     source_revision = report.get("revision", "")
     if not re.fullmatch(r"[0-9a-f]{40}", current_revision):
         failures.append("current revision must be a full 40-character Git SHA")
@@ -1171,6 +1183,83 @@ def check_committed_report(
     elif source_revision != current_revision:
         passes.append("post-measurement changes are limited to report interpretation, docs, workflows, and evidence")
     return GateResult(failures, passes, advisories, result.analysis)
+
+
+def validate_analysis_evidence(report: dict, baseline: dict, analysis: dict, evidence_root: Path) -> None:
+    revision = report["revision"]
+    run_dir = evidence_root / revision
+    screen_dir = run_dir / "screen"
+    screen_manifest = load_json(screen_dir / "measurement-manifest.json")
+    screen_reference = committed_stage_report(screen_dir, "reference", REPEATS, None)
+    screen_candidate = committed_stage_report(screen_dir, "candidate", REPEATS, None)
+    stored_screen = load_json(screen_dir / "screen-analysis.json")
+    if screen_reference["revision"] != baseline.get("sourceRevision"):
+        raise ValueError("screening reference report does not match the baseline revision")
+    if screen_candidate.get("results") != report.get("results"):
+        raise ValueError("screening candidate samples do not match the release report")
+    if screen_candidate.get("config") != report.get("config"):
+        raise ValueError("screening candidate configuration does not match the release report")
+    recomputed_screen = analyze_paired_reports(screen_reference, screen_candidate, "screen")
+    recomputed_screen["samplingManifest"] = screen_manifest
+    if not equivalent_json(stored_screen, recomputed_screen):
+        raise ValueError("stored screening analysis does not match its raw samples")
+
+    confirmation = None
+    confirmation_dir = run_dir / "confirmation"
+    if analysis.get("sampleCounts", {}).get("confirmation"):
+        confirmation_manifest = load_json(confirmation_dir / "measurement-manifest.json")
+        conditions = set(recomputed_screen["requiredConfirmationConditions"])
+        confirmation_repeats = list(range(1, 11))
+        confirmation_reference = committed_stage_report(
+            confirmation_dir, "reference", confirmation_repeats, conditions
+        )
+        confirmation_candidate = committed_stage_report(
+            confirmation_dir, "candidate", confirmation_repeats, conditions
+        )
+        stored_confirmation = load_json(confirmation_dir / "confirmation-analysis.json")
+        confirmation = analyze_paired_reports(
+            confirmation_reference,
+            confirmation_candidate,
+            "confirmation",
+            recomputed_screen["requiredConfirmationConditions"],
+        )
+        confirmation["samplingManifest"] = confirmation_manifest
+        if not equivalent_json(stored_confirmation, confirmation):
+            raise ValueError("stored confirmation analysis does not match its raw samples")
+    expected = finalize_two_stage_analysis(recomputed_screen, confirmation)
+    if not equivalent_json(expected, analysis):
+        raise ValueError("final analysis does not match recomputed paired raw samples")
+
+
+def committed_stage_report(
+    stage_dir: Path, side: str, repeats: list[int], conditions: set[str] | None
+) -> dict:
+    side_dir = stage_dir / side
+    aggregate = load_json(side_dir / "backlog-report.json")
+    manifest = load_json(stage_dir / "measurement-manifest.json")
+    if manifest.get("repeatsPerCondition") != len(repeats):
+        raise ValueError(f"{stage_dir.name} manifest has an invalid repeat count")
+    if conditions is not None and set(manifest.get("conditionKeys", [])) != conditions:
+        raise ValueError(f"{stage_dir.name} manifest conditions do not match the screening result")
+    samples = aggregate_reports(side_dir / "samples", repeats, conditions)
+    for key in ("revision", "config", "environment", "results", "sampleFiles"):
+        if samples.get(key) != aggregate.get(key):
+            raise ValueError(f"{stage_dir.name} {side} report does not match its raw samples")
+    return aggregate
+
+
+def equivalent_json(actual, expected) -> bool:
+    if isinstance(expected, dict):
+        return isinstance(actual, dict) and actual.keys() == expected.keys() and all(
+            equivalent_json(actual[key], value) for key, value in expected.items()
+        )
+    if isinstance(expected, list):
+        return isinstance(actual, list) and len(actual) == len(expected) and all(
+            equivalent_json(left, right) for left, right in zip(actual, expected)
+        )
+    if isinstance(expected, float) and isinstance(actual, (int, float)):
+        return math.isclose(actual, expected, rel_tol=1e-12, abs_tol=1e-15)
+    return actual == expected
 
 
 def result_path_allowed(path: str) -> bool:
@@ -1467,6 +1556,9 @@ def main(argv: list[str] | None = None) -> int:
     committed_parser.add_argument("--baseline", type=Path, required=True)
     committed_parser.add_argument("--current-revision", required=True)
     committed_parser.add_argument("--require-statistical-analysis", action="store_true")
+    committed_parser.add_argument(
+        "--evidence-root", type=Path, default=Path("benchmark-results/paired-release")
+    )
     analysis_parser = commands.add_parser("analyze", help="analyze a paired screening or confirmation run")
     analysis_parser.add_argument("--reference-report", type=Path, required=True)
     analysis_parser.add_argument("--candidate-report", type=Path, required=True)
@@ -1566,6 +1658,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.current_revision,
                 changed,
                 args.require_statistical_analysis,
+                args.evidence_root,
             )
             for line in result.passes:
                 print(f"PASS {line}")

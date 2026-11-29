@@ -49,6 +49,12 @@
 ./gradlew smokeHarness -Psmoke.args="storage-loss --durability POWER_LOSS --simulate-storage-loss true --require-storage-loss true --negative-control drop-confirmed-publish --output smoke-harness/build/smoke-harness/storage-loss-negative-report.json --work-dir smoke-harness/build/smoke-harness/storage-loss-negative-work"
 ```
 
+확인된 ACK가 복구 뒤 다시 메시지를 보이게 하는 결함도 시험할 수 있다. 이 부정 대조는 메시지가 리스된 직후의 스냅샷을 복원하므로, 리스 만료 뒤 재전달되는지 확인하고 실패 코드 1을 반환해야 한다.
+
+```sh
+./gradlew smokeHarness -Psmoke.args="storage-loss --durability POWER_LOSS --simulate-storage-loss true --require-storage-loss true --negative-control drop-confirmed-settlement --output smoke-harness/build/smoke-harness/storage-loss-settlement-negative-report.json --work-dir smoke-harness/build/smoke-harness/storage-loss-settlement-negative-work"
+```
+
 ## 빈 큐와 백로그 처리량 비교
 
 `backlog` 명령은 같은 SQLite 내구성 수준과 큐 설정에서 빈 큐와 사전 적재 큐를 비교한다. 기본 백로그 크기는 의도적으로 정하지 않았다. 측정 크기를 직접 지정해야 하며, 자동화 검사는 작은 값만 사용한다.

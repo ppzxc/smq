@@ -1,0 +1,82 @@
+package io.github.ppzxc.gradle.policy
+
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
+
+object PolicyVerifier {
+    private const val MAX_REVIEW_YEARS = 1L
+    private val PMD_RULE = Regex("PMD\\.[A-Za-z][A-Za-z0-9]*")
+
+    fun verify(
+        registry: Registry,
+        found: Set<Found>,
+        today: LocalDate,
+        sourceSets: Set<String>,
+        spotbugsMatches: Set<SpotBugsMatch> = emptySet(),
+    ): List<String> {
+        val problems = registry.problems.toMutableList()
+        registry.entries.forEach { problems += checkApproval("entry ${it.path} ${it.member}", it.approval, today) }
+        registry.scoped.forEach {
+            val label = "scoped ${it.sourceSet} ${it.approval.rule}"
+            problems += checkApproval(label, it.approval, today)
+            if (it.sourceSet !in sourceSets) problems += "$label: unknown sourceSet, expected one of $sourceSets"
+            if (!PMD_RULE.matches(it.approval.rule)) problems += "$label: scoped exceptions support PMD rules only (PMD.<RuleName>)"
+        }
+        registry.spotbugs.forEach { problems += checkApproval("spotbugs ${it.clazz} ${it.member}", it.approval, today) }
+        problems += verifySpotBugs(registry.spotbugs, spotbugsMatches)
+        registry.entries.groupBy { Triple(it.path, it.member, it.approval.rule) }
+            .filterValues { it.size > 1 }
+            .keys.forEach { problems += "duplicate entry ${it.first} ${it.second} ${it.third}" }
+        registry.scoped.groupBy { it.sourceSet to it.approval.rule }
+            .filterValues { it.size > 1 }
+            .keys.forEach { problems += "duplicate scoped ${it.first} ${it.second}" }
+
+        val scopedKeys = registry.scoped.map { it.sourceSet to it.approval.rule }.toSet()
+        val entryKeys = registry.entries.map { Triple(it.path, it.member, it.approval.rule) }.toSet()
+        for (suppression in found) {
+            val label = "${suppression.path} ${suppression.member} ${suppression.rule}"
+            when {
+                suppression.rule == "PMD" -> problems += "$label: blanket PMD suppression is forbidden"
+                suppression.sourceSet to suppression.rule in scopedKeys ->
+                    problems += "$label: already covered by a scoped exception, remove the annotation"
+                Triple(suppression.path, suppression.member, suppression.rule) !in entryKeys ->
+                    problems += "$label: suppression has no entry in the policy exception registry"
+            }
+        }
+        val foundKeys = found.map { Triple(it.path, it.member, it.rule) }.toSet()
+        entryKeys.filter { it !in foundKeys }
+            .forEach { problems += "orphan entry ${it.first} ${it.second} ${it.third}: no matching @SuppressWarnings" }
+        return problems
+    }
+
+    private fun verifySpotBugs(entries: List<SpotBugsEntry>, matches: Set<SpotBugsMatch>): List<String> {
+        val problems = mutableListOf<String>()
+        val keys = entries.map { SpotBugsMatch(it.clazz, it.member, it.approval.rule) }
+        keys.groupBy { it }.filterValues { it.size > 1 }.keys
+            .forEach { problems += "duplicate spotbugs entry ${it.clazz} ${it.member} ${it.pattern}" }
+        matches.filter { it !in keys }.forEach {
+            problems += "spotbugs filter ${it.clazz} ${it.member} ${it.pattern}: no entry in the policy exception registry"
+        }
+        keys.filter { it !in matches }.toSet().forEach {
+            problems += "orphan spotbugs entry ${it.clazz} ${it.member} ${it.pattern}: no matching <Match> in the filter"
+        }
+        return problems
+    }
+
+    private fun checkApproval(label: String, approval: Approval, today: LocalDate): List<String> {
+        val problems = mutableListOf<String>()
+        if (approval.rule.isBlank()) problems += "$label: rule is required"
+        if (approval.reason.isBlank()) problems += "$label: reason is required"
+        if (approval.approvedBy.isBlank()) problems += "$label: approvedBy is required"
+        try {
+            val review = LocalDate.parse(approval.reviewBy)
+            if (review.isBefore(today)) problems += "$label: reviewBy ${approval.reviewBy} has expired"
+            if (review.isAfter(today.plusYears(MAX_REVIEW_YEARS))) {
+                problems += "$label: reviewBy ${approval.reviewBy} is more than $MAX_REVIEW_YEARS year away"
+            }
+        } catch (_: DateTimeParseException) {
+            problems += "$label: reviewBy '${approval.reviewBy}' is not an ISO-8601 date"
+        }
+        return problems
+    }
+}

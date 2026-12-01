@@ -173,7 +173,10 @@ listOf("main", "test").forEach { sourceName ->
     }
     tasks.check { dependsOn(task) }
 }
-tasks.check { dependsOn(":pmd-rules:test") }
+tasks.check {
+    dependsOn(":pmd-rules:test")
+    dependsOn(gradle.includedBuild("build-logic").task(":test"))
+}
 
 tasks.test {
     useJUnitPlatform()

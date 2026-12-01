@@ -26,12 +26,6 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 
-@PolicyException(
-        rule = "PMD.CyclomaticComplexity",
-        reason =
-                "The independent single-assertion tests keep each method below the limit; the class total sums every scenario.",
-        approvedBy = "ppzxc",
-        reviewBy = "2027-11-28")
 @SuppressWarnings("PMD.CyclomaticComplexity")
 @Timeout(60L)
 class SqliteSnapshotTest {
@@ -451,12 +445,6 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷을 뜨는 동안 발행이 이어져도 스냅샷은 일관되고 모든 발행이 끝내 성공한다 — check 1")
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     void evenIfPublishingContinuesWhileTakingASnapshotTheSnapshotRemainsConsistentAndAllPublishingUltimatelySucceeds()
             throws Exception {
         final int initial;
@@ -538,12 +526,6 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷을 뜨는 동안 발행이 이어져도 스냅샷은 일관되고 모든 발행이 끝내 성공한다 — check 2")
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     void
             evenIfPublishingContinuesWhileTakingASnapshotTheSnapshotRemainsConsistentAndAllPublishingUltimatelySucceedsCheck2()
                     throws Exception {
@@ -627,12 +609,6 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷을 뜨는 동안 발행이 이어져도 스냅샷은 일관되고 모든 발행이 끝내 성공한다 — check 3")
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     void
             evenIfPublishingContinuesWhileTakingASnapshotTheSnapshotRemainsConsistentAndAllPublishingUltimatelySucceedsCheck3()
                     throws Exception {
@@ -714,12 +690,6 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷을 뜨는 동안 발행이 이어져도 스냅샷은 일관되고 모든 발행이 끝내 성공한다 — check 4")
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     void
             evenIfPublishingContinuesWhileTakingASnapshotTheSnapshotRemainsConsistentAndAllPublishingUltimatelySucceedsCheck4()
                     throws Exception {
@@ -801,12 +771,6 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷을 뜨는 동안 발행이 이어져도 스냅샷은 일관되고 모든 발행이 끝내 성공한다 — check 5")
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     void
             evenIfPublishingContinuesWhileTakingASnapshotTheSnapshotRemainsConsistentAndAllPublishingUltimatelySucceedsCheck5()
                     throws Exception {
@@ -889,12 +853,6 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷을 뜨는 동안 발행이 이어져도 스냅샷은 일관되고 모든 발행이 끝내 성공한다 — check 6")
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     void
             evenIfPublishingContinuesWhileTakingASnapshotTheSnapshotRemainsConsistentAndAllPublishingUltimatelySucceedsCheck6()
                     throws Exception {
@@ -1046,19 +1004,7 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷 도중 다른 스레드가 close를 불러도 스냅샷은 완전한 파일로 끝난다 — check 1")
-    @PolicyExceptions({
-        @PolicyException(
-                rule = "PMD.UseTryWithResources",
-                reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26"),
-        @PolicyException(
-                rule = "PMD.AvoidCatchingGenericException",
-                reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26")
-    })
-    @SuppressWarnings({"PMD.UseTryWithResources", "PMD.AvoidCatchingGenericException"})
+    @SuppressWarnings("PMD.UseTryWithResources")
     void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFile() throws Exception {
         boolean observed;
         final int rows;
@@ -1133,19 +1079,7 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷 도중 다른 스레드가 close를 불러도 스냅샷은 완전한 파일로 끝난다 — check 2")
-    @PolicyExceptions({
-        @PolicyException(
-                rule = "PMD.UseTryWithResources",
-                reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26"),
-        @PolicyException(
-                rule = "PMD.AvoidCatchingGenericException",
-                reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26")
-    })
-    @SuppressWarnings({"PMD.UseTryWithResources", "PMD.AvoidCatchingGenericException"})
+    @SuppressWarnings("PMD.UseTryWithResources")
     void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFileCheck2() throws Exception {
         boolean observed;
         final int rows;
@@ -1220,19 +1154,7 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷 도중 다른 스레드가 close를 불러도 스냅샷은 완전한 파일로 끝난다 — check 3")
-    @PolicyExceptions({
-        @PolicyException(
-                rule = "PMD.UseTryWithResources",
-                reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26"),
-        @PolicyException(
-                rule = "PMD.AvoidCatchingGenericException",
-                reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26")
-    })
-    @SuppressWarnings({"PMD.UseTryWithResources", "PMD.AvoidCatchingGenericException"})
+    @SuppressWarnings("PMD.UseTryWithResources")
     void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFileCheck3() throws Exception {
         boolean observed;
         final int rows;
@@ -1307,19 +1229,7 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷 도중 다른 스레드가 close를 불러도 스냅샷은 완전한 파일로 끝난다 — check 4")
-    @PolicyExceptions({
-        @PolicyException(
-                rule = "PMD.UseTryWithResources",
-                reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26"),
-        @PolicyException(
-                rule = "PMD.AvoidCatchingGenericException",
-                reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26")
-    })
-    @SuppressWarnings({"PMD.UseTryWithResources", "PMD.AvoidCatchingGenericException"})
+    @SuppressWarnings("PMD.UseTryWithResources")
     void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFileCheck4() throws Exception {
         boolean observed;
         final int rows;
@@ -1394,19 +1304,7 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷 도중 다른 스레드가 close를 불러도 스냅샷은 완전한 파일로 끝난다 — check 5")
-    @PolicyExceptions({
-        @PolicyException(
-                rule = "PMD.UseTryWithResources",
-                reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26"),
-        @PolicyException(
-                rule = "PMD.AvoidCatchingGenericException",
-                reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26")
-    })
-    @SuppressWarnings({"PMD.UseTryWithResources", "PMD.AvoidCatchingGenericException"})
+    @SuppressWarnings("PMD.UseTryWithResources")
     void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFileCheck5() throws Exception {
         boolean observed;
         final int rows;
@@ -1481,19 +1379,7 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷 도중 다른 스레드가 close를 불러도 스냅샷은 완전한 파일로 끝난다 — check 6")
-    @PolicyExceptions({
-        @PolicyException(
-                rule = "PMD.UseTryWithResources",
-                reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26"),
-        @PolicyException(
-                rule = "PMD.AvoidCatchingGenericException",
-                reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26")
-    })
-    @SuppressWarnings({"PMD.UseTryWithResources", "PMD.AvoidCatchingGenericException"})
+    @SuppressWarnings("PMD.UseTryWithResources")
     void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFileCheck6() throws Exception {
         boolean observed;
         final int rows;
@@ -1568,19 +1454,7 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷 도중 다른 스레드가 close를 불러도 스냅샷은 완전한 파일로 끝난다 — check 7")
-    @PolicyExceptions({
-        @PolicyException(
-                rule = "PMD.UseTryWithResources",
-                reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26"),
-        @PolicyException(
-                rule = "PMD.AvoidCatchingGenericException",
-                reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26")
-    })
-    @SuppressWarnings({"PMD.UseTryWithResources", "PMD.AvoidCatchingGenericException"})
+    @SuppressWarnings("PMD.UseTryWithResources")
     void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFileCheck7() throws Exception {
         boolean observed;
         final int rows;

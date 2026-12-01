@@ -3,8 +3,6 @@ package io.github.ppzxc.smq.storage;
 import io.github.ppzxc.smq.Message;
 import io.github.ppzxc.smq.MessageId;
 import io.github.ppzxc.smq.Outcome;
-import io.github.ppzxc.smq.PolicyException;
-import io.github.ppzxc.smq.PolicyExceptions;
 import io.github.ppzxc.smq.QueueCounts;
 import io.github.ppzxc.smq.QueueOptions;
 import io.github.ppzxc.smq.storage.Disposition.Kind;
@@ -38,11 +36,6 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-@PolicyException(
-        rule = "PMD.CyclomaticComplexity",
-        reason = "Each independent test method stays below the limit; the class total sums all scenarios.",
-        approvedBy = "ppzxc",
-        reviewBy = "2027-11-28")
 @SuppressWarnings("PMD.CyclomaticComplexity")
 abstract class StorageContractTest {
 
@@ -1115,12 +1108,6 @@ abstract class StorageContractTest {
 
     @Test
     @DisplayName("lock 대기 마감이 끝나면 꺼내기는 상태를 바꾸지 않는다 — check 1")
-    @PolicyException(
-            rule = "PMD.AvoidThrowingRawExceptionTypes",
-            reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidThrowingRawExceptionTypes")
     void onceTheLockWaitTimeoutExpiresTheFetchOperationDoesNotChangeTheState() throws Exception {
         final CountDownLatch locked;
         final CountDownLatch release;
@@ -1162,12 +1149,6 @@ abstract class StorageContractTest {
 
     @Test
     @DisplayName("lock 대기 마감이 끝나면 꺼내기는 상태를 바꾸지 않는다 — check 2")
-    @PolicyException(
-            rule = "PMD.AvoidThrowingRawExceptionTypes",
-            reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidThrowingRawExceptionTypes")
     void onceTheLockWaitTimeoutExpiresTheFetchOperationDoesNotChangeTheStateCheck2() throws Exception {
         final CountDownLatch locked;
         final CountDownLatch release;
@@ -1209,12 +1190,6 @@ abstract class StorageContractTest {
 
     @Test
     @DisplayName("lock 대기 마감이 끝나면 꺼내기는 상태를 바꾸지 않는다 — check 3")
-    @PolicyException(
-            rule = "PMD.AvoidThrowingRawExceptionTypes",
-            reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidThrowingRawExceptionTypes")
     void onceTheLockWaitTimeoutExpiresTheFetchOperationDoesNotChangeTheStateCheck3() throws Exception {
         final CountDownLatch locked;
         final CountDownLatch release;
@@ -1256,19 +1231,6 @@ abstract class StorageContractTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 1")
-    @PolicyExceptions({
-        @PolicyException(
-                rule = "PMD.AvoidThrowingRawExceptionTypes",
-                reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26"),
-        @PolicyException(
-                rule = "PMD.AvoidCatchingGenericException",
-                reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26")
-    })
-    @SuppressWarnings({"PMD.AvoidThrowingRawExceptionTypes", "PMD.AvoidCatchingGenericException"})
     void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeased() throws Exception {
         final CountDownLatch locked;
         final CountDownLatch release;
@@ -1328,19 +1290,6 @@ abstract class StorageContractTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 2")
-    @PolicyExceptions({
-        @PolicyException(
-                rule = "PMD.AvoidThrowingRawExceptionTypes",
-                reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26"),
-        @PolicyException(
-                rule = "PMD.AvoidCatchingGenericException",
-                reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26")
-    })
-    @SuppressWarnings({"PMD.AvoidThrowingRawExceptionTypes", "PMD.AvoidCatchingGenericException"})
     void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck2() throws Exception {
         final CountDownLatch locked;
         final CountDownLatch release;
@@ -1401,19 +1350,6 @@ abstract class StorageContractTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 3")
-    @PolicyExceptions({
-        @PolicyException(
-                rule = "PMD.AvoidThrowingRawExceptionTypes",
-                reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26"),
-        @PolicyException(
-                rule = "PMD.AvoidCatchingGenericException",
-                reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26")
-    })
-    @SuppressWarnings({"PMD.AvoidThrowingRawExceptionTypes", "PMD.AvoidCatchingGenericException"})
     void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck3() throws Exception {
         final CountDownLatch locked;
         final CountDownLatch release;
@@ -1473,19 +1409,6 @@ abstract class StorageContractTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 4")
-    @PolicyExceptions({
-        @PolicyException(
-                rule = "PMD.AvoidThrowingRawExceptionTypes",
-                reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26"),
-        @PolicyException(
-                rule = "PMD.AvoidCatchingGenericException",
-                reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26")
-    })
-    @SuppressWarnings({"PMD.AvoidThrowingRawExceptionTypes", "PMD.AvoidCatchingGenericException"})
     void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck4() throws Exception {
         final CountDownLatch locked;
         final CountDownLatch release;
@@ -1548,19 +1471,6 @@ abstract class StorageContractTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 5")
-    @PolicyExceptions({
-        @PolicyException(
-                rule = "PMD.AvoidThrowingRawExceptionTypes",
-                reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26"),
-        @PolicyException(
-                rule = "PMD.AvoidCatchingGenericException",
-                reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26")
-    })
-    @SuppressWarnings({"PMD.AvoidThrowingRawExceptionTypes", "PMD.AvoidCatchingGenericException"})
     void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck5() throws Exception {
         final CountDownLatch locked;
         final CountDownLatch release;
@@ -1668,12 +1578,6 @@ abstract class StorageContractTest {
         Assertions.assertEquals(id, assertionValue2Argument2, "Message ID should match the expected value.");
     }
 
-    @PolicyException(
-            rule = "PMD.AvoidThrowingRawExceptionTypes",
-            reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidThrowingRawExceptionTypes")
     private <T> T afterLockWait(final Function<InstantSource, T> operation) throws Exception {
         final CountDownLatch locked;
         final CountDownLatch release;

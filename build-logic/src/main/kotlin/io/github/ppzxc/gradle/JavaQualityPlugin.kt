@@ -15,6 +15,8 @@ import org.gradle.api.plugins.quality.Pmd
 import org.gradle.api.plugins.quality.PmdExtension
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.api.tasks.compile.JavaCompile
+import io.github.ppzxc.gradle.policy.GeneratePolicyRuleSets
+import io.github.ppzxc.gradle.policy.VerifyPolicyExceptions
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.xml.transform.TransformerFactory
 import javax.xml.transform.stream.StreamResult
@@ -30,11 +32,11 @@ class JavaQualityPlugin : Plugin<Project> {
         project.tasks.withType(Pmd::class.java).configureEach {
             if (!name.endsWith("Comments")) exclude("**/module-info.java")
             if (name in setOf("pmdMain", "pmdTest")) {
-                inputs.property("policyReviewDate", java.time.LocalDate.now().toString())
                 incrementalAnalysis.set(false)
             }
         }
 
+        configurePolicyExceptions(project)
         configurePmd(project)
         configureSpotBugs(project)
 
@@ -76,6 +78,55 @@ class JavaQualityPlugin : Plugin<Project> {
                 palantirJavaFormat("2.103.0")
             }
         }
+    }
+
+    private fun configurePolicyExceptions(project: Project) {
+        check(project == project.rootProject) {
+            "smq.java-quality supports the root project only: policy-exceptions.xml paths are root-relative and not filtered per project"
+        }
+        val registry = project.rootProject.layout.projectDirectory.file("config/policy-exceptions.xml")
+        val sourceSets = project.extensions.getByType(SourceSetContainer::class.java)
+
+        val generate = project.tasks.register("generatePolicyRuleSets", GeneratePolicyRuleSets::class.java) {
+            group = "verification"
+            description = "Generates per-source-set PMD rulesets from the scoped policy exceptions."
+            this.registry.set(registry)
+            must.set(project.rootProject.layout.projectDirectory.file("config/pmd/must.xml"))
+            should.set(project.rootProject.layout.projectDirectory.file("config/pmd/should.xml"))
+            all.set(project.rootProject.layout.projectDirectory.file("config/pmd/all.xml"))
+            this.sourceSets.set(project.provider { sourceSets.names.toList() })
+            outputDir.set(project.layout.buildDirectory.dir("policy-exceptions/pmd"))
+        }
+
+        project.afterEvaluate {
+            for (sourceSet in sourceSets.names) {
+                for (kind in listOf("Should", "All", "")) {
+                    val task = project.tasks.withType(Pmd::class.java)
+                        .matching { it.name == "pmd${sourceSet.replaceFirstChar(Char::uppercase)}$kind" }
+                    val generated = generate.flatMap { it.outputDir.file("$sourceSet-${kind.ifEmpty { "Must" }.lowercase()}.xml") }
+                    task.configureEach { ruleSetFiles = project.files(generated) }
+                }
+            }
+        }
+
+        val verify = project.tasks.register("verifyPolicyExceptions", VerifyPolicyExceptions::class.java) {
+            group = "verification"
+            description = "Checks that every @SuppressWarnings matches an approved, unexpired policy exception."
+            this.registry.set(registry)
+            rootDir.set(project.rootProject.layout.projectDirectory)
+            spotbugsFilter.set(project.rootProject.layout.projectDirectory.file("config/spotbugs/exclude.xml"))
+            sources.from(project.provider { sourceSets.map { it.allJava } })
+            sourceSetNames.set(project.provider { sourceSets.names.toList() })
+            sourceSetOfFile.set(project.provider {
+                val root = project.rootProject.projectDir.toPath()
+                sourceSets.flatMap { set ->
+                    set.allJava.files.map { root.relativize(it.toPath().toAbsolutePath()).toString().replace('\\', '/') to set.name }
+                }.toMap()
+            })
+            today.set(project.provider { java.time.LocalDate.now().toString() })
+            marker.set(project.layout.buildDirectory.file("policy-exceptions/verified"))
+        }
+        project.tasks.named("check").configure { dependsOn(verify) }
     }
 
     private fun configureSpotBugs(project: Project) {

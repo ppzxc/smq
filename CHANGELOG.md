@@ -13,6 +13,7 @@
 
 ### Changed
 
+- **호환 파괴**: 공개 패키지 `io.github.ppzxc.smq`의 빌드 정책 어노테이션 `PolicyException`과 `PolicyExceptions`를 삭제했다. 검사 억제의 승인 기록은 저장소의 `config/policy-exceptions.xml`로 옮겼다. 이 어노테이션을 쓰던 코드는 컴파일 오류가 난다. (ADR-0020)
 - **호환 파괴**: 단일 활성 컨슈머 큐에서 지연 발행이나 지연 NACK된 메시지 뒤의 메시지는 지연이 끝날 때까지 꺼내지 않는다. (#178)
 - **SPI 호환 파괴**: 대기 시간을 받는 저장소 꺼내기가 `InterruptedException`을 선언한다. SQLite lock 대기 중 interrupt되면 `SmqStorageException` 대신 이 예외가 `Queue.pull` 호출자에게 전달된다. (#171)
 

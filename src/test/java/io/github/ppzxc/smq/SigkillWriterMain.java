@@ -7,17 +7,7 @@ public final class SigkillWriterMain {
 
     private SigkillWriterMain() {}
 
-    @PolicyException(
-            rule = "PMD.SystemPrintln",
-            reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings({"PMD.SystemPrintln", "PMD.CloseResource"})
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "This process intentionally runs until killed; closing would invalidate the crash fixture.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
+    @SuppressWarnings("PMD.SystemPrintln")
     public static void main(final String[] args) {
         final Smq smq;
         final Queue q;

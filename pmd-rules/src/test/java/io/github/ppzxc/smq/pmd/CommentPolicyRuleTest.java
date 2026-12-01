@@ -27,85 +27,6 @@ class CommentPolicyRuleTest {
         }
     }
 
-    @Test void policyExceptionsRejectMissingAndExpiredApprovals() {
-        var rule = new PolicyExceptionRule();
-        rule.setLanguage(net.sourceforge.pmd.lang.java.JavaLanguageModule.getInstance());
-        rule.setName("PolicyException");
-        rule.setMessage("Invalid exception");
-        try (var pmd = PmdAnalysis.create(new PMDConfiguration())) {
-            pmd.addRuleSet(RuleSet.forSingleRule(rule));
-            pmd.files().addSourceFile(FileId.fromPathLikeString("Example.java"), "class Example { @SuppressWarnings(\"PMD.SystemPrintln\") void run() {} @PolicyException(rule=\"PMD.SystemPrintln\", reason=\"CLI output\", approvedBy=\"owner\", reviewBy=\"2000-01-01\") void old() {} }");
-            assertEquals(2, pmd.performAnalysisAndCollectReport().getViolations().size());
-        }
-    }
-
-    @Test void policyExceptionRejectsBlankApprover() {
-        var rule = new PolicyExceptionRule();
-        rule.setLanguage(net.sourceforge.pmd.lang.java.JavaLanguageModule.getInstance());
-        rule.setName("PolicyException");
-        rule.setMessage("Invalid exception");
-        try (var pmd = PmdAnalysis.create(new PMDConfiguration())) {
-            pmd.addRuleSet(RuleSet.forSingleRule(rule));
-            pmd.files().addSourceFile(FileId.fromPathLikeString("Example.java"),
-                    "class Example { @PolicyException(rule=\"PMD.SystemPrintln\", reason=\"CLI output\", approvedBy=\"\", reviewBy=\"2099-01-01\") @SuppressWarnings(\"PMD.SystemPrintln\") void run() {} }");
-            assertEquals(1, pmd.performAnalysisAndCollectReport().getViolations().size());
-        }
-    }
-
-    @Test void policyExceptionRejectsBroadSuppressionEvenWithApproval() {
-        var rule = new PolicyExceptionRule();
-        rule.setLanguage(net.sourceforge.pmd.lang.java.JavaLanguageModule.getInstance());
-        rule.setName("PolicyException");
-        rule.setMessage("Invalid exception");
-        try (var pmd = PmdAnalysis.create(new PMDConfiguration())) {
-            pmd.addRuleSet(RuleSet.forSingleRule(rule));
-            pmd.files().addSourceFile(FileId.fromPathLikeString("Example.java"),
-                    "class Example { @PolicyException(rule=\"PMD\", reason=\"reason\", approvedBy=\"owner\", reviewBy=\"2099-01-01\") @SuppressWarnings(\"PMD\") void run() {} }");
-            assertEquals(1, pmd.performAnalysisAndCollectReport().getViolations().size());
-        }
-    }
-
-    @Test void policyExceptionAllowsMatchingUnexpiredApproval() {
-        var rule = new PolicyExceptionRule();
-        rule.setLanguage(net.sourceforge.pmd.lang.java.JavaLanguageModule.getInstance());
-        rule.setName("PolicyException");
-        rule.setMessage("Invalid exception");
-        try (var pmd = PmdAnalysis.create(new PMDConfiguration())) {
-            pmd.addRuleSet(RuleSet.forSingleRule(rule));
-            pmd.files().addSourceFile(FileId.fromPathLikeString("Example.java"),
-                    "class Example { @PolicyException(rule=\"PMD.SystemPrintln\", reason=\"CLI output\", approvedBy=\"owner\", reviewBy=\"2099-01-01\") @SuppressWarnings(\"PMD.SystemPrintln\") void run() {} }");
-            var report = pmd.performAnalysisAndCollectReport();
-            assertEquals(List.of(), report.getProcessingErrors());
-            assertEquals(0, report.getViolations().size());
-        }
-    }
-
-    @Test void policyExceptionAllowsRepeatedMatchingApprovals() {
-        var rule = new PolicyExceptionRule();
-        rule.setLanguage(net.sourceforge.pmd.lang.java.JavaLanguageModule.getInstance());
-        rule.setName("PolicyException");
-        rule.setMessage("Invalid exception");
-        try (var pmd = PmdAnalysis.create(new PMDConfiguration())) {
-            pmd.addRuleSet(RuleSet.forSingleRule(rule));
-            pmd.files().addSourceFile(FileId.fromPathLikeString("Example.java"), """
-                    import java.lang.SuppressWarnings;
-                    @interface PolicyException { String rule(); String reason(); String approvedBy(); String reviewBy(); }
-                    @interface PolicyExceptions { PolicyException[] value(); }
-                    class Example {
-                      @PolicyExceptions({
-                        @PolicyException(rule="PMD.CloseResource", reason="Fixture owns it", approvedBy="owner", reviewBy="2099-01-01"),
-                        @PolicyException(rule="PMD.AvoidCatchingGenericException", reason="Worker forwards it", approvedBy="owner", reviewBy="2099-01-01")
-                      })
-                      @SuppressWarnings({"PMD.CloseResource", "PMD.AvoidCatchingGenericException"})
-                      void run() {}
-                    }
-                    """);
-            var report = pmd.performAnalysisAndCollectReport();
-            assertEquals(List.of(), report.getProcessingErrors());
-            assertEquals(0, report.getViolations().size());
-        }
-    }
-
     @Test void publicApiJavadocIsForbidden() {
         String source = """
             /* Copyright Example */
@@ -145,10 +66,9 @@ class CommentPolicyRuleTest {
         assertEquals(List.of(2, 4, 5, 5), scan("Example.java", source).stream().map(RuleViolation::getBeginLine).toList());
     }
 
-    @Test void onlyRequiredErrorProneExplanationsAreAllowed() {
-        assertEquals(1, scan("Example.java", "class Example { @SuppressWarnings(\"NonApiType\") // TODO fix\n void x() {} }").size());
+    @Test void suppressionExplanationCommentsAreForbidden() {
         assertEquals(1, scan("Example.java", "class Example { @SuppressWarnings(\"NonApiType\") // TreeMap keeps messages in FIFO order for pulls.\n void x() {} }").size());
-        assertEquals(0, scan("src/main/java/io/github/ppzxc/smq/storage/memory/MemoryStorage.java", "class Example { @SuppressWarnings(\"NonApiType\") // TreeMap keeps messages in FIFO order for pulls.\n void x() {} }").size());
+        assertEquals(1, scan("src/main/java/io/github/ppzxc/smq/storage/memory/MemoryStorage.java", "class Example { @SuppressWarnings(\"NonApiType\") // TreeMap keeps messages in FIFO order for pulls.\n void x() {} }").size());
     }
 
     @Test void parsesRealModuleDescriptor() {

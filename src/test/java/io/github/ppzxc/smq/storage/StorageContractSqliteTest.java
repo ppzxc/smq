@@ -3,7 +3,6 @@ package io.github.ppzxc.smq.storage;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.ppzxc.smq.Durability;
-import io.github.ppzxc.smq.PolicyException;
 import io.github.ppzxc.smq.QueueOptions;
 import java.time.Duration;
 import java.time.InstantSource;
@@ -63,17 +62,6 @@ class StorageContractSqliteTest extends StorageContractTest {
 
     @Override
     @Test
-    @PolicyException(
-            rule = "PMD.AvoidThrowingRawExceptionTypes",
-            reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings({"PMD.AvoidCatchingGenericException", "PMD.AvoidThrowingRawExceptionTypes"})
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 1")
     void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeased() throws Exception {
         final CountDownLatch locked;
@@ -136,17 +124,6 @@ class StorageContractSqliteTest extends StorageContractTest {
     }
 
     @Test
-    @PolicyException(
-            rule = "PMD.AvoidThrowingRawExceptionTypes",
-            reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings({"PMD.AvoidCatchingGenericException", "PMD.AvoidThrowingRawExceptionTypes"})
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 2")
     @Override
     void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck2() throws Exception {
@@ -211,17 +188,6 @@ class StorageContractSqliteTest extends StorageContractTest {
     }
 
     @Test
-    @PolicyException(
-            rule = "PMD.AvoidThrowingRawExceptionTypes",
-            reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings({"PMD.AvoidCatchingGenericException", "PMD.AvoidThrowingRawExceptionTypes"})
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 3")
     @Override
     void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck3() throws Exception {
@@ -285,17 +251,6 @@ class StorageContractSqliteTest extends StorageContractTest {
     }
 
     @Test
-    @PolicyException(
-            rule = "PMD.AvoidThrowingRawExceptionTypes",
-            reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings({"PMD.AvoidCatchingGenericException", "PMD.AvoidThrowingRawExceptionTypes"})
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 4")
     @Override
     void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck4() throws Exception {
@@ -363,17 +318,6 @@ class StorageContractSqliteTest extends StorageContractTest {
     }
 
     @Test
-    @PolicyException(
-            rule = "PMD.AvoidThrowingRawExceptionTypes",
-            reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings({"PMD.AvoidCatchingGenericException", "PMD.AvoidThrowingRawExceptionTypes"})
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 5")
     @Override
     void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck5() throws Exception {
@@ -437,17 +381,6 @@ class StorageContractSqliteTest extends StorageContractTest {
     }
 
     @Test
-    @PolicyException(
-            rule = "PMD.AvoidThrowingRawExceptionTypes",
-            reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings({"PMD.AvoidCatchingGenericException", "PMD.AvoidThrowingRawExceptionTypes"})
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 6")
     void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck6() throws Exception {
         final CountDownLatch locked;
@@ -510,17 +443,6 @@ class StorageContractSqliteTest extends StorageContractTest {
     }
 
     @Test
-    @PolicyException(
-            rule = "PMD.AvoidThrowingRawExceptionTypes",
-            reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings({"PMD.AvoidCatchingGenericException", "PMD.AvoidThrowingRawExceptionTypes"})
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 7")
     void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck7() throws Exception {
         final CountDownLatch locked;
@@ -583,12 +505,6 @@ class StorageContractSqliteTest extends StorageContractTest {
     }
 
     @Test
-    @PolicyException(
-            rule = "PMD.AvoidThrowingRawExceptionTypes",
-            reason = "The test waits for the lock holder and propagates worker failures.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidThrowingRawExceptionTypes")
     @DisplayName("다음 준비 시각을 lock 대기 중 interrupt하면 예외를 전달한다 — check 1")
     void nextReadyAtPropagatesInterruptionWhileWaitingForLock() throws Exception {
         final CountDownLatch locked;
@@ -646,12 +562,6 @@ class StorageContractSqliteTest extends StorageContractTest {
     }
 
     @Test
-    @PolicyException(
-            rule = "PMD.AvoidThrowingRawExceptionTypes",
-            reason = "The test waits for the lock holder and propagates worker failures.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidThrowingRawExceptionTypes")
     @DisplayName("다음 준비 시각을 lock 대기 중 interrupt하면 예외를 전달한다 — check 2")
     void nextReadyAtPropagatesInterruptionWhileWaitingForLockCheck2() throws Exception {
         final CountDownLatch locked;
@@ -710,12 +620,6 @@ class StorageContractSqliteTest extends StorageContractTest {
     }
 
     @Test
-    @PolicyException(
-            rule = "PMD.AvoidThrowingRawExceptionTypes",
-            reason = "The test waits for the lock holder and propagates worker failures.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidThrowingRawExceptionTypes")
     @DisplayName("다음 준비 시각을 lock 대기 중 interrupt하면 예외를 전달한다 — check 3")
     void nextReadyAtPropagatesInterruptionWhileWaitingForLockCheck3() throws Exception {
         final CountDownLatch locked;
@@ -773,12 +677,6 @@ class StorageContractSqliteTest extends StorageContractTest {
     }
 
     @Test
-    @PolicyException(
-            rule = "PMD.AvoidThrowingRawExceptionTypes",
-            reason = "The test waits for the lock holder and propagates worker failures.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidThrowingRawExceptionTypes")
     @DisplayName("다음 준비 시각을 lock 대기 중 interrupt하면 예외를 전달한다 — check 4")
     void nextReadyAtPropagatesInterruptionWhileWaitingForLockCheck4() throws Exception {
         final CountDownLatch locked;
@@ -836,12 +734,6 @@ class StorageContractSqliteTest extends StorageContractTest {
     }
 
     @Test
-    @PolicyException(
-            rule = "PMD.AvoidThrowingRawExceptionTypes",
-            reason = "The test waits for the lock holder and propagates worker failures.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidThrowingRawExceptionTypes")
     @DisplayName("다음 준비 시각을 lock 대기 중 interrupt하면 예외를 전달한다 — check 5")
     void nextReadyAtPropagatesInterruptionWhileWaitingForLockCheck5() throws Exception {
         final CountDownLatch locked;
@@ -899,12 +791,6 @@ class StorageContractSqliteTest extends StorageContractTest {
     }
 
     @Test
-    @PolicyException(
-            rule = "PMD.AvoidThrowingRawExceptionTypes",
-            reason = "The test waits for the lock holder and propagates worker failures.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidThrowingRawExceptionTypes")
     @DisplayName("다음 준비 시각은 lock 대기 마감이 끝나면 비어있다 — check 1")
     void nextReadyAtReturnsEmptyWhenLockWaitExpires() throws Exception {
         final CountDownLatch locked;
@@ -943,12 +829,6 @@ class StorageContractSqliteTest extends StorageContractTest {
     }
 
     @Test
-    @PolicyException(
-            rule = "PMD.AvoidThrowingRawExceptionTypes",
-            reason = "The test waits for the lock holder and propagates worker failures.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidThrowingRawExceptionTypes")
     @DisplayName("다음 준비 시각은 lock 대기 마감이 끝나면 비어있다 — check 2")
     void nextReadyAtReturnsEmptyWhenLockWaitExpiresCheck2() throws Exception {
         final CountDownLatch locked;
@@ -987,12 +867,6 @@ class StorageContractSqliteTest extends StorageContractTest {
     }
 
     @Test
-    @PolicyException(
-            rule = "PMD.AvoidThrowingRawExceptionTypes",
-            reason = "The test waits for the lock holder and propagates worker failures.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidThrowingRawExceptionTypes")
     @DisplayName("다음 준비 시각은 lock 대기 마감이 끝나면 비어있다 — check 3")
     void nextReadyAtReturnsEmptyWhenLockWaitExpiresCheck3() throws Exception {
         final CountDownLatch locked;

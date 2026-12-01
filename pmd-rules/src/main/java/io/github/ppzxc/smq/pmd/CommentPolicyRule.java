@@ -28,7 +28,6 @@ public class CommentPolicyRule extends AbstractJavaRule {
                 }
             }
         }
-        String[] lines = unit.getTextDocument().getText().toString().split("\\R", -1);
         for (JavaComment comment : unit.getComments()) {
             if (paired.contains(comment)) continue;
             String text = comment.getText().toString();
@@ -40,14 +39,6 @@ public class CommentPolicyRule extends AbstractJavaRule {
             if (license) { licenseSeen = true; continue; }
             if (!lower.contains("todo") && !lower.contains("fixme") && comment instanceof JavadocComment doc
                     && doc.getOwner() instanceof ASTPackageDeclaration && (path.endsWith("/package-info.java") || path.equals("package-info.java"))) continue;
-            int line = comment.getReportLocation().getStartLine();
-            String prefix = lines[line - 1].substring(0, Math.min(lines[line - 1].length(), comment.getReportLocation().getStartColumn() - 1));
-            if ((path.endsWith("/io/github/ppzxc/smq/storage/memory/MemoryStorage.java") && prefix.contains("@SuppressWarnings(\"NonApiType\")") && text.trim().equals("// TreeMap keeps messages in FIFO order for pulls."))
-                    || (path.endsWith("/io/github/ppzxc/smq/storage/sqlite/TransactionExecutor.java") && prefix.contains("@SuppressWarnings(\"ReferenceEquality\")") && text.trim().equals("// Suppress self-suppression by comparing Throwable identity."))
-                    || ((path.endsWith("/io/github/ppzxc/smq/Message.java") || path.endsWith("/io/github/ppzxc/smq/OutgoingMessage.java") || path.endsWith("/io/github/ppzxc/smq/storage/NewMessage.java") || path.endsWith("/io/github/ppzxc/smq/storage/sqlite/SqliteStorage.java")) && prefix.contains("@SuppressWarnings(\"ArrayRecordComponent\")") && java.util.Set.of(
-                        "// Payload is copied at construction and access.",
-                        "// Internal storage input retains its caller-owned payload.",
-                        "// This private record carries a database-owned payload.").contains(text.trim()))) continue;
             asCtx(data).addViolationNoSuppress(comment, unit.getAstInfo(), "STYLE-011: implementation comment is forbidden");
         }
         return data;

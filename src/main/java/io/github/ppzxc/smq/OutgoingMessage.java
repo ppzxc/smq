@@ -4,7 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
 
-@SuppressWarnings("ArrayRecordComponent") // Payload is copied at construction and access.
+@SuppressWarnings("ArrayRecordComponent")
 public record OutgoingMessage(byte[] payload, Map<String, String> headers, Duration delay) {
 
     public OutgoingMessage {

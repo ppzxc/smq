@@ -1,8 +1,6 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
 import io.github.ppzxc.smq.Durability;
-import io.github.ppzxc.smq.PolicyException;
-import io.github.ppzxc.smq.PolicyExceptions;
 import io.github.ppzxc.smq.QueueCounts;
 import io.github.ppzxc.smq.QueueNotFoundException;
 import io.github.ppzxc.smq.QueueOptions;
@@ -173,20 +171,7 @@ class SqliteStorageCountersTest {
 
     @Test
     @DisplayName("무작위 연산 뒤에도 메모리 개수가 저장된 상태 집계와 같고 다시 열어도 같다")
-    @PolicyExceptions({
-        @PolicyException(
-                rule = "PMD.CognitiveComplexity",
-                reason =
-                        "The seeded operation sequence checks stored counts after every operation and after reopening.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26"),
-        @PolicyException(
-                rule = "PMD.CyclomaticComplexity",
-                reason = "The seeded operation sequence covers distinct queue operations and verifies each step.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26")
-    })
-    @SuppressWarnings({"PMD.CognitiveComplexity", "PMD.CyclomaticComplexity"})
+    @SuppressWarnings("PMD.CyclomaticComplexity")
     void inMemoryCountsMatchStoredCountsAfterRandomOperationsAndReopening() {
         final Path db;
         final Random random;

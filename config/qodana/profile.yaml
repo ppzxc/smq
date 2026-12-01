@@ -1,0 +1,6 @@
+name: smq
+baseProfile: qodana.recommended
+
+inspections:
+  - group: "category:Java/Java language level migration aids"
+    enabled: true

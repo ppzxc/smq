@@ -245,6 +245,10 @@ val stageQodanaProject = tasks.register<Sync>("stageQodanaProject") {
         exclude("**/build/**", "**/.gradle/**", "**/.kotlin/**")
     }
     into(qodanaProject)
+    // smoke-harness는 독립 빌드라 Qodana가 모듈로 import하지 않으므로, 복사본의 settings에서만 includeBuild로 잇는다.
+    doLast {
+        qodanaProject.get().file("settings.gradle.kts").asFile.appendText("\nincludeBuild(\"smoke-harness\")\n")
+    }
 }
 tasks.named<org.jetbrains.qodana.tasks.QodanaScanTask>("qodanaScan") {
     dependsOn(stageQodanaProject)

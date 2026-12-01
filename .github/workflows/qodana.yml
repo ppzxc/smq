@@ -4,6 +4,9 @@
 name: Qodana
 
 on:
+  # 병합 전 검증용 임시 트리거. 병합 전에 지운다.
+  push:
+    branches: [ppzxc/qodana-profile-aids]
   schedule:
     - cron: '0 18 * * *'
   workflow_dispatch:

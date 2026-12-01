@@ -405,7 +405,7 @@ owner: "규칙 관리 책임 팀"
 억제는 다음 두 요소의 짝으로만 허용한다(STYLE-005, ADR-0020).
 
 1. 도구가 기본 인식하는 `@SuppressWarnings`: PMD는 `"PMD.<RuleName>"`, Error Prone은 체크명, javac는 lint 키.
-2. 레지스트리(`config/policy-exceptions.xml`)의 `entry` 항목. 소스 세트 전체에 걸친 반복 PMD 예외는 `scoped` 항목으로 대신할 수 있다.
+2. 레지스트리(`config/policy/policy-exceptions.xml`)의 `entry` 항목. 소스 세트 전체에 걸친 반복 PMD 예외는 `scoped` 항목으로 대신할 수 있다.
 
 | 속성 | 의미 |
 |---|---|

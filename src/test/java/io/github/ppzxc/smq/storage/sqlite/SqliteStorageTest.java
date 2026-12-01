@@ -3,7 +3,6 @@ package io.github.ppzxc.smq.storage.sqlite;
 import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.IncompatibleStorageException;
 import io.github.ppzxc.smq.MessageId;
-import io.github.ppzxc.smq.PolicyException;
 import io.github.ppzxc.smq.QueueOptions;
 import io.github.ppzxc.smq.SmqStorageException;
 import io.github.ppzxc.smq.storage.Disposition;
@@ -716,12 +715,6 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("큐 존재와 옵션 조회는 쓰기 트랜잭션을 열지 않는다 — check 1")
-    @PolicyException(
-            rule = "PMD.CognitiveComplexity",
-            reason = "The proxy records write transactions while forwarding connection and statement calls.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CognitiveComplexity")
     void checkingTheExistenceOfAQueueAndQueryingOptionsDoesNotOpenAWriteTransaction() {
         final AtomicInteger begins;
         begins = new AtomicInteger();
@@ -779,12 +772,6 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("큐 존재와 옵션 조회는 쓰기 트랜잭션을 열지 않는다 — check 2")
-    @PolicyException(
-            rule = "PMD.CognitiveComplexity",
-            reason = "The proxy records write transactions while forwarding connection and statement calls.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CognitiveComplexity")
     void checkingTheExistenceOfAQueueAndQueryingOptionsDoesNotOpenAWriteTransactionCheck2() {
         final AtomicInteger begins;
         begins = new AtomicInteger();
@@ -842,12 +829,6 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("큐 존재와 옵션 조회는 쓰기 트랜잭션을 열지 않는다 — check 3")
-    @PolicyException(
-            rule = "PMD.CognitiveComplexity",
-            reason = "The proxy records write transactions while forwarding connection and statement calls.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CognitiveComplexity")
     void checkingTheExistenceOfAQueueAndQueryingOptionsDoesNotOpenAWriteTransactionCheck3() {
         final AtomicInteger begins;
         begins = new AtomicInteger();
@@ -905,12 +886,6 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("큐 존재와 옵션 조회는 쓰기 트랜잭션을 열지 않는다 — check 4")
-    @PolicyException(
-            rule = "PMD.CognitiveComplexity",
-            reason = "The proxy records write transactions while forwarding connection and statement calls.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CognitiveComplexity")
     void checkingTheExistenceOfAQueueAndQueryingOptionsDoesNotOpenAWriteTransactionCheck4() {
         final AtomicInteger begins;
         begins = new AtomicInteger();
@@ -968,12 +943,6 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("큐 존재와 옵션 조회는 쓰기 트랜잭션을 열지 않는다 — check 5")
-    @PolicyException(
-            rule = "PMD.CognitiveComplexity",
-            reason = "The proxy records write transactions while forwarding connection and statement calls.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CognitiveComplexity")
     void checkingTheExistenceOfAQueueAndQueryingOptionsDoesNotOpenAWriteTransactionCheck5() {
         final AtomicInteger begins;
         begins = new AtomicInteger();
@@ -1033,12 +1002,6 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("단일 활성 큐의 활성 리스가 있으면 준비 메시지가 있어도 쓰기 트랜잭션을 열지 않는다 — check 1")
-    @PolicyException(
-            rule = "PMD.CognitiveComplexity",
-            reason = "The proxy records write transactions while forwarding connection and statement calls.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CognitiveComplexity")
     void ifThereIsAnActiveLeaseInASingleActiveQueueAWriteTransactionIsNotOpenedEvenIfThereIsAPrepareMessage() {
         final AtomicInteger begins;
         begins = new AtomicInteger();
@@ -1101,12 +1064,6 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("단일 활성 큐의 활성 리스가 있으면 준비 메시지가 있어도 쓰기 트랜잭션을 열지 않는다 — check 2")
-    @PolicyException(
-            rule = "PMD.CognitiveComplexity",
-            reason = "The proxy records write transactions while forwarding connection and statement calls.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CognitiveComplexity")
     void ifThereIsAnActiveLeaseInASingleActiveQueueAWriteTransactionIsNotOpenedEvenIfThereIsAPrepareMessageCheck2() {
         final AtomicInteger begins;
         begins = new AtomicInteger();
@@ -1169,12 +1126,6 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("단일 활성 큐의 활성 리스가 있으면 준비 메시지가 있어도 쓰기 트랜잭션을 열지 않는다 — check 3")
-    @PolicyException(
-            rule = "PMD.CognitiveComplexity",
-            reason = "The proxy records write transactions while forwarding connection and statement calls.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CognitiveComplexity")
     void ifThereIsAnActiveLeaseInASingleActiveQueueAWriteTransactionIsNotOpenedEvenIfThereIsAPrepareMessageCheck3() {
         final AtomicInteger begins;
         begins = new AtomicInteger();
@@ -1351,12 +1302,6 @@ class SqliteStorageTest {
     }
 
     @Test
-    @PolicyException(
-            rule = "PMD.CognitiveComplexity",
-            reason = "The test creates a large promotion count and verifies its transfer across the storage boundary.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CognitiveComplexity")
     void pullTransfersLargeReadyCountWithoutOverflow() {
         final long promoted;
         promoted = 2_147_483_648L;
@@ -1412,12 +1357,6 @@ class SqliteStorageTest {
     }
 
     @Test
-    @PolicyException(
-            rule = "PMD.CognitiveComplexity",
-            reason = "The test creates a large promotion count and verifies its transfer across the storage boundary.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CognitiveComplexity")
     void pullTransfersLargeDelayedCountWithoutOverflow() {
         final long promoted;
         promoted = 2_147_483_648L;

@@ -1,6 +1,5 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
-import io.github.ppzxc.smq.PolicyException;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -83,12 +82,6 @@ final class StatementCachingConnection {
                 (proxy, method, args) -> method.getName().equals("close") ? null : invoke(statement, method, args));
     }
 
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason =
-                    "The loop closes each statement retained by the connection cache; failures do not stop other closes.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
     @SuppressWarnings("PMD.CloseResource")
     private static void closeAll(final Map<String, PreparedStatement> cache) {
         for (final PreparedStatement statement : cache.values()) {

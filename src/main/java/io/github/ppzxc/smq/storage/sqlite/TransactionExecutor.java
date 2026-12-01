@@ -1,6 +1,5 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
-import io.github.ppzxc.smq.PolicyException;
 import io.github.ppzxc.smq.SmqStorageException;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -134,11 +133,6 @@ final class TransactionExecutor {
         }
     }
 
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "All body and rollback failures must preserve the original failure and release the transaction.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
     @SuppressWarnings("PMD.AvoidCatchingGenericException")
     private <T> T runOnce(final TxBody<T> body, final Runnable afterCommit) throws SQLException {
         final T result;
@@ -170,11 +164,6 @@ final class TransactionExecutor {
         return result;
     }
 
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "A post-commit checkpoint failure must never turn a successful commit into a failure.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
     @SuppressWarnings("PMD.AvoidCatchingGenericException")
     private void checkpointIfWalIsLarge() {
         commits++;
@@ -190,11 +179,6 @@ final class TransactionExecutor {
         }
     }
 
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "Logging a post-commit failure must not change the successful commit result.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
     @SuppressWarnings("PMD.AvoidCatchingGenericException")
     static void logCheckpointFailure(final Throwable failure, final Runnable log) {
         try {
@@ -206,16 +190,11 @@ final class TransactionExecutor {
         }
     }
 
-    @SuppressWarnings("ReferenceEquality") // Suppress self-suppression by comparing Throwable identity.
+    @SuppressWarnings("ReferenceEquality")
     private static boolean differentFailures(final Throwable first, final Throwable second) {
         return first != second;
     }
 
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "Checkpoint failures after commit are logged and retried without failing the committed operation.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
     @SuppressWarnings("PMD.AvoidCatchingGenericException")
     private void checkWalSizeAndRewind() {
         final Long size;
@@ -245,11 +224,6 @@ final class TransactionExecutor {
         }
     }
 
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "Checkpoint failures after commit are logged and retried without failing the committed operation.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
     @SuppressWarnings("PMD.AvoidCatchingGenericException")
     private @Nullable Long walSize() {
         long size;
@@ -286,11 +260,6 @@ final class TransactionExecutor {
         checkpointFailed(CHECKPOINT_INCOMPLETE, cause);
     }
 
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "A failed post-commit size read is logged and causes a later retry.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
     @SuppressWarnings("PMD.AvoidCatchingGenericException")
     private void rememberSizeAfterRestart() {
         try {

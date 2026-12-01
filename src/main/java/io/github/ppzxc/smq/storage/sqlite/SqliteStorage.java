@@ -5,7 +5,6 @@ import io.github.ppzxc.smq.Message;
 import io.github.ppzxc.smq.MessageId;
 import io.github.ppzxc.smq.NoDeadLetterQueueException;
 import io.github.ppzxc.smq.Outcome;
-import io.github.ppzxc.smq.PolicyException;
 import io.github.ppzxc.smq.QueueCounts;
 import io.github.ppzxc.smq.QueueDeclarationConflictException;
 import io.github.ppzxc.smq.QueueInUseException;
@@ -52,12 +51,6 @@ import org.sqlite.SQLiteConfig;
 import org.sqlite.SQLiteErrorCode;
 import org.sqlite.SQLiteException;
 
-@PolicyException(
-        rule = "PMD.CyclomaticComplexity",
-        reason =
-                "The storage facade owns many independent SQL operations; each method remains subject to the complexity limit.",
-        approvedBy = "ppzxc",
-        reviewBy = "2027-11-26")
 public final class SqliteStorage implements Storage {
 
     private static final System.Logger LOG = System.getLogger(SqliteStorage.class.getName());
@@ -140,22 +133,6 @@ public final class SqliteStorage implements Storage {
         return open(path, durability, lockWaitFloor, connector, true);
     }
 
-    @PolicyException(
-            rule = "PMD.UseTryWithResources",
-            reason = "The connection transfers to the storage object, which closes it when the storage closes.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason =
-                    "Opening must translate SQLite failures while releasing the connection and file lock on every failure.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The connection is closed on failure and transferred to storage on success.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
     @SuppressWarnings({"PMD.UseTryWithResources", "PMD.AvoidCatchingGenericException", "PMD.CloseResource"})
     private static SqliteStorage open(
             final Path path,
@@ -226,16 +203,6 @@ public final class SqliteStorage implements Storage {
         return new SmqStorageException("cannot open " + path, e);
     }
 
-    @PolicyException(
-            rule = "PMD.UseTryWithResources",
-            reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @PolicyException(
-            rule = "PMD.UnusedAssignment",
-            reason = "The initial value closes the connection if statement creation or setup fails.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
     @SuppressWarnings({"PMD.UseTryWithResources", "PMD.UnusedAssignment"})
     static Connection connect(final Path path, final Durability durability) throws SQLException {
         final SQLiteConfig config;
@@ -567,11 +534,6 @@ public final class SqliteStorage implements Storage {
     }
 
     @Override
-    @PolicyException(
-            rule = "PMD.PreserveStackTrace",
-            reason = "The original InterruptedException is rethrown; deadline expiry returns an empty result.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
     @SuppressWarnings("PMD.PreserveStackTrace")
     public PullResult pull(
             final String queue,
@@ -601,11 +563,6 @@ public final class SqliteStorage implements Storage {
     }
 
     @Override
-    @PolicyException(
-            rule = "PMD.PreserveStackTrace",
-            reason = "The original InterruptedException is rethrown; deadline expiry returns no ready time.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
     @SuppressWarnings("PMD.PreserveStackTrace")
     public Optional<Instant> nextReadyAt(final String queue, final InstantSource clock, final Duration wait)
             throws InterruptedException {
@@ -879,7 +836,7 @@ public final class SqliteStorage implements Storage {
 
     private record MoveResult(boolean remain, boolean moved) {}
 
-    @SuppressWarnings("ArrayRecordComponent") // This private record carries a database-owned payload.
+    @SuppressWarnings("ArrayRecordComponent")
     private record Exhausted(long id, byte[] payload, Map<String, String> headers, int deliveryCount, boolean leased) {}
 
     private static long delayBarrier(final Connection c, final long queueId) throws SQLException {
@@ -904,11 +861,6 @@ public final class SqliteStorage implements Storage {
     }
 
     @Override
-    @PolicyException(
-            rule = "PMD.ExhaustiveSwitchHasDefault",
-            reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
     @SuppressWarnings("PMD.ExhaustiveSwitchHasDefault")
     public List<Result> settle(
             final LeaseToken token,
@@ -1084,11 +1036,6 @@ public final class SqliteStorage implements Storage {
     }
 
     @Override
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "Snapshot cleanup must remove its temporary file for both I/O and runtime failures.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
     @SuppressWarnings("PMD.AvoidCatchingGenericException")
     public void snapshot(final Path target) {
         try {
@@ -1158,11 +1105,6 @@ public final class SqliteStorage implements Storage {
     }
 
     @Override
-    @PolicyException(
-            rule = "PMD.UseTryWithResources",
-            reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
     @SuppressWarnings("PMD.UseTryWithResources")
     public void close() {
         closed = true;
@@ -1217,11 +1159,6 @@ public final class SqliteStorage implements Storage {
         }
     }
 
-    @PolicyException(
-            rule = "PMD.ExceptionAsFlowControl",
-            reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
     @SuppressWarnings("PMD.ExceptionAsFlowControl")
     private static Map<String, String> decodeHeaders(final byte[] raw) {
         try {

@@ -479,7 +479,7 @@ public final class MemoryStorage implements Storage {
         return e.availableAt != null && e.availableAt.isAfter(now);
     }
 
-    @SuppressWarnings("NonApiType") // TreeMap keeps messages in FIFO order for pulls.
+    @SuppressWarnings("NonApiType")
     private TreeMap<Long, Entry> require(final String queue) {
         final TreeMap<Long, Entry> messages;
         messages = queues.get(queue);

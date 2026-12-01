@@ -167,19 +167,6 @@ class SqliteSmqTest extends SmqConformanceTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 메시지는 준비 상태로 남는다 — check 1")
-    @PolicyExceptions({
-        @PolicyException(
-                rule = "PMD.AvoidThrowingRawExceptionTypes",
-                reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26"),
-        @PolicyException(
-                rule = "PMD.AvoidCatchingGenericException",
-                reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26")
-    })
-    @SuppressWarnings({"PMD.AvoidThrowingRawExceptionTypes", "PMD.AvoidCatchingGenericException"})
     void ifARetrievalOperationWaitingForALockIsInterruptedTheMessageRemainsInTheReadyState() throws Exception {
         final CountDownLatch locked;
         final CountDownLatch release;
@@ -258,19 +245,6 @@ class SqliteSmqTest extends SmqConformanceTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 메시지는 준비 상태로 남는다 — check 2")
-    @PolicyExceptions({
-        @PolicyException(
-                rule = "PMD.AvoidThrowingRawExceptionTypes",
-                reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26"),
-        @PolicyException(
-                rule = "PMD.AvoidCatchingGenericException",
-                reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26")
-    })
-    @SuppressWarnings({"PMD.AvoidThrowingRawExceptionTypes", "PMD.AvoidCatchingGenericException"})
     void ifARetrievalOperationWaitingForALockIsInterruptedTheMessageRemainsInTheReadyStateCheck2() throws Exception {
         final CountDownLatch locked;
         final CountDownLatch release;
@@ -350,19 +324,6 @@ class SqliteSmqTest extends SmqConformanceTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 메시지는 준비 상태로 남는다 — check 3")
-    @PolicyExceptions({
-        @PolicyException(
-                rule = "PMD.AvoidThrowingRawExceptionTypes",
-                reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26"),
-        @PolicyException(
-                rule = "PMD.AvoidCatchingGenericException",
-                reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26")
-    })
-    @SuppressWarnings({"PMD.AvoidThrowingRawExceptionTypes", "PMD.AvoidCatchingGenericException"})
     void ifARetrievalOperationWaitingForALockIsInterruptedTheMessageRemainsInTheReadyStateCheck3() throws Exception {
         final CountDownLatch locked;
         final CountDownLatch release;
@@ -441,19 +402,6 @@ class SqliteSmqTest extends SmqConformanceTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 메시지는 준비 상태로 남는다 — check 4")
-    @PolicyExceptions({
-        @PolicyException(
-                rule = "PMD.AvoidThrowingRawExceptionTypes",
-                reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26"),
-        @PolicyException(
-                rule = "PMD.AvoidCatchingGenericException",
-                reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26")
-    })
-    @SuppressWarnings({"PMD.AvoidThrowingRawExceptionTypes", "PMD.AvoidCatchingGenericException"})
     void ifARetrievalOperationWaitingForALockIsInterruptedTheMessageRemainsInTheReadyStateCheck4() throws Exception {
         final CountDownLatch locked;
         final CountDownLatch release;
@@ -535,19 +483,6 @@ class SqliteSmqTest extends SmqConformanceTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 메시지는 준비 상태로 남는다 — check 5")
-    @PolicyExceptions({
-        @PolicyException(
-                rule = "PMD.AvoidThrowingRawExceptionTypes",
-                reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26"),
-        @PolicyException(
-                rule = "PMD.AvoidCatchingGenericException",
-                reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26")
-    })
-    @SuppressWarnings({"PMD.AvoidThrowingRawExceptionTypes", "PMD.AvoidCatchingGenericException"})
     void ifARetrievalOperationWaitingForALockIsInterruptedTheMessageRemainsInTheReadyStateCheck5() throws Exception {
         final CountDownLatch locked;
         final CountDownLatch release;
@@ -626,19 +561,6 @@ class SqliteSmqTest extends SmqConformanceTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 메시지는 준비 상태로 남는다 — check 6")
-    @PolicyExceptions({
-        @PolicyException(
-                rule = "PMD.AvoidThrowingRawExceptionTypes",
-                reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26"),
-        @PolicyException(
-                rule = "PMD.AvoidCatchingGenericException",
-                reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26")
-    })
-    @SuppressWarnings({"PMD.AvoidThrowingRawExceptionTypes", "PMD.AvoidCatchingGenericException"})
     void ifARetrievalOperationWaitingForALockIsInterruptedTheMessageRemainsInTheReadyStateCheck6() throws Exception {
         final CountDownLatch locked;
         final CountDownLatch release;
@@ -717,19 +639,6 @@ class SqliteSmqTest extends SmqConformanceTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 메시지는 준비 상태로 남는다 — check 7")
-    @PolicyExceptions({
-        @PolicyException(
-                rule = "PMD.AvoidThrowingRawExceptionTypes",
-                reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26"),
-        @PolicyException(
-                rule = "PMD.AvoidCatchingGenericException",
-                reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26")
-    })
-    @SuppressWarnings({"PMD.AvoidThrowingRawExceptionTypes", "PMD.AvoidCatchingGenericException"})
     void ifARetrievalOperationWaitingForALockIsInterruptedTheMessageRemainsInTheReadyStateCheck7() throws Exception {
         final CountDownLatch locked;
         final CountDownLatch release;
@@ -1368,12 +1277,6 @@ class SqliteSmqTest extends SmqConformanceTest {
 
     @Test
     @DisplayName("lock 대기 하한을 없애 빈 청크가 실제로 나오는 조건에서도 동시 꺼내기 계약을 지킨다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq in direct and closes it after each test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             byRemovingTheLockWaitLowerLimitTheConcurrentRetrievalContractIsUpheldEvenUnderConditionsWhereEmptyChunksActuallyAppear()
                     throws Exception {

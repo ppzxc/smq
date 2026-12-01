@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-@SuppressWarnings("ArrayRecordComponent") // Internal storage input retains its caller-owned payload.
+@SuppressWarnings("ArrayRecordComponent")
 public record NewMessage(byte[] payload, Map<String, String> headers, Duration delay) {
 
     public NewMessage {

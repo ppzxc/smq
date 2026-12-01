@@ -40,12 +40,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @Timeout(60L)
-@PolicyException(
-        rule = "PMD.CyclomaticComplexity",
-        reason =
-                "Independent conformance tests share one fixture; their combined class metric is not one control flow.",
-        approvedBy = "ppzxc",
-        reviewBy = "2027-11-26")
 @SuppressWarnings("PMD.CyclomaticComplexity")
 abstract class SmqConformanceTest {
 
@@ -99,12 +93,6 @@ abstract class SmqConformanceTest {
         return new String(m.payload(), StandardCharsets.UTF_8);
     }
 
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "The single assertion needs the post-failure queue count after catching the expected NPE.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     private static long invalidBatchQueueCount(final Queue queue) {
         final List<OutgoingMessage> batch;
         batch = new ArrayList<>();
@@ -121,12 +109,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("닫힌 뒤 큐 선언은 실패한다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void queueDeclarationFailsAfterClosing() {
         final Smq smq;
         smq = this.open();
@@ -140,12 +122,6 @@ abstract class SmqConformanceTest {
     @ParameterizedTest
     @EnumSource(ClosedOperation.class)
     @DisplayName("닫힌 뒤 조회와 큐 연산은 실패한다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void afterClosingQueryAndQueueOperationsFail(final ClosedOperation operation) throws Exception {
         final Smq smq;
         final Queue q;
@@ -406,22 +382,12 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("선언한 큐는 선언한 이름을 가진다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture closes registered instances after each test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
     void declaredQueueRetainsItsName() {
         Assertions.assertEquals("orders", this.declaredQueue().name(), "The declared queue should retain its name.");
     }
 
     @Test
     @DisplayName("queue 조회는 선언한 큐 이름을 반환한다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture closes registered instances after each test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
     void queueLookupRetainsItsName() {
         Assertions.assertEquals(
                 "orders",
@@ -431,12 +397,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("없는 queue 조회는 QueueNotFoundException이다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture closes registered instances after each test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void missingQueueLookupThrows() {
         final Smq smq;
         smq = this.declaredQueueManager();
@@ -932,12 +892,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("큐마다 메시지가 분리된다 — other Queue Has No Ready Messages")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void otherQueueHasNoReadyMessages() throws Exception {
         final Smq smq;
         final Queue a;
@@ -951,12 +905,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("큐마다 메시지가 분리된다 — other Queue Does Not Deliver Published Message")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void otherQueueDoesNotDeliverPublishedMessage() throws Exception {
         final Smq smq;
         final Queue a;
@@ -970,12 +918,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("큐마다 메시지가 분리된다 — published Message Remains In Its Own Queue")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void publishedMessageRemainsInItsOwnQueue() throws Exception {
         final Smq smq;
         final Queue a;
@@ -1036,12 +978,6 @@ abstract class SmqConformanceTest {
     @ParameterizedTest
     @MethodSource("invalidQueueNames")
     @DisplayName("잘못된 이름으로 큐를 선언할 수 없다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture closes registered instances after each test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void invalidQueueNamesCannotBeDeclared(final String name) {
         final Smq smq;
         smq = this.open();
@@ -1054,12 +990,6 @@ abstract class SmqConformanceTest {
     @ParameterizedTest
     @MethodSource("invalidQueueNames")
     @DisplayName("잘못된 이름으로 큐를 조회할 수 없다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture closes registered instances after each test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void invalidQueueNamesCannotBeLookedUp(final String name) {
         final Smq smq;
         smq = this.open();
@@ -1070,12 +1000,6 @@ abstract class SmqConformanceTest {
     @ParameterizedTest
     @EnumSource(InvalidPull.class)
     @DisplayName("꺼내기의 잘못된 인자는 거부한다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture closes registered instances after each test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void invalidPullArgumentsAreRejected(final InvalidPull invalid) {
         final Smq smq;
         final Queue q;
@@ -1108,12 +1032,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("같은 옵션으로 여러 번 선언해도 아무 일이 없다 — redeclared Queue Retains Options")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void redeclaredQueueRetainsOptions() throws Exception {
         final Smq smq;
         final QueueOptions options;
@@ -1130,12 +1048,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("같은 옵션으로 여러 번 선언해도 아무 일이 없다 — lookup After Redeclaration Retains Options")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void lookupAfterRedeclarationRetainsOptions() throws Exception {
         final Smq smq;
         final QueueOptions options;
@@ -1151,12 +1063,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("같은 옵션으로 여러 번 선언해도 아무 일이 없다 — redeclaration Preserves Messages")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void redeclarationPreservesMessages() throws Exception {
         final Smq smq;
         final QueueOptions options;
@@ -1173,12 +1079,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("이미 있는 큐를 다른 옵션으로 선언하면 기존과 요청 옵션을 담은 QueueDeclarationConflictException — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifAnExistingQueueIsDeclaredWithDifferentOptionsAQueueDeclarationConflictExceptionContainingTheExistingOptionsAndTheRequestedOptionsWillBeThrown() {
         final Smq smq;
@@ -1208,12 +1108,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("이미 있는 큐를 다른 옵션으로 선언하면 기존과 요청 옵션을 담은 QueueDeclarationConflictException — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifAnExistingQueueIsDeclaredWithDifferentOptionsAQueueDeclarationConflictExceptionContainingTheExistingOptionsAndTheRequestedOptionsWillBeThrownCheck2() {
         final Smq smq;
@@ -1240,12 +1134,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("이미 있는 큐를 다른 옵션으로 선언하면 기존과 요청 옵션을 담은 QueueDeclarationConflictException — check 3")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifAnExistingQueueIsDeclaredWithDifferentOptionsAQueueDeclarationConflictExceptionContainingTheExistingOptionsAndTheRequestedOptionsWillBeThrownCheck3() {
         final Smq smq;
@@ -1271,12 +1159,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("이미 있는 큐를 다른 옵션으로 선언하면 기존과 요청 옵션을 담은 QueueDeclarationConflictException — check 4")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifAnExistingQueueIsDeclaredWithDifferentOptionsAQueueDeclarationConflictExceptionContainingTheExistingOptionsAndTheRequestedOptionsWillBeThrownCheck4() {
         final Smq smq;
@@ -1302,12 +1184,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("이미 있는 큐를 다른 옵션으로 선언하면 기존과 요청 옵션을 담은 QueueDeclarationConflictException — check 5")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifAnExistingQueueIsDeclaredWithDifferentOptionsAQueueDeclarationConflictExceptionContainingTheExistingOptionsAndTheRequestedOptionsWillBeThrownCheck5() {
         final Smq smq;
@@ -1333,12 +1209,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("이미 있는 큐를 다른 옵션으로 선언하면 기존과 요청 옵션을 담은 QueueDeclarationConflictException — check 6")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifAnExistingQueueIsDeclaredWithDifferentOptionsAQueueDeclarationConflictExceptionContainingTheExistingOptionsAndTheRequestedOptionsWillBeThrownCheck6() {
         final Smq smq;
@@ -1397,12 +1267,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("최대 전달 횟수를 지정하지 않은 큐는 무제한이다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture closes registered instances after each test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void declaredDeadLetterQueueHasUnlimitedDeliveriesByDefault() {
         final Smq smq;
         final Queue q;
@@ -1415,12 +1279,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("최대 전달 횟수를 지정하지 않아도 dead letter 큐는 저장된다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture closes registered instances after each test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void declaredQueueRetainsDeadLetterWithoutDeliveryLimit() {
         final Smq smq;
         smq = this.open();
@@ -1434,12 +1292,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("자기 자신을 dead letter 큐로 지정하면 오류이고 없는 큐를 지정하면 선언 오류다 — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             designatingYourselfAsADeadLetterQueueResultsInAnErrorAndDesignatingANonExistentQueueResultsInADeclarationError() {
         final Smq smq;
@@ -1463,12 +1315,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("자기 자신을 dead letter 큐로 지정하면 오류이고 없는 큐를 지정하면 선언 오류다 — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             designatingYourselfAsADeadLetterQueueResultsInAnErrorAndDesignatingANonExistentQueueResultsInADeclarationErrorCheck2() {
         final Smq smq;
@@ -1492,12 +1338,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("자기 자신을 dead letter 큐로 지정하면 오류이고 없는 큐를 지정하면 선언 오류다 — check 3")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             designatingYourselfAsADeadLetterQueueResultsInAnErrorAndDesignatingANonExistentQueueResultsInADeclarationErrorCheck3() {
         final Smq smq;
@@ -1522,12 +1362,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("자기 자신을 dead letter 큐로 지정하면 오류이고 없는 큐를 지정하면 선언 오류다 — check 4")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             designatingYourselfAsADeadLetterQueueResultsInAnErrorAndDesignatingANonExistentQueueResultsInADeclarationErrorCheck4() {
         final Smq smq;
@@ -1550,12 +1384,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("자기 자신을 dead letter 큐로 지정하면 오류이고 없는 큐를 지정하면 선언 오류다 — check 5")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             designatingYourselfAsADeadLetterQueueResultsInAnErrorAndDesignatingANonExistentQueueResultsInADeclarationErrorCheck5() {
         final Smq smq;
@@ -1579,12 +1407,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("singleActiveConsumer가 저장되어 options와 재선언 비교에 반영된다 — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void singleactiveconsumerIsStoredAndReflectedInTheComparisonBetweenOptionsAndReDeclarations() {
         final Smq smq;
         final QueueOptions single;
@@ -1612,12 +1434,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("singleActiveConsumer가 저장되어 options와 재선언 비교에 반영된다 — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void singleactiveconsumerIsStoredAndReflectedInTheComparisonBetweenOptionsAndReDeclarationsCheck2() {
         final Smq smq;
         final QueueOptions single;
@@ -1645,12 +1461,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("singleActiveConsumer가 저장되어 options와 재선언 비교에 반영된다 — check 3")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void singleactiveconsumerIsStoredAndReflectedInTheComparisonBetweenOptionsAndReDeclarationsCheck3() {
         final Smq smq;
         final QueueOptions single;
@@ -1678,12 +1488,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("singleActiveConsumer가 저장되어 options와 재선언 비교에 반영된다 — check 4")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void singleactiveconsumerIsStoredAndReflectedInTheComparisonBetweenOptionsAndReDeclarationsCheck4() {
         final Smq smq;
         final QueueOptions single;
@@ -1715,12 +1519,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("singleActiveConsumer가 저장되어 options와 재선언 비교에 반영된다 — check 5")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void singleactiveconsumerIsStoredAndReflectedInTheComparisonBetweenOptionsAndReDeclarationsCheck5() {
         final Smq smq;
         final QueueOptions single;
@@ -1748,12 +1546,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("singleActiveConsumer가 저장되어 options와 재선언 비교에 반영된다 — check 6")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void singleactiveconsumerIsStoredAndReflectedInTheComparisonBetweenOptionsAndReDeclarationsCheck6() {
         final Smq smq;
         final QueueOptions single;
@@ -1781,12 +1573,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("singleActiveConsumer가 저장되어 options와 재선언 비교에 반영된다 — check 7")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void singleactiveconsumerIsStoredAndReflectedInTheComparisonBetweenOptionsAndReDeclarationsCheck7() {
         final Smq smq;
         final QueueOptions single;
@@ -1824,11 +1610,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("기존 큐 삭제는 true를 반환한다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture closes registered instances after each test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
     void deletingExistingQueueReturnsTrue() {
         Assertions.assertTrue(
                 this.queueWithMessagesForDeletion().delete("orders"), "An existing queue should be deleted.");
@@ -1836,12 +1617,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("같은 큐를 두 번째 삭제하면 false를 반환한다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture closes registered instances after each test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void deletingQueueAgainReturnsFalse() {
         final Smq smq;
         smq = this.queueWithMessagesForDeletion();
@@ -1851,11 +1626,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("선언하지 않은 큐 삭제는 false를 반환한다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture closes registered instances after each test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
     void deletingNeverDeclaredQueueReturnsFalse() {
         Assertions.assertFalse(
                 this.queueWithMessagesForDeletion().delete("never-declared"),
@@ -1864,12 +1634,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("삭제한 큐를 조회하면 QueueNotFoundException이다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture closes registered instances after each test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void deletedQueueCannotBeLookedUp() {
         final Smq smq;
         smq = this.queueWithMessagesForDeletion();
@@ -1880,11 +1644,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("잘못된 큐 이름 삭제는 거부한다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture closes registered instances after each test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
     void deletingInvalidQueueNameIsRejected() {
         Assertions.assertThrows(
                 IllegalArgumentException.class,
@@ -1894,12 +1653,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("삭제한 큐를 다시 선언하면 메시지가 비어 있다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture closes registered instances after each test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void redeclaredQueueStartsEmptyAfterDeletion() {
         final Smq smq;
         smq = this.queueWithMessagesForDeletion();
@@ -1929,12 +1682,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("참조 중인 dead letter 큐 삭제는 거부한다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture closes registered instances after each test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void referencedDeadLetterQueueCannotBeDeleted() {
         final Smq smq;
         smq = this.deadLetterReferenceScenario();
@@ -1946,11 +1693,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("QueueInUseException은 SmqException이다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture closes registered instances after each test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
     void queueInUseExceptionExtendsSmqException() {
         Assertions.assertInstanceOf(
                 SmqException.class,
@@ -1960,11 +1702,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("QueueInUseException은 참조된 큐 이름을 담는다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture closes registered instances after each test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
     void queueInUseExceptionNamesReferencedQueue() {
         Assertions.assertEquals(
                 "dead",
@@ -1975,11 +1712,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("QueueInUseException은 참조하는 큐 이름을 담는다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture closes registered instances after each test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
     void queueInUseExceptionNamesReferencingQueue() {
         Assertions.assertEquals(
                 "orders",
@@ -1990,12 +1722,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("참조된 dead letter 큐는 삭제 거부 뒤에도 존재한다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture closes registered instances after each test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void referencedDeadLetterQueueRemainsAfterRejectedDeletion() {
         final Smq smq;
         smq = this.deadLetterReferenceScenario();
@@ -2005,12 +1731,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("참조 큐를 지운 뒤 dead letter 큐도 삭제할 수 있다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture closes registered instances after each test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void deadLetterQueueCanBeDeletedAfterRemovingReference() {
         final Smq smq;
         smq = this.deadLetterReferenceScenario();
@@ -2021,12 +1741,6 @@ abstract class SmqConformanceTest {
     @ParameterizedTest
     @ValueSource(strings = {"b", "c"})
     @DisplayName("dead letter 큐 연쇄에서 참조 중인 큐는 지울 수 없다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture closes registered instances after each test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void referencedDeadLetterQueueCannotBeDeleted(final String name) {
         final Smq smq;
         smq = this.open();
@@ -2040,12 +1754,6 @@ abstract class SmqConformanceTest {
     @ParameterizedTest
     @ValueSource(strings = {"a", "b", "c"})
     @DisplayName("dead letter 큐 연쇄에서 참조를 제거한 큐는 지울 수 있다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture closes registered instances after each test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void unreferencedDeadLetterQueueCanBeDeleted(final String name) {
         final Smq smq;
         smq = this.open();
@@ -2063,12 +1771,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("삭제한 큐의 핸들로 발행하거나 꺼내면 QueueNotFoundException — deleted Queue Rejects Publish")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void deletedQueueRejectsPublish() {
         final Smq smq;
         final Queue q;
@@ -2083,12 +1785,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("삭제한 큐의 핸들로 발행하거나 꺼내면 QueueNotFoundException — deleted Queue Rejects Pull")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void deletedQueueRejectsPull() {
         final Smq smq;
         final Queue q;
@@ -2103,12 +1799,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("삭제한 큐의 핸들로 발행하거나 꺼내면 QueueNotFoundException — deleted Queue Rejects Counts")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void deletedQueueRejectsCounts() {
         final Smq smq;
         final Queue q;
@@ -2120,12 +1810,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck1()
             throws Exception {
         final Smq smq;
@@ -2155,12 +1839,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck2()
             throws Exception {
         final Smq smq;
@@ -2194,12 +1872,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 3")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck3()
             throws Exception {
         final Smq smq;
@@ -2231,12 +1903,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 4")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck4()
             throws Exception {
         final Smq smq;
@@ -2266,12 +1932,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 5")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck5()
             throws Exception {
         final Smq smq;
@@ -2305,12 +1965,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 6")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck6()
             throws Exception {
         final Smq smq;
@@ -2342,12 +1996,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 7")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck7()
             throws Exception {
         final Smq smq;
@@ -2969,12 +2617,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("다른 큐의 청크로 정산하거나 연장하면 IllegalArgumentException이고 원래 큐의 리스는 그대로다 — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifYouSettleOrExtendWithAChunkFromAnotherQueueAnIllegalArgumentExceptionIsThrownAndTheLeaseOfTheOriginalQueueRemainsUnchangedCheck1()
                     throws Exception {
@@ -3007,12 +2649,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("다른 큐의 청크로 정산하거나 연장하면 IllegalArgumentException이고 원래 큐의 리스는 그대로다 — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifYouSettleOrExtendWithAChunkFromAnotherQueueAnIllegalArgumentExceptionIsThrownAndTheLeaseOfTheOriginalQueueRemainsUnchangedCheck2()
                     throws Exception {
@@ -3045,12 +2681,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("다른 큐의 청크로 정산하거나 연장하면 IllegalArgumentException이고 원래 큐의 리스는 그대로다 — check 3")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifYouSettleOrExtendWithAChunkFromAnotherQueueAnIllegalArgumentExceptionIsThrownAndTheLeaseOfTheOriginalQueueRemainsUnchangedCheck3()
                     throws Exception {
@@ -3083,12 +2713,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("다른 큐의 청크로 정산하거나 연장하면 IllegalArgumentException이고 원래 큐의 리스는 그대로다 — check 4")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifYouSettleOrExtendWithAChunkFromAnotherQueueAnIllegalArgumentExceptionIsThrownAndTheLeaseOfTheOriginalQueueRemainsUnchangedCheck4()
                     throws Exception {
@@ -3121,12 +2745,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("다른 큐의 청크로 정산하거나 연장하면 IllegalArgumentException이고 원래 큐의 리스는 그대로다 — check 5")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifYouSettleOrExtendWithAChunkFromAnotherQueueAnIllegalArgumentExceptionIsThrownAndTheLeaseOfTheOriginalQueueRemainsUnchangedCheck5()
                     throws Exception {
@@ -3161,12 +2779,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("다른 큐의 청크로 정산하거나 연장하면 IllegalArgumentException이고 원래 큐의 리스는 그대로다 — check 6")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifYouSettleOrExtendWithAChunkFromAnotherQueueAnIllegalArgumentExceptionIsThrownAndTheLeaseOfTheOriginalQueueRemainsUnchangedCheck6()
                     throws Exception {
@@ -3201,12 +2813,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("다른 큐의 청크로 정산하거나 연장하면 IllegalArgumentException이고 원래 큐의 리스는 그대로다 — check 7")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifYouSettleOrExtendWithAChunkFromAnotherQueueAnIllegalArgumentExceptionIsThrownAndTheLeaseOfTheOriginalQueueRemainsUnchangedCheck7()
                     throws Exception {
@@ -3238,12 +2844,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("다른 큐의 청크로 정산하거나 연장하면 IllegalArgumentException이고 원래 큐의 리스는 그대로다 — check 8")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifYouSettleOrExtendWithAChunkFromAnotherQueueAnIllegalArgumentExceptionIsThrownAndTheLeaseOfTheOriginalQueueRemainsUnchangedCheck8()
                     throws Exception {
@@ -3278,12 +2878,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("다른 저장소의 같은 큐 청크는 정산하거나 연장할 수 없다 — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void chunksFromTheSameQueueInDifferentRepositoriesCannotBeSettledOrExtendedCheck1() throws Exception {
         final Smq first;
         final Queue a;
@@ -3332,12 +2926,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("다른 저장소의 같은 큐 청크는 정산하거나 연장할 수 없다 — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void chunksFromTheSameQueueInDifferentRepositoriesCannotBeSettledOrExtendedCheck2() throws Exception {
         final Smq first;
         final Queue a;
@@ -3382,12 +2970,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("다른 저장소의 같은 큐 청크는 정산하거나 연장할 수 없다 — check 3")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void chunksFromTheSameQueueInDifferentRepositoriesCannotBeSettledOrExtendedCheck3() throws Exception {
         final Smq first;
         final Queue a;
@@ -3432,12 +3014,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("다른 저장소의 같은 큐 청크는 정산하거나 연장할 수 없다 — check 4")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void chunksFromTheSameQueueInDifferentRepositoriesCannotBeSettledOrExtendedCheck4() throws Exception {
         final Smq first;
         final Queue a;
@@ -3484,12 +3060,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("다른 저장소의 같은 큐 청크는 정산하거나 연장할 수 없다 — check 5")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void chunksFromTheSameQueueInDifferentRepositoriesCannotBeSettledOrExtendedCheck5() throws Exception {
         final Smq first;
         final Queue a;
@@ -3536,12 +3106,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("다른 저장소의 같은 큐 청크는 정산하거나 연장할 수 없다 — check 6")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void chunksFromTheSameQueueInDifferentRepositoriesCannotBeSettledOrExtendedCheck6() throws Exception {
         final Smq first;
         final Queue a;
@@ -3585,12 +3149,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("다른 저장소의 같은 큐 청크는 정산하거나 연장할 수 없다 — check 7")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void chunksFromTheSameQueueInDifferentRepositoriesCannotBeSettledOrExtendedCheck7() throws Exception {
         final Smq first;
         final Queue a;
@@ -3635,12 +3193,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("다른 저장소의 같은 큐 청크는 정산하거나 연장할 수 없다 — check 8")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void chunksFromTheSameQueueInDifferentRepositoriesCannotBeSettledOrExtendedCheck8() throws Exception {
         final Smq first;
         final Queue a;
@@ -3687,12 +3239,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("다른 저장소의 같은 큐 청크는 정산하거나 연장할 수 없다 — check 9")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void chunksFromTheSameQueueInDifferentRepositoriesCannotBeSettledOrExtendedCheck9() throws Exception {
         final Smq first;
         final Queue a;
@@ -3739,12 +3285,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("다른 저장소의 같은 큐 청크는 정산하거나 연장할 수 없다 — check 10")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void chunksFromTheSameQueueInDifferentRepositoriesCannotBeSettledOrExtendedCheck10() throws Exception {
         final Smq first;
         final Queue a;
@@ -3788,12 +3328,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("다른 저장소의 같은 큐 청크는 정산하거나 연장할 수 없다 — check 11")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void chunksFromTheSameQueueInDifferentRepositoriesCannotBeSettledOrExtendedCheck11() throws Exception {
         final Smq first;
         final Queue a;
@@ -3840,12 +3374,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("다른 저장소의 같은 큐 청크는 정산하거나 연장할 수 없다 — check 12")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void chunksFromTheSameQueueInDifferentRepositoriesCannotBeSettledOrExtendedCheck12() throws Exception {
         final Smq first;
         final Queue a;
@@ -5458,12 +4986,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("같은 프로세스에서 발행하면 기다리던 꺼내기가 곧바로 깨어난다 — check 1")
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     void ifItIsPublishedInTheSameProcessTheWaitingDequeueImmediatelyWakesUp() throws Exception {
         final Queue q;
         final CompletableFuture<Chunk> result;
@@ -5490,12 +5012,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("같은 프로세스에서 발행하면 기다리던 꺼내기가 곧바로 깨어난다 — check 2")
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     void ifItIsPublishedInTheSameProcessTheWaitingDequeueImmediatelyWakesUpCheck2() throws Exception {
         final Queue q;
         final CompletableFuture<Chunk> result;
@@ -5522,12 +5038,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("시계를 앞으로 돌린 효과는 다음 폴링에서 반영되어 지연 메시지가 나온다 — check 1")
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     void theEffectOfMovingTheClockForwardIsReflectedInTheNextPollingResultingInADelayedMessage() throws Exception {
         final Queue q;
         final CompletableFuture<Chunk> result;
@@ -5553,12 +5063,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("시계를 앞으로 돌린 효과는 다음 폴링에서 반영되어 지연 메시지가 나온다 — check 2")
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     void theEffectOfMovingTheClockForwardIsReflectedInTheNextPollingResultingInADelayedMessageCheck2()
             throws Exception {
         final Queue q;
@@ -5585,12 +5089,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("기다리던 스레드를 interrupt하면 InterruptedException — check 1")
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     void ifTheWaitingThreadIsInterruptedAnInterruptedExceptionOccurs() throws Exception {
         final Queue q;
         final AtomicReference<Throwable> thrown;
@@ -5622,12 +5120,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("기다리던 스레드를 interrupt하면 InterruptedException — check 2")
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     void ifTheWaitingThreadIsInterruptedAnInterruptedExceptionOccursCheck2() throws Exception {
         final Queue q;
         final AtomicReference<Throwable> thrown;
@@ -5662,12 +5154,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("기다리던 스레드를 interrupt하면 InterruptedException — check 3")
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     void ifTheWaitingThreadIsInterruptedAnInterruptedExceptionOccursCheck3() throws Exception {
         final Queue q;
         final AtomicReference<Throwable> thrown;
@@ -5699,19 +5185,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("Smq를 닫으면 기다리던 꺼내기가 빈 청크를 받고 깨어난다 — check 1")
-    @PolicyExceptions({
-        @PolicyException(
-                rule = "PMD.CloseResource",
-                reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26"),
-        @PolicyException(
-                rule = "PMD.AvoidCatchingGenericException",
-                reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26")
-    })
-    @SuppressWarnings({"PMD.CloseResource", "PMD.AvoidCatchingGenericException"})
     void whenSmqIsClosedTheWaitingDequeueOperationReceivesAnEmptyChunkAndWakesUp() throws Exception {
         final Smq smq;
         final Queue q;
@@ -5747,19 +5220,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("Smq를 닫으면 기다리던 꺼내기가 빈 청크를 받고 깨어난다 — check 2")
-    @PolicyExceptions({
-        @PolicyException(
-                rule = "PMD.CloseResource",
-                reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26"),
-        @PolicyException(
-                rule = "PMD.AvoidCatchingGenericException",
-                reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26")
-    })
-    @SuppressWarnings({"PMD.CloseResource", "PMD.AvoidCatchingGenericException"})
     void whenSmqIsClosedTheWaitingDequeueOperationReceivesAnEmptyChunkAndWakesUpCheck2() throws Exception {
         final Smq smq;
         final Queue q;
@@ -5795,12 +5255,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("닫은 뒤의 꺼내기는 기다리지 않고 빈 청크이고 두 번 닫아도 안전하다 — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void afterClosingTheDequeueOperationDoesNotWaitAndReturnsAnEmptyChunkItIsSafeToCloseItTwiceCheck1()
             throws Exception {
         final Smq smq;
@@ -5819,12 +5273,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("닫은 뒤의 꺼내기는 기다리지 않고 빈 청크이고 두 번 닫아도 안전하다 — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void afterClosingTheDequeueOperationDoesNotWaitAndReturnsAnEmptyChunkItIsSafeToCloseItTwiceCheck2()
             throws Exception {
         final Smq smq;
@@ -5843,12 +5291,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("여러 스레드가 하나의 Smq를 함께 써도 모든 메시지가 정확히 한 번 전달된다 — check 1")
-    @PolicyException(
-            rule = "PMD.CognitiveComplexity",
-            reason = "The concurrent producer and consumer scenario coordinates and verifies all workers together.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CognitiveComplexity")
     void evenIfMultipleThreadsUseASingleSmqTogetherAllMessagesAreDeliveredExactlyOnce() throws Exception {
         final Queue q;
         final int producers;
@@ -5907,12 +5349,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("여러 스레드가 하나의 Smq를 함께 써도 모든 메시지가 정확히 한 번 전달된다 — check 2")
-    @PolicyException(
-            rule = "PMD.CognitiveComplexity",
-            reason = "The concurrent producer and consumer scenario coordinates and verifies all workers together.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CognitiveComplexity")
     void evenIfMultipleThreadsUseASingleSmqTogetherAllMessagesAreDeliveredExactlyOnceCheck2() throws Exception {
         final Queue q;
         final int producers;
@@ -5971,12 +5407,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("여러 스레드가 하나의 Smq를 함께 써도 모든 메시지가 정확히 한 번 전달된다 — check 3")
-    @PolicyException(
-            rule = "PMD.CognitiveComplexity",
-            reason = "The concurrent producer and consumer scenario coordinates and verifies all workers together.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CognitiveComplexity")
     void evenIfMultipleThreadsUseASingleSmqTogetherAllMessagesAreDeliveredExactlyOnceCheck3() throws Exception {
         final Queue q;
         final int producers;
@@ -6035,12 +5465,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("최대 전달 횟수 이동은 dead letter 꺼내기를 깨운다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void movingTheMaximumNumberOfDeliveriesWakesUpTheDeadLetterDequeueOperation() throws Exception {
         final Smq smq;
         final Queue dead;
@@ -6065,12 +5489,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("reject한 메시지는 dead letter 큐로 옮겨지고 payload와 헤더를 유지하며 smq 헤더를 갖는다 — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void rejectedMessagesAreMovedToTheDeadLetterQueueRetainTheirPayloadAndHeaderAndHaveAnSMQHeaderCheck1()
             throws Exception {
         final Smq smq;
@@ -6109,12 +5527,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("reject한 메시지는 dead letter 큐로 옮겨지고 payload와 헤더를 유지하며 smq 헤더를 갖는다 — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void rejectedMessagesAreMovedToTheDeadLetterQueueRetainTheirPayloadAndHeaderAndHaveAnSMQHeaderCheck2()
             throws Exception {
         final Smq smq;
@@ -6152,12 +5564,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("reject한 메시지는 dead letter 큐로 옮겨지고 payload와 헤더를 유지하며 smq 헤더를 갖는다 — check 3")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void rejectedMessagesAreMovedToTheDeadLetterQueueRetainTheirPayloadAndHeaderAndHaveAnSMQHeaderCheck3()
             throws Exception {
         final Smq smq;
@@ -6198,12 +5604,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("reject한 메시지는 dead letter 큐로 옮겨지고 payload와 헤더를 유지하며 smq 헤더를 갖는다 — check 4")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void rejectedMessagesAreMovedToTheDeadLetterQueueRetainTheirPayloadAndHeaderAndHaveAnSMQHeaderCheck4()
             throws Exception {
         final Smq smq;
@@ -6244,12 +5644,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("reject한 메시지는 dead letter 큐로 옮겨지고 payload와 헤더를 유지하며 smq 헤더를 갖는다 — check 5")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void rejectedMessagesAreMovedToTheDeadLetterQueueRetainTheirPayloadAndHeaderAndHaveAnSMQHeaderCheck5()
             throws Exception {
         final Smq smq;
@@ -6289,12 +5683,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("reject한 메시지는 dead letter 큐로 옮겨지고 payload와 헤더를 유지하며 smq 헤더를 갖는다 — check 6")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void rejectedMessagesAreMovedToTheDeadLetterQueueRetainTheirPayloadAndHeaderAndHaveAnSMQHeaderCheck6()
             throws Exception {
         final Smq smq;
@@ -6334,12 +5722,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("reject한 메시지는 dead letter 큐로 옮겨지고 payload와 헤더를 유지하며 smq 헤더를 갖는다 — check 7")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void rejectedMessagesAreMovedToTheDeadLetterQueueRetainTheirPayloadAndHeaderAndHaveAnSMQHeaderCheck7()
             throws Exception {
         final Smq smq;
@@ -6379,12 +5761,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("reject한 메시지는 dead letter 큐로 옮겨지고 payload와 헤더를 유지하며 smq 헤더를 갖는다 — check 8")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void rejectedMessagesAreMovedToTheDeadLetterQueueRetainTheirPayloadAndHeaderAndHaveAnSMQHeaderCheck8()
             throws Exception {
         final Smq smq;
@@ -6426,12 +5802,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("reject한 메시지의 이전 리스로 다시 정산하면 STALE이다 — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void ifARejectedMessageIsSettledAgainWithItsPreviousLeaseItBecomesSTALECheck1() throws Exception {
         final Smq smq;
         final Queue q;
@@ -6452,12 +5822,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("reject한 메시지의 이전 리스로 다시 정산하면 STALE이다 — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void ifARejectedMessageIsSettledAgainWithItsPreviousLeaseItBecomesSTALECheck2() throws Exception {
         final Smq smq;
         final Queue q;
@@ -6479,12 +5843,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("reject한 메시지의 이전 리스로 다시 정산하면 STALE이다 — check 3")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void ifARejectedMessageIsSettledAgainWithItsPreviousLeaseItBecomesSTALECheck3() throws Exception {
         final Smq smq;
         final Queue q;
@@ -6507,12 +5865,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("다른 컨슈머가 다시 꺼간 메시지의 reject는 STALE이고 dead letter 큐에 아무것도 넣지 않는다 — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             theRejectOfAMessageThatHasBeenRetrievedAgainByAnotherConsumerIsSTALEAndNothingIsPlacedInTheDeadLetterQueueCheck1()
                     throws Exception {
@@ -6541,12 +5893,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("다른 컨슈머가 다시 꺼간 메시지의 reject는 STALE이고 dead letter 큐에 아무것도 넣지 않는다 — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             theRejectOfAMessageThatHasBeenRetrievedAgainByAnotherConsumerIsSTALEAndNothingIsPlacedInTheDeadLetterQueueCheck2()
                     throws Exception {
@@ -6576,12 +5922,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("다른 컨슈머가 다시 꺼간 메시지의 reject는 STALE이고 dead letter 큐에 아무것도 넣지 않는다 — check 3")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             theRejectOfAMessageThatHasBeenRetrievedAgainByAnotherConsumerIsSTALEAndNothingIsPlacedInTheDeadLetterQueueCheck3()
                     throws Exception {
@@ -6610,12 +5950,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("다른 컨슈머가 다시 꺼간 메시지의 reject는 STALE이고 dead letter 큐에 아무것도 넣지 않는다 — check 4")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             theRejectOfAMessageThatHasBeenRetrievedAgainByAnotherConsumerIsSTALEAndNothingIsPlacedInTheDeadLetterQueueCheck4()
                     throws Exception {
@@ -6867,12 +6201,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck1()
             throws Exception {
         final Smq smq;
@@ -6906,12 +6234,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck2()
             throws Exception {
         final Smq smq;
@@ -6945,12 +6267,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 3")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck3()
             throws Exception {
         final Smq smq;
@@ -6984,12 +6300,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 4")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck4()
             throws Exception {
         final Smq smq;
@@ -7023,12 +6333,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 5")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck5()
             throws Exception {
         final Smq smq;
@@ -7062,12 +6366,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 6")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck6()
             throws Exception {
         final Smq smq;
@@ -7103,12 +6401,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 7")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck7()
             throws Exception {
         final Smq smq;
@@ -7142,12 +6434,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 8")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck8()
             throws Exception {
         final Smq smq;
@@ -7181,12 +6467,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 9")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck9()
             throws Exception {
         final Smq smq;
@@ -7219,12 +6499,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("smq 접두사는 예약이라 같은 이름의 사용자 헤더는 시스템 값으로 덮어써진다 — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void theSmqPrefixIsReservedSoUserHeadersWithTheSameNameAreOverwrittenBySystemValuesCheck1() throws Exception {
         final Smq smq;
         final Queue dead;
@@ -7243,12 +6517,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("smq 접두사는 예약이라 같은 이름의 사용자 헤더는 시스템 값으로 덮어써진다 — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void theSmqPrefixIsReservedSoUserHeadersWithTheSameNameAreOverwrittenBySystemValuesCheck2() throws Exception {
         final Smq smq;
         final Queue dead;
@@ -7268,12 +6536,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("smq 접두사는 예약이라 같은 이름의 사용자 헤더는 시스템 값으로 덮어써진다 — check 3")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void theSmqPrefixIsReservedSoUserHeadersWithTheSameNameAreOverwrittenBySystemValuesCheck3() throws Exception {
         final Smq smq;
         final Queue dead;
@@ -7293,12 +6555,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("최대 전달 횟수에 도달한 메시지는 다시 꺼낼 때 dead letter 큐로 옮겨지고 꺼내기는 다음 메시지로 진행한다 — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsAreMovedToTheDeadLetterQueueWhenTheyAreRetrievedAgainAndTheRetrievalProcessContinuesWithTheNextMessageCheck1()
                     throws Exception {
@@ -7338,12 +6594,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("최대 전달 횟수에 도달한 메시지는 다시 꺼낼 때 dead letter 큐로 옮겨지고 꺼내기는 다음 메시지로 진행한다 — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsAreMovedToTheDeadLetterQueueWhenTheyAreRetrievedAgainAndTheRetrievalProcessContinuesWithTheNextMessageCheck2()
                     throws Exception {
@@ -7383,12 +6633,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("최대 전달 횟수에 도달한 메시지는 다시 꺼낼 때 dead letter 큐로 옮겨지고 꺼내기는 다음 메시지로 진행한다 — check 3")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsAreMovedToTheDeadLetterQueueWhenTheyAreRetrievedAgainAndTheRetrievalProcessContinuesWithTheNextMessageCheck3()
                     throws Exception {
@@ -7433,12 +6677,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("최대 전달 횟수에 도달한 메시지는 다시 꺼낼 때 dead letter 큐로 옮겨지고 꺼내기는 다음 메시지로 진행한다 — check 4")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsAreMovedToTheDeadLetterQueueWhenTheyAreRetrievedAgainAndTheRetrievalProcessContinuesWithTheNextMessageCheck4()
                     throws Exception {
@@ -7479,12 +6717,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("최대 전달 횟수에 도달한 메시지는 다시 꺼낼 때 dead letter 큐로 옮겨지고 꺼내기는 다음 메시지로 진행한다 — check 5")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsAreMovedToTheDeadLetterQueueWhenTheyAreRetrievedAgainAndTheRetrievalProcessContinuesWithTheNextMessageCheck5()
                     throws Exception {
@@ -7526,12 +6758,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("최대 전달 횟수에 도달한 메시지는 다시 꺼낼 때 dead letter 큐로 옮겨지고 꺼내기는 다음 메시지로 진행한다 — check 6")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsAreMovedToTheDeadLetterQueueWhenTheyAreRetrievedAgainAndTheRetrievalProcessContinuesWithTheNextMessageCheck6()
                     throws Exception {
@@ -7573,12 +6799,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("최대 전달 횟수에 도달한 메시지는 다시 꺼낼 때 dead letter 큐로 옮겨지고 꺼내기는 다음 메시지로 진행한다 — check 7")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsAreMovedToTheDeadLetterQueueWhenTheyAreRetrievedAgainAndTheRetrievalProcessContinuesWithTheNextMessageCheck7()
                     throws Exception {
@@ -7619,12 +6839,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("최대 전달 횟수에 도달한 메시지는 다시 꺼낼 때 dead letter 큐로 옮겨지고 꺼내기는 다음 메시지로 진행한다 — check 8")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsAreMovedToTheDeadLetterQueueWhenTheyAreRetrievedAgainAndTheRetrievalProcessContinuesWithTheNextMessageCheck8()
                     throws Exception {
@@ -7667,12 +6881,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("리스가 만료된 채 최대 전달 횟수에 도달한 메시지도 다음 꺼내기에서 옮겨진다 — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsWithAnExpiredLeaseWillAlsoBeMovedInTheNextDequeueOperationCheck1()
                     throws Exception {
@@ -7693,12 +6901,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("리스가 만료된 채 최대 전달 횟수에 도달한 메시지도 다음 꺼내기에서 옮겨진다 — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsWithAnExpiredLeaseWillAlsoBeMovedInTheNextDequeueOperationCheck2()
                     throws Exception {
@@ -7719,12 +6921,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("리스가 만료된 채 최대 전달 횟수에 도달한 메시지도 다음 꺼내기에서 옮겨진다 — check 3")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsWithAnExpiredLeaseWillAlsoBeMovedInTheNextDequeueOperationCheck3()
                     throws Exception {
@@ -7748,12 +6944,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("리스가 만료된 채 최대 전달 횟수에 도달한 메시지도 다음 꺼내기에서 옮겨진다 — check 4")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsWithAnExpiredLeaseWillAlsoBeMovedInTheNextDequeueOperationCheck4()
                     throws Exception {
@@ -7778,12 +6968,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("마지막 전달에서 ACK하면 정상적으로 성공하고 옮겨지지 않는다 — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void ifAnACKIsReceivedInTheLastDeliveryItIsConsideredSuccessfulAndTheMessageIsNotMovedCheck1() throws Exception {
         final Smq smq;
         final Queue q;
@@ -7806,12 +6990,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("마지막 전달에서 ACK하면 정상적으로 성공하고 옮겨지지 않는다 — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void ifAnACKIsReceivedInTheLastDeliveryItIsConsideredSuccessfulAndTheMessageIsNotMovedCheck2() throws Exception {
         final Smq smq;
         final Queue q;
@@ -7834,12 +7012,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("마지막 전달에서 ACK하면 정상적으로 성공하고 옮겨지지 않는다 — check 3")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void ifAnACKIsReceivedInTheLastDeliveryItIsConsideredSuccessfulAndTheMessageIsNotMovedCheck3() throws Exception {
         final Smq smq;
         final Queue q;
@@ -7861,12 +7033,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("마지막 전달에서 ACK하면 정상적으로 성공하고 옮겨지지 않는다 — check 4")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void ifAnACKIsReceivedInTheLastDeliveryItIsConsideredSuccessfulAndTheMessageIsNotMovedCheck4() throws Exception {
         final Smq smq;
         final Queue q;
@@ -7891,12 +7057,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("마지막 전달에서 ACK하면 정상적으로 성공하고 옮겨지지 않는다 — check 5")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void ifAnACKIsReceivedInTheLastDeliveryItIsConsideredSuccessfulAndTheMessageIsNotMovedCheck5() throws Exception {
         final Smq smq;
         final Queue dead;
@@ -7922,12 +7082,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("마지막 전달에서 지연 NACK한 메시지는 지연이 끝나야 옮겨지고 그동안 지연됨으로 센다 — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             messagesThatReceivedADelayedNACKInTheLastDeliveryAreMovedOnlyAfterTheDelayPeriodEndsAndTheyAreCountedAsDelayedDuringThatTimeCheck1()
                     throws Exception {
@@ -7952,12 +7106,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("마지막 전달에서 지연 NACK한 메시지는 지연이 끝나야 옮겨지고 그동안 지연됨으로 센다 — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             messagesThatReceivedADelayedNACKInTheLastDeliveryAreMovedOnlyAfterTheDelayPeriodEndsAndTheyAreCountedAsDelayedDuringThatTimeCheck2()
                     throws Exception {
@@ -7982,12 +7130,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("마지막 전달에서 지연 NACK한 메시지는 지연이 끝나야 옮겨지고 그동안 지연됨으로 센다 — check 3")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             messagesThatReceivedADelayedNACKInTheLastDeliveryAreMovedOnlyAfterTheDelayPeriodEndsAndTheyAreCountedAsDelayedDuringThatTimeCheck3()
                     throws Exception {
@@ -8015,12 +7157,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("마지막 전달에서 지연 NACK한 메시지는 지연이 끝나야 옮겨지고 그동안 지연됨으로 센다 — check 4")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             messagesThatReceivedADelayedNACKInTheLastDeliveryAreMovedOnlyAfterTheDelayPeriodEndsAndTheyAreCountedAsDelayedDuringThatTimeCheck4()
                     throws Exception {
@@ -8049,12 +7185,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("마지막 전달에서 지연 NACK한 메시지는 지연이 끝나야 옮겨지고 그동안 지연됨으로 센다 — check 5")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             messagesThatReceivedADelayedNACKInTheLastDeliveryAreMovedOnlyAfterTheDelayPeriodEndsAndTheyAreCountedAsDelayedDuringThatTimeCheck5()
                     throws Exception {
@@ -8079,12 +7209,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("마지막 전달에서 지연 NACK한 메시지는 지연이 끝나야 옮겨지고 그동안 지연됨으로 센다 — check 6")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             messagesThatReceivedADelayedNACKInTheLastDeliveryAreMovedOnlyAfterTheDelayPeriodEndsAndTheyAreCountedAsDelayedDuringThatTimeCheck6()
                     throws Exception {
@@ -8112,12 +7236,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("마지막 전달에서 지연 NACK한 메시지는 지연이 끝나야 옮겨지고 그동안 지연됨으로 센다 — check 7")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             messagesThatReceivedADelayedNACKInTheLastDeliveryAreMovedOnlyAfterTheDelayPeriodEndsAndTheyAreCountedAsDelayedDuringThatTimeCheck7()
                     throws Exception {
@@ -8146,12 +7264,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("dead letter가 한 번에 옮기는 상한보다 많이 쌓여 있어도 pull 한 번이 남은 준비 메시지를 돌려준다 — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             evenIfTheNumberOfDeadLettersExceedsTheMaximumNumberThatCanBeMovedAtOnceASinglePullReturnsTheRemainingReadyMessagesCheck1()
                     throws Exception {
@@ -8184,12 +7296,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("dead letter가 한 번에 옮기는 상한보다 많이 쌓여 있어도 pull 한 번이 남은 준비 메시지를 돌려준다 — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             evenIfTheNumberOfDeadLettersExceedsTheMaximumNumberThatCanBeMovedAtOnceASinglePullReturnsTheRemainingReadyMessagesCheck2()
                     throws Exception {
@@ -8222,12 +7328,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("dead letter가 한 번에 옮기는 상한보다 많이 쌓여 있어도 pull 한 번이 남은 준비 메시지를 돌려준다 — check 3")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             evenIfTheNumberOfDeadLettersExceedsTheMaximumNumberThatCanBeMovedAtOnceASinglePullReturnsTheRemainingReadyMessagesCheck3()
                     throws Exception {
@@ -8265,12 +7365,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("dead letter가 한 번에 옮기는 상한보다 많이 쌓여 있어도 pull 한 번이 남은 준비 메시지를 돌려준다 — check 4")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             evenIfTheNumberOfDeadLettersExceedsTheMaximumNumberThatCanBeMovedAtOnceASinglePullReturnsTheRemainingReadyMessagesCheck4()
                     throws Exception {
@@ -8302,12 +7396,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("dead letter가 한 번에 옮기는 상한보다 많이 쌓여 있어도 pull 한 번이 남은 준비 메시지를 돌려준다 — check 5")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             evenIfTheNumberOfDeadLettersExceedsTheMaximumNumberThatCanBeMovedAtOnceASinglePullReturnsTheRemainingReadyMessagesCheck5()
                     throws Exception {
@@ -8342,12 +7430,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("dead letter가 한 번에 옮기는 상한보다 많이 쌓여 있어도 pull 한 번이 남은 준비 메시지를 돌려준다 — check 6")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             evenIfTheNumberOfDeadLettersExceedsTheMaximumNumberThatCanBeMovedAtOnceASinglePullReturnsTheRemainingReadyMessagesCheck6()
                     throws Exception {
@@ -8383,12 +7465,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("상한보다 많이 쌓인 dead letter 뒤에 준비 메시지가 없으면 pull은 다 옮기고 빈 청크를 돌려준다 — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifThereAreNoReadyMessagesAfterTheDeadLettersThatHaveAccumulatedBeyondTheLimitThePullOperationMovesAllOfThemAndReturnsAnEmptyChunkCheck1()
                     throws Exception {
@@ -8416,12 +7492,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("상한보다 많이 쌓인 dead letter 뒤에 준비 메시지가 없으면 pull은 다 옮기고 빈 청크를 돌려준다 — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifThereAreNoReadyMessagesAfterTheDeadLettersThatHaveAccumulatedBeyondTheLimitThePullOperationMovesAllOfThemAndReturnsAnEmptyChunkCheck2()
                     throws Exception {
@@ -8449,12 +7519,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("상한보다 많이 쌓인 dead letter 뒤에 준비 메시지가 없으면 pull은 다 옮기고 빈 청크를 돌려준다 — check 3")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifThereAreNoReadyMessagesAfterTheDeadLettersThatHaveAccumulatedBeyondTheLimitThePullOperationMovesAllOfThemAndReturnsAnEmptyChunkCheck3()
                     throws Exception {
@@ -8485,12 +7549,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("상한보다 많이 쌓인 dead letter 뒤에 준비 메시지가 없으면 pull은 다 옮기고 빈 청크를 돌려준다 — check 4")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifThereAreNoReadyMessagesAfterTheDeadLettersThatHaveAccumulatedBeyondTheLimitThePullOperationMovesAllOfThemAndReturnsAnEmptyChunkCheck4()
                     throws Exception {
@@ -8522,12 +7580,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("청크가 차도 뒤쪽의 도달 메시지는 같은 꺼내기에서 옮겨진다 — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void whenTheChunkIsFullTheReachableMessagesBehindItAreMovedInTheSamePullOperationCheck1() throws Exception {
         final Smq smq;
         final Queue q;
@@ -8549,12 +7601,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("청크가 차도 뒤쪽의 도달 메시지는 같은 꺼내기에서 옮겨진다 — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void whenTheChunkIsFullTheReachableMessagesBehindItAreMovedInTheSamePullOperationCheck2() throws Exception {
         final Smq smq;
         final Queue q;
@@ -8582,12 +7628,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("청크가 차도 뒤쪽의 도달 메시지는 같은 꺼내기에서 옮겨진다 — check 3")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void whenTheChunkIsFullTheReachableMessagesBehindItAreMovedInTheSamePullOperationCheck3() throws Exception {
         final Smq smq;
         final Queue q;
@@ -8612,12 +7652,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("청크가 차도 뒤쪽의 도달 메시지는 같은 꺼내기에서 옮겨진다 — check 4")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void whenTheChunkIsFullTheReachableMessagesBehindItAreMovedInTheSamePullOperationCheck4() throws Exception {
         final Smq smq;
         final Queue dead;
@@ -8828,12 +7862,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("지연 발행은 단일 활성 큐의 뒤만 막는다 — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void delayedPublishingOnlyBlocksTheBackOfASingleActiveQueue() throws Exception {
         final Smq smq;
         final Queue serial;
@@ -8891,12 +7919,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("지연 발행은 단일 활성 큐의 뒤만 막는다 — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void delayedPublishingOnlyBlocksTheBackOfASingleActiveQueueCheck2() throws Exception {
         final Smq smq;
         final Queue serial;
@@ -8954,12 +7976,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("지연 발행은 단일 활성 큐의 뒤만 막는다 — check 3")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void delayedPublishingOnlyBlocksTheBackOfASingleActiveQueueCheck3() throws Exception {
         final Smq smq;
         final Queue serial;
@@ -9017,12 +8033,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("지연 발행은 단일 활성 큐의 뒤만 막는다 — check 4")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void delayedPublishingOnlyBlocksTheBackOfASingleActiveQueueCheck4() throws Exception {
         final Smq smq;
         final Queue serial;
@@ -9080,12 +8090,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("지연 발행은 단일 활성 큐의 뒤만 막는다 — check 5")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void delayedPublishingOnlyBlocksTheBackOfASingleActiveQueueCheck5() throws Exception {
         final Smq smq;
         final Queue serial;
@@ -9143,12 +8147,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("지연 발행은 단일 활성 큐의 뒤만 막는다 — check 6")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void delayedPublishingOnlyBlocksTheBackOfASingleActiveQueueCheck6() throws Exception {
         final Smq smq;
         final Queue serial;
@@ -9206,12 +8204,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("지연 뒤의 소진 메시지도 dead letter로 옮긴다 — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void messagesConsumedAfterTheDelayAreAlsoMovedToTheDeadLetterQueueCheck1() throws Exception {
         final Smq smq;
         final Queue q;
@@ -9241,12 +8233,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("지연 뒤의 소진 메시지도 dead letter로 옮긴다 — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void messagesConsumedAfterTheDelayAreAlsoMovedToTheDeadLetterQueueCheck2() throws Exception {
         final Smq smq;
         final Queue q;
@@ -9276,12 +8262,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("지연 뒤의 소진 메시지도 dead letter로 옮긴다 — check 3")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void messagesConsumedAfterTheDelayAreAlsoMovedToTheDeadLetterQueueCheck3() throws Exception {
         final Smq smq;
         final Queue dead;
@@ -9315,12 +8295,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("지연 뒤의 소진 메시지도 dead letter로 옮긴다 — check 4")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void messagesConsumedAfterTheDelayAreAlsoMovedToTheDeadLetterQueueCheck4() throws Exception {
         final Smq smq;
         final Queue q;
@@ -9350,12 +8324,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("지연 뒤의 소진 메시지도 dead letter로 옮긴다 — check 5")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void messagesConsumedAfterTheDelayAreAlsoMovedToTheDeadLetterQueueCheck5() throws Exception {
         final Smq smq;
         final Queue dead;
@@ -9649,12 +8617,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("단일 활성 컨슈머 큐에서 여러 스레드가 동시에 꺼내도 리스 중인 청크는 하나다 — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void evenIfMultipleThreadsAreDequeuedSimultaneouslyFromASingleActiveConsumerQueueThereIsOnlyOneChunkUnderLease()
             throws Exception {
         final Smq smq;
@@ -9686,12 +8648,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("단일 활성 컨슈머 큐에서 여러 스레드가 동시에 꺼내도 리스 중인 청크는 하나다 — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             evenIfMultipleThreadsAreDequeuedSimultaneouslyFromASingleActiveConsumerQueueThereIsOnlyOneChunkUnderLeaseCheck2()
                     throws Exception {
@@ -9723,19 +8679,7 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("여러 스레드가 동시에 꺼내도 같은 메시지가 두 리스에 묶이지 않는다")
-    @PolicyExceptions({
-        @PolicyException(
-                rule = "PMD.SystemPrintln",
-                reason = "Required output, fixture behavior, or resource ownership contract is preserved.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26"),
-        @PolicyException(
-                rule = "PMD.CloseResource",
-                reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-                approvedBy = "ppzxc",
-                reviewBy = "2027-11-26")
-    })
-    @SuppressWarnings({"PMD.CloseResource", "PMD.SystemPrintln"})
+    @SuppressWarnings("PMD.SystemPrintln")
     void evenIfMultipleThreadsRetrieveMessagesSimultaneouslyTheSameMessageWillNotBeBoundToTwoLeases() throws Exception {
         final Smq smq;
         final ConcurrentPullResult result;
@@ -9819,12 +8763,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("같은 청크를 동시에 정산하면 메시지마다 정확히 한 쪽만 OK다 — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void ifTheSameChunkIsSettledSimultaneouslyExactlyOneSideIsOKForEachMessageCheck1() throws Exception {
         final Smq smq;
         smq = this.open(Duration.ofMinutes(10L));
@@ -9854,12 +8792,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("같은 청크를 동시에 정산하면 메시지마다 정확히 한 쪽만 OK다 — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void ifTheSameChunkIsSettledSimultaneouslyExactlyOneSideIsOKForEachMessageCheck2() throws Exception {
         final Smq smq;
         smq = this.open(Duration.ofMinutes(10L));
@@ -9893,12 +8825,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("여러 스레드가 동시에 발행해도 id는 겹치지 않고 모두 들어간다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void evenIfMultipleThreadsArePublishedSimultaneouslyTheIDsDoNotOverlapAndAllOfThemAreIncluded() throws Exception {
         final Smq smq;
         final ConcurrentPublishSnapshot expected;
@@ -9920,12 +8846,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("여러 스레드가 동시에 연장해도 모두 OK이고 리스는 유지된다 — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void evenIfMultipleThreadsAreExtendedSimultaneouslyAllAreOKAndTheLeaseIsMaintainedCheck1() throws Exception {
         final Smq smq;
         smq = this.open(Duration.ofSeconds(10L));
@@ -9952,12 +8872,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("여러 스레드가 동시에 연장해도 모두 OK이고 리스는 유지된다 — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void evenIfMultipleThreadsAreExtendedSimultaneouslyAllAreOKAndTheLeaseIsMaintainedCheck2() throws Exception {
         final Smq smq;
         smq = this.open(Duration.ofSeconds(10L));
@@ -10094,12 +9008,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("단일 활성 컨슈머 큐는 리스 중이면 최대 전달 횟수에 도달한 준비 메시지도 옮기지 않고 리스가 끝나면 옮긴다 — check 1")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifASingleActiveConsumerQueueIsUnderLeaseItDoesNotMoveEvenReadyMessagesThatHaveReachedTheMaximumNumberOfDeliveriesAndMovesThemOnlyAfterTheLeaseEndsCheck1()
                     throws Exception {
@@ -10134,12 +9042,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("단일 활성 컨슈머 큐는 리스 중이면 최대 전달 횟수에 도달한 준비 메시지도 옮기지 않고 리스가 끝나면 옮긴다 — check 2")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifASingleActiveConsumerQueueIsUnderLeaseItDoesNotMoveEvenReadyMessagesThatHaveReachedTheMaximumNumberOfDeliveriesAndMovesThemOnlyAfterTheLeaseEndsCheck2()
                     throws Exception {
@@ -10173,12 +9075,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("단일 활성 컨슈머 큐는 리스 중이면 최대 전달 횟수에 도달한 준비 메시지도 옮기지 않고 리스가 끝나면 옮긴다 — check 3")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifASingleActiveConsumerQueueIsUnderLeaseItDoesNotMoveEvenReadyMessagesThatHaveReachedTheMaximumNumberOfDeliveriesAndMovesThemOnlyAfterTheLeaseEndsCheck3()
                     throws Exception {
@@ -10215,12 +9111,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("단일 활성 컨슈머 큐는 리스 중이면 최대 전달 횟수에 도달한 준비 메시지도 옮기지 않고 리스가 끝나면 옮긴다 — check 4")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifASingleActiveConsumerQueueIsUnderLeaseItDoesNotMoveEvenReadyMessagesThatHaveReachedTheMaximumNumberOfDeliveriesAndMovesThemOnlyAfterTheLeaseEndsCheck4()
                     throws Exception {
@@ -10257,12 +9147,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("단일 활성 컨슈머 큐는 리스 중이면 최대 전달 횟수에 도달한 준비 메시지도 옮기지 않고 리스가 끝나면 옮긴다 — check 5")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifASingleActiveConsumerQueueIsUnderLeaseItDoesNotMoveEvenReadyMessagesThatHaveReachedTheMaximumNumberOfDeliveriesAndMovesThemOnlyAfterTheLeaseEndsCheck5()
                     throws Exception {
@@ -10296,12 +9180,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("단일 활성 컨슈머 큐는 리스 중이면 최대 전달 횟수에 도달한 준비 메시지도 옮기지 않고 리스가 끝나면 옮긴다 — check 6")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifASingleActiveConsumerQueueIsUnderLeaseItDoesNotMoveEvenReadyMessagesThatHaveReachedTheMaximumNumberOfDeliveriesAndMovesThemOnlyAfterTheLeaseEndsCheck6()
                     throws Exception {
@@ -10338,12 +9216,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("단일 활성 컨슈머 큐는 리스 중이면 최대 전달 횟수에 도달한 준비 메시지도 옮기지 않고 리스가 끝나면 옮긴다 — check 7")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifASingleActiveConsumerQueueIsUnderLeaseItDoesNotMoveEvenReadyMessagesThatHaveReachedTheMaximumNumberOfDeliveriesAndMovesThemOnlyAfterTheLeaseEndsCheck7()
                     throws Exception {
@@ -10380,12 +9252,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("단일 활성 컨슈머 큐는 리스 중이면 최대 전달 횟수에 도달한 준비 메시지도 옮기지 않고 리스가 끝나면 옮긴다 — check 8")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void
             ifASingleActiveConsumerQueueIsUnderLeaseItDoesNotMoveEvenReadyMessagesThatHaveReachedTheMaximumNumberOfDeliveriesAndMovesThemOnlyAfterTheLeaseEndsCheck8()
                     throws Exception {
@@ -10421,12 +9287,6 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("만료된 리스를 연장하는 쪽과 다시 꺼내는 쪽이 동시에 겨루면 한 쪽만 성공한다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The fixture registers this Smq and closes it in closeAll after every test.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void ifThePartyExtendingAnExpiredLeaseAndThePartyRetrievingItCompeteSimultaneouslyOnlyOnePartyWillSucceed()
             throws Exception {
         final Smq smq;
@@ -10453,12 +9313,6 @@ abstract class SmqConformanceTest {
         }
     }
 
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "The worker forwards every failure, including assertion errors, to the test thread.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     static void runConcurrently(final List<ThrowingRunnable> tasks) throws InterruptedException {
         final CountDownLatch start;
         final AtomicReference<Throwable> failure;

@@ -1,7 +1,6 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
 import io.github.ppzxc.smq.Durability;
-import io.github.ppzxc.smq.PolicyException;
 import io.github.ppzxc.smq.SmqStorageException;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
@@ -1117,12 +1116,6 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("파일 없는 데이터베이스에서는 WAL 위치를 한 번만 확인한다")
-    @PolicyException(
-            rule = "PMD.CloseResource",
-            reason = "The proxy delegates to memory, whose try-with-resources owns and closes the connection.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
-    @SuppressWarnings("PMD.CloseResource")
     void inAFilelessDatabaseTheWALLocationIsCheckedOnlyOnce() throws Exception {
         final int every;
         every = 8;

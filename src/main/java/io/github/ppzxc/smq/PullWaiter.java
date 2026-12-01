@@ -202,11 +202,6 @@ final class PullWaiter {
         return pause;
     }
 
-    @PolicyException(
-            rule = "PMD.AvoidCatchingGenericException",
-            reason = "Any storage runtime failure becomes an empty result if closure raced with the attempt.",
-            approvedBy = "ppzxc",
-            reviewBy = "2027-11-26")
     @SuppressWarnings("PMD.AvoidCatchingGenericException")
     private <T> Optional<Attempt<T>> attemptUnlessClosed(final InterruptibleAttempt<T> attempt)
             throws InterruptedException {

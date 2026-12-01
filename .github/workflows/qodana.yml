@@ -1,0 +1,119 @@
+# Qodana FULL 스캔 시간 측정 POC(#287). 기존 게이트와 ruleset에는 넣지 않는다.
+# schedule과 workflow_dispatch는 파일이 기본 브랜치에 있어야 돈다. 병합 전 검증은 임시 push 트리거를 넣었다 뺀다.
+# 캐시는 GitHub 기본 캐시(약 784MiB)를 한 항목만 유지한다. 저장소 한도 10GiB를 위해 저장 전에 같은 키를 지운다.
+name: Qodana
+
+on:
+  schedule:
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+    inputs:
+      use-caches:
+        description: Qodana 캐시를 복원한다. 콜드 측정은 false로 돌린다.
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: qodana
+  cancel-in-progress: false
+
+jobs:
+  qodana:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      USE_CACHE: ${{ github.event_name != 'workflow_dispatch' || inputs.use-caches }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Qodana 캐시 키 계산
+        shell: bash
+        run: echo "CACHE_KEY=qodana-${RUNNER_OS}-$(sha256sum config/qodana/qodana.yaml build.gradle.kts | sha256sum | cut -c1-16)" >> "$GITHUB_ENV"
+
+      - name: Qodana 캐시 복원
+        id: cache
+        if: env.USE_CACHE == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: build/qodana/cache
+          key: ${{ env.CACHE_KEY }}
+          restore-keys: qodana-${{ runner.os }}-
+
+      - name: ./gradlew qodanaScan
+        shell: bash
+        run: |
+          mkdir -p build/qodana
+          start=$SECONDS
+          set +e
+          ./gradlew qodanaScan --no-daemon --console=plain 2>&1 \
+            | while IFS= read -r line; do printf '%s %s\n' "$(date -u +%T)" "$line"; done \
+            | tee build/qodana/scan.log
+          status=${PIPESTATUS[0]}
+          echo "SCAN_SECONDS=$((SECONDS - start))" > build/qodana/timing.env
+          echo "EXIT=$status" >> build/qodana/timing.env
+          exit "$status"
+
+      - name: Qodana 캐시 갱신
+        if: success() && env.USE_CACHE == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh cache delete "$CACHE_KEY" || true
+
+      - name: Qodana 캐시 저장
+        if: success() && env.USE_CACHE == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: build/qodana/cache
+          key: ${{ env.CACHE_KEY }}
+
+      - name: 요약
+        if: always()
+        shell: bash
+        env:
+          CACHE_MATCHED: ${{ steps.cache.outputs.cache-matched-key }}
+          CACHE_EXACT: ${{ steps.cache.outputs.cache-hit }}
+        run: |
+          sarif=build/qodana/results/qodana.sarif.json
+          {
+            echo '## Qodana FULL 스캔'
+            echo
+            if [ "$USE_CACHE" != true ]; then cache="사용 안 함"
+            elif [ -z "$CACHE_MATCHED" ]; then cache=miss
+            elif [ "$CACHE_EXACT" = true ]; then cache=hit
+            else cache="partial(restore-keys)"; fi
+            echo "- 실행: ${{ github.event_name }}, 캐시: $cache"
+            echo "- 러너: $(nproc) vCPU, $(free -g | awk '/Mem:/{print $2}') GB 메모리"
+            [ -f build/qodana/timing.env ] && sed 's/^/- /' build/qodana/timing.env
+            if [ -f build/qodana/scan.log ]; then
+              echo '- 단계별 시간(Qodana 로그):'
+              grep -hE 'stage completed in' build/qodana/scan.log | sed -E 's/^[0-9:]+ /  - /'
+            fi
+            if [ -f "$sarif" ]; then
+              echo '- 지적 수(수준별):'
+              jq -r '[.runs[].results[]] | group_by(.level) | map("  - \(.[0].level // "none"): \(length)") | .[]' "$sarif"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 결과 업로드
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qodana-results
+          path: |
+            build/qodana/results/qodana.sarif.json
+            build/qodana/results/report
+            build/qodana/scan.log
+            build/qodana/timing.env
+          if-no-files-found: ignore

@@ -11,6 +11,7 @@ plugins {
     id("com.vanniktech.maven.publish") version "0.37.0"
     id("smq.java-quality")
     id("org.cyclonedx.bom") version "3.5.1"
+    id("org.jetbrains.qodana") version "2026.3.1"
 }
 
 group = "io.github.ppzxc"
@@ -233,4 +234,22 @@ mavenPublishing {
             developerConnection = "scm:git:ssh://git@github.com/ppzxc/smq.git"
         }
     }
+}
+
+// check에 연결하지 않는다. 시간 측정용 POC라 ./gradlew qodanaScan으로만 돌린다(#287).
+// 컨테이너의 Qodana가 같은 디렉터리에서 Gradle을 import하면 호스트 Gradle이 쥔 .gradle 락과 부딪혀 실패하므로, 복사본을 스캔한다.
+val qodanaProject = layout.buildDirectory.dir("qodana/project")
+val stageQodanaProject = tasks.register<Sync>("stageQodanaProject") {
+    from(projectDir) {
+        exclude(".git/**", ".idea/**", ".qodana/**", ".vscode/**", ".claude/**", "out/**", "deploy-test/**/target/**")
+        exclude("**/build/**", "**/.gradle/**", "**/.kotlin/**")
+    }
+    into(qodanaProject)
+}
+tasks.named<org.jetbrains.qodana.tasks.QodanaScanTask>("qodanaScan") {
+    dependsOn(stageQodanaProject)
+    projectDir = qodanaProject.get().asFile
+    resultsDir = layout.buildDirectory.dir("qodana/results").get().asFile
+    cacheDir = layout.buildDirectory.dir("qodana/cache").get().asFile
+    arguments.set(listOf("--config", "config/qodana/qodana.yaml"))
 }

@@ -111,7 +111,7 @@ abstract class GeneratePolicyRuleSets : DefaultTask() {
                     |<ruleset name="$sourceSet $kind" xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
                     |         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
                     |         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
-                    |    <description>Generated from config/policy-exceptions.xml. Do not edit.</description>
+                    |    <description>Generated from config/policy/policy-exceptions.xml. Do not edit.</description>
                     |    <rule ref="$ref">
                     |$excludes    </rule>
                     |</ruleset>

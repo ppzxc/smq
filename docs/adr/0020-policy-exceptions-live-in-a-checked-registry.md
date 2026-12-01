@@ -5,7 +5,7 @@
 ## 결정
 
 - `@PolicyException`과 `@PolicyExceptions`를 삭제한다. 코드에는 도구가 읽는 `@SuppressWarnings`만 남긴다.
-- 승인 기록은 `config/policy-exceptions.xml` 한 파일에 둔다. 항목은 두 종류다.
+- 승인 기록은 `config/policy/policy-exceptions.xml` 한 파일에 둔다. 항목은 두 종류다.
   - `entry`: 소스 경로, 멤버(`Class#method(ParamType,...)`, 중첩은 `Outer.Inner#method()`, 생성자는 `#<init>()`, 필드는 `Class#field`, 클래스 자체는 `Class`), 규칙이 키다. 오버로드는 매개변수 단순 타입명으로 구분한다. 같은 이름의 새 오버로드에 같은 규칙 억제를 더하면 새 항목이 없어 실패한다. 지역 변수·매개변수 억제는 감싸는 멤버로 기록한다.
   - `scoped`: 소스 세트 전체에서 PMD 규칙을 제외한다. 반복되는 테스트 패턴용이며 `smq.java-quality`가 소스 세트별 PMD 규칙 파일을 생성해 적용한다. 같은 소스 세트에서 이 규칙을 `@SuppressWarnings`로 또 억제하면 실패한다.
 - 모든 항목은 `rule`, 사유(요소 본문), `approvedBy`, `reviewBy`를 가진다. `reviewBy`는 ISO-8601 날짜이고 지났거나 오늘부터 1년을 넘으면 실패한다.

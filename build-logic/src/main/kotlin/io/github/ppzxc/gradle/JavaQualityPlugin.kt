@@ -84,7 +84,7 @@ class JavaQualityPlugin : Plugin<Project> {
         check(project == project.rootProject) {
             "smq.java-quality supports the root project only: policy-exceptions.xml paths are root-relative and not filtered per project"
         }
-        val registry = project.rootProject.layout.projectDirectory.file("config/policy-exceptions.xml")
+        val registry = project.rootProject.layout.projectDirectory.file("config/policy/policy-exceptions.xml")
         val sourceSets = project.extensions.getByType(SourceSetContainer::class.java)
 
         val generate = project.tasks.register("generatePolicyRuleSets", GeneratePolicyRuleSets::class.java) {

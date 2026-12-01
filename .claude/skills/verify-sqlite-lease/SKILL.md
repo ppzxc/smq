@@ -1,0 +1,111 @@
+---
+name: verify-sqlite-lease
+description: Model-check the SQLite storage's lease protocol (pull, promotion, settle, extend, dead-lettering, counts) with TLA+/TLC. Use when a change touches SqliteStorage pull/settle/extend/publish SQL, QueueCounters deltas, single active consumer rules, max deliveries, or ADR-0018/0019 behavior.
+---
+
+# Verify the SQLite lease protocol
+
+`docs/verification/tla/SqliteLease.tla` models `SqliteStorage`'s stored state (ADR-0019) and its counters (ADR-0018). TLC explores every order of publish, pull, ACK, NACK, reject, extend and clock ticks within small bounds. Each step is one write transaction. Transactions are atomic because smq uses one JVM, one connection and one write lock (ADR-0012).
+
+## What it guarantees
+
+Each invariant is a promise to users. If it breaks, users see the harm listed.
+
+| Invariant | Promise | Harm if broken |
+|---|---|---|
+| `SingleActiveLease` | A single active consumer queue has at most one live lease. | Two consumers process the same queue at once, so the queue loses order. |
+| `SingleActiveFifo` | A single active consumer pull never skips a lower id that can still be delivered. A delayed NACK blocks later messages. | Messages are delivered out of order. |
+| `DeliveryBound` | `delivery_count` never exceeds `maxDeliveries`. | A poison message is redelivered past its limit. |
+| `StaleLeaseRejected` | A settle or extend with an older delivery's token returns `STALE`. Lease tokens are never reused. | An old consumer ACKs a message that a newer consumer is still processing. |
+| `CountersMatchStored` | `counts()` equals the stored state. Token means leased. No token with `available_at` means delayed. Everything else is ready. | `counts()` drifts until the file is reopened. |
+| `NoMessageLost` | Every published message is in exactly one place: live in its queue, ACKed, or as one dead letter copy. | A message disappears or is duplicated in the dead letter queue. |
+
+### Bounds and assumptions
+
+The config files hold the bounds.
+
+- `SqliteLeaseSac.cfg`: 3 messages, clock 0..3, lease 1, delays {0, 1}, chunk size {1, 2}, `maxDeliveries` 2, move cap 1, up to 3 lease tokens. A run takes about 1–2 min.
+- `SqliteLeaseShared.cfg`: the same, with 2 messages and no single active consumer. A run takes about 20 s. With 3 messages the run takes more than 8 minutes.
+- The model has one source queue with a dead letter queue. The dead letter queue is never pulled.
+- Each settle covers one disposition. The code settles a whole list in one transaction. Splitting the list only adds interleavings, so invariants still hold, but a counterexample may not be reachable in the code. If TLC reports one, check it against the real transaction.
+
+The model does not cover:
+
+- the `anyReady` pre-check and `nextReadyAt`
+- `PullWaiter` and its wake-ups
+- `MemoryStorage`
+- crash durability
+- schema upgrade
+- snapshot
+- declare and delete
+- the counters' commit-failure gap that ADR-0018 accepts
+
+## Coverage and sync
+
+Last confirmed in sync at commit **0422173**.
+
+| Code (`src/main/java/io/github/ppzxc/smq/storage/sqlite/`) | Model operator |
+|---|---|
+| `SqliteStorage.publish` (insert + `tx.ready`/`tx.delayed`) | `Publish` |
+| `SELECT_ACTIVE_LEASE`, `hasActiveLease` | `HasActiveLease` |
+| `PROMOTE_EXPIRED_LEASES`, `PROMOTE_DUE_DELAYS`, `promote` | `Promoted`, `PromotedDelays` |
+| `SELECT_EXHAUSTED`, `moveExhausted`, `DeadLetters.MAX_MOVES_PER_PULL` | `Exhausted`, `Moving`, `MoveCap`, the `mv`/`moved`/`c1` part of `Pull` |
+| `SELECT_DELAY_BARRIER`, `delayBarrier` | `Barrier` |
+| `STORED_READY`, `PULLABLE_FROM_WHERE`, `SELECT_PULLABLE`, `countPullable`, `leaseMessages`, `nextLeaseToken` | `StoredReady`, `Pullable`, the `picked`/`tok` part of `Pull` |
+| `SqliteStorage.pull` (transaction body) | `Pull` |
+| `settleAck` | `Ack` |
+| `settleNack` | `Nack` |
+| `reject` | `Reject` |
+| `extend` (UPDATE ... single active consumer clause) | `Extend` |
+| `QueueCounters.Tx` deltas | `cnt`, `AddCnt`, `Counts` |
+
+### Check whether the model needs another look
+
+```sh
+git diff --stat 0422173 -- \
+  src/main/java/io/github/ppzxc/smq/storage/sqlite/SqliteStorage.java \
+  src/main/java/io/github/ppzxc/smq/storage/sqlite/QueueCounters.java \
+  src/main/java/io/github/ppzxc/smq/storage/DeadLetters.java \
+  src/main/java/io/github/ppzxc/smq/storage/Disposition.java \
+  src/main/java/io/github/ppzxc/smq/storage/NewMessage.java
+```
+
+This compares the sync commit with your working tree, so uncommitted edits show too. If the diff is empty, the model still describes the code. If it is not empty, read the diff against the table above. Move the sync commit in this file forward only after you confirm that the model describes the code at the new commit.
+
+## Run
+
+```sh
+docs/verification/tla/check.sh          # both configs
+docs/verification/tla/check.sh sac      # single active consumer only
+docs/verification/tla/check.sh shared   # shared queue only
+```
+
+The script downloads `tla2tools.jar` v1.7.4 once to `~/.cache/smq-tla/` and checks its sha256. It runs TLC on JDK 25 in a temp folder. A non-zero exit or `Invariant X is violated` means failure. `Model checking completed. No error has been found.` for both configs means pass.
+
+## When you change covered code
+
+TLC checks the model, not the Java. A Java edit is invisible to TLC until you make the same edit in the model.
+
+1. Make the same change in `SqliteLease.tla` as the operator from the table. Copy the SQL `WHERE` clause literally. Use `Gt`/`Le` for comparisons so that NULL stays FALSE. Apply counter deltas in the same action, as the code does inside the transaction.
+2. Run `docs/verification/tla/check.sh`.
+3. If it passes, update the sync commit above once the change is committed.
+4. If it fails, read the trace with the pstack `/statechart` skill. It shows the violation as the shortest path in plain words. Decide which case you have:
+   - **Real bug.** The trace maps step by step to real calls, such as `pull(max=2)`, a clock tick, `extend(T1, id 2)`. Each step uses one transaction's semantics. Report it in code terms. Do not weaken the invariant.
+   - **Modeling error.** A step does something the Java cannot do. Examples: NULL compared as a value, counter deltas applied outside the step, or a settle split that cannot happen. Fix the model, and cite the code line.
+   - **Intended behavior change.** The promise itself changed, for example in a new ADR. Change the invariant with the user's approval and update the table above.
+
+Never relax an invariant or bound only to make a run pass.
+
+### Model mutations confirmed to fail
+
+Each invariant has been seen to fail. Use these to check that the checker still bites after you edit the model.
+
+| Mutation (code equivalent) | Fails |
+|---|---|
+| Extend without the single active consumer clause | `SingleActiveLease` (sac). Trace: a chunk of 2 expires, a pull re-leases one message, then a late extend revives the other. |
+| Drop `delivery_count < ?` from `PULLABLE_FROM_WHERE` | `DeliveryBound` |
+| Swap the `e.leased()` branch in `moveExhausted` | `CountersMatchStored` |
+| `delayBarrier` always returns `Long.MAX_VALUE` | `SingleActiveFifo` (sac) |
+| Ack/NACK/reject/extend `WHERE lease_token IS NOT NULL` instead of `= ?` | `StaleLeaseRejected` |
+| `nextLeaseToken` reuses the previous value | `StaleLeaseRejected` |
+| Reject inserts a dead letter row that does not reference its source | `NoMessageLost` |

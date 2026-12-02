@@ -1,0 +1,36 @@
+name: Mutation
+
+on:
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pitest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        area: [memory, sqlite, queue]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: ./gradlew pitest -PpitArea=${{ matrix.area }}
+        run: ./gradlew pitest -PpitArea=${{ matrix.area }} --no-daemon --console=plain
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pitest-${{ matrix.area }}
+          path: build/reports/pitest

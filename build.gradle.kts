@@ -12,6 +12,7 @@ plugins {
     id("smq.java-quality")
     id("org.cyclonedx.bom") version "3.6.1"
     id("org.jetbrains.qodana") version "2026.3.1"
+    id("info.solidsoft.pitest") version "1.19.0"
 }
 
 group = "io.github.ppzxc"
@@ -234,4 +235,39 @@ tasks.named<org.jetbrains.qodana.tasks.QodanaScanTask>("qodanaScan") {
     resultsDir = layout.buildDirectory.dir("qodana/results").get().asFile
     cacheDir = layout.buildDirectory.dir("qodana/cache").get().asFile
     arguments.set(listOf("--config", "config/qodana/qodana.yaml"))
+}
+
+// PIT는 check에 묶지 않는다(ADR-0022). 영역마다 따로 돌려 시간을 나눈다: ./gradlew pitest -PpitArea=sqlite
+data class PitArea(val classes: Set<String>, val tests: Set<String>, val threshold: Int)
+
+val pitAreas = mapOf(
+    "memory" to PitArea(
+        setOf("io.github.ppzxc.smq.storage.memory.*"),
+        setOf("io.github.ppzxc.smq.storage.StorageContractMemoryTest"),
+        70,
+    ),
+    "sqlite" to PitArea(
+        setOf("io.github.ppzxc.smq.storage.sqlite.*"),
+        setOf("io.github.ppzxc.smq.storage.StorageContractSqliteTest", "io.github.ppzxc.smq.storage.sqlite.*"),
+        70,
+    ),
+    "queue" to PitArea(
+        setOf("io.github.ppzxc.smq.DefaultQueue", "io.github.ppzxc.smq.PullWaiter"),
+        setOf("io.github.ppzxc.smq.DefaultQueueTest", "io.github.ppzxc.smq.PullWaiterTest", "io.github.ppzxc.smq.InMemorySmqTest"),
+        70,
+    ),
+)
+val pitArea = pitAreas.getValue(providers.gradleProperty("pitArea").orElse("memory").get())
+
+pitest {
+    pitestVersion = "1.30.2"
+    junit5PluginVersion = "1.2.3"
+    targetClasses = pitArea.classes
+    targetTests = pitArea.tests
+    mutationThreshold = pitArea.threshold
+    // StopAfterTimeout은 첫 시간 제한 뒤 나머지 테스트를 건너뛴다. 무한 반복 변이체가 이후 변이체의 판정을 가리지 않게 끈다.
+    jvmArgs = listOf("-Djunit.jupiter.extensions.autodetection.enabled=false")
+    threads = 4
+    outputFormats = setOf("HTML", "XML")
+    timestampedReports = false
 }

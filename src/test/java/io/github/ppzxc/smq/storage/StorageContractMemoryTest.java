@@ -30,6 +30,7 @@ class StorageContractMemoryTest extends StorageContractTest {
                 hint.await(seen, Duration.ofSeconds(30));
                 woke.countDown();
             } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
             }
         });
         Thread.sleep(100);

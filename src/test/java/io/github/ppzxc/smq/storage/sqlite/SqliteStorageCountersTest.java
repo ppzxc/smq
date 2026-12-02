@@ -192,25 +192,24 @@ class SqliteStorageCountersTest {
             now = T0;
             held = new ArrayList<>();
             for (int step = 0; step < 400; step++) {
-                final List<NewMessage> batch;
-                final PullResult pulled;
                 switch (random.nextInt(6)) {
-                    case 0:
+                    case 0 -> {
+                        final List<NewMessage> batch;
                         batch = new ArrayList<>();
                         for (int i = 0; i <= random.nextInt(4); i++) {
                             batch.add(message(i, random.nextInt(3) == 0 ? Duration.ofSeconds(5L) : Duration.ZERO));
                         }
                         s.publish("q", batch, InstantSource.fixed(now));
-                        break;
-                    case 1:
+                    }
+                    case 1 -> {
+                        final PullResult pulled;
                         now = now.plusSeconds(random.nextInt(13));
                         pulled = s.pull("q", 1 + random.nextInt(4), LEASE, InstantSource.fixed(now));
                         if (!pulled.messages().isEmpty()) {
                             held.add(pulled);
                         }
-                        break;
-                    case 2:
-                    case 3:
+                    }
+                    case 2, 3 -> {
                         if (!held.isEmpty()) {
                             final PullResult settled;
                             final List<Disposition> items;
@@ -227,8 +226,8 @@ class SqliteStorageCountersTest {
                             });
                             s.settle(requireNonNull(settled.token()), items, InstantSource.fixed(now));
                         }
-                        break;
-                    case 4:
+                    }
+                    case 4 -> {
                         if (!held.isEmpty()) {
                             final PullResult current;
                             final Instant at;
@@ -240,9 +239,8 @@ class SqliteStorageCountersTest {
                                     LEASE,
                                     InstantSource.fixed(at));
                         }
-                        break;
-                    default:
-                        now = now.plusSeconds(1 + random.nextInt(12));
+                    }
+                    default -> now = now.plusSeconds(1 + random.nextInt(12));
                 }
                 if (!matchesStored(s, "q")) {
                     failures.add("step " + step + ": stored counts differ for q");

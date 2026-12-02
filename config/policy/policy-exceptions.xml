@@ -55,4 +55,5 @@
     <spotbugs class="~.*" member="" sourceSet="test" rule="BC_UNCONFIRMED_CAST_OF_RETURN_VALUE" approvedBy="ppzxc" reviewBy="2027-11-26">Tests cast JDBC and reflection results to the type the fixture created.</spotbugs>
     <spotbugs class="~.*" member="" sourceSet="test" rule="SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE,SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING" approvedBy="ppzxc" reviewBy="2027-11-26">Test fixtures build SQL from fixed literals and test-owned values.</spotbugs>
     <entry path="src/test/java/io/github/ppzxc/smq/Nulls.java" member="Nulls#nullValue()" rule="NullAway" approvedBy="ppzxc" reviewBy="2027-11-26">Tests pass null on purpose to prove the public API rejects it at run time.</entry>
+    <entry path="src/test/java/io/github/ppzxc/smq/Nulls.java" member="Nulls#nullValue()" rule="TypeParameterUnusedInFormals" approvedBy="ppzxc" reviewBy="2027-11-26">The result type is inferred from the parameter that receives the null.</entry>
 </policyExceptions>

@@ -51,7 +51,7 @@ class JavaQualityPlugin : Plugin<Project> {
             options.encoding = "UTF-8"
             options.release.set(25)
             options.compilerArgs.addAll(listOf("-Xlint:unchecked", "-Xlint:rawtypes"))
-            if (isMainCompilation) options.compilerArgs.add("-Werror")
+            options.compilerArgs.add("-Werror")
 
             options.errorprone {
                 if (project.providers.gradleProperty("extendedErrorProne").isPresent) {

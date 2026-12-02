@@ -1,8 +1,17 @@
 package io.github.ppzxc.smq.storage;
 
+import static java.util.Objects.requireNonNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.ppzxc.smq.MessageId;
+import io.github.ppzxc.smq.QueueOptions;
+import io.github.ppzxc.smq.storage.Disposition.Kind;
 import java.time.Duration;
+import java.time.InstantSource;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;
@@ -15,6 +24,54 @@ class StorageContractMemoryTest extends StorageContractTest {
     @Override
     StorageFactory factory() {
         return StorageFactory.MEMORY;
+    }
+
+    @Test
+    @DisplayName("모든 연산은 끝나면 lock을 놓는다")
+    void everyOperationReleasesTheLockWhenItReturns() throws Exception {
+        final var clock = InstantSource.fixed(T0);
+        final var leaked = new ArrayList<String>();
+        final LeaseToken token;
+        final MessageId id;
+        storage.declare("dead", QueueOptions.defaults());
+        this.recordIfLocked(leaked, "declare dead");
+        storage.declare("q", QueueOptions.defaults().deadLetterQueue("dead"));
+        this.recordIfLocked(leaked, "declare q");
+        storage.declare("q", QueueOptions.defaults().deadLetterQueue("dead"));
+        this.recordIfLocked(leaked, "redeclare q");
+        storage.exists("q");
+        this.recordIfLocked(leaked, "exists");
+        storage.options("q");
+        this.recordIfLocked(leaked, "options");
+        storage.counts("q");
+        this.recordIfLocked(leaked, "counts");
+        id = storage.publish("q", List.of(new NewMessage(new byte[] {1}, Map.of())), clock)
+                .getFirst();
+        this.recordIfLocked(leaked, "publish");
+        token = requireNonNull(storage.pull("q", 1, LEASE, clock).token());
+        this.recordIfLocked(leaked, "pull");
+        storage.extend(token, List.of(id), LEASE, clock);
+        this.recordIfLocked(leaked, "extend");
+        storage.settle(token, List.of(new Disposition(id, Kind.ACK)), clock);
+        this.recordIfLocked(leaked, "settle");
+        storage.pull("q", 1, LEASE, clock, Duration.ZERO);
+        this.recordIfLocked(leaked, "pull with wait");
+        storage.delete("missing");
+        this.recordIfLocked(leaked, "delete missing");
+        storage.delete("q");
+        this.recordIfLocked(leaked, "delete q");
+        assertEquals(List.of(), leaked, "No operation should keep the lock after it returns.");
+    }
+
+    private void recordIfLocked(final List<String> leaked, final String operation) throws InterruptedException {
+        final var done = new CountDownLatch(1);
+        Thread.ofPlatform().daemon().start(() -> {
+            storage.exists("q");
+            done.countDown();
+        });
+        if (!done.await(2, TimeUnit.SECONDS)) {
+            leaked.add(operation);
+        }
     }
 
     @Test

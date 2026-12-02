@@ -54,7 +54,8 @@ tasks.jar {
     manifest.attributes["Implementation-Version"] = project.version
 }
 
-val minimumCoverage = "0.90".toBigDecimal()
+val minimumLineCoverage = "0.96".toBigDecimal()
+val minimumBranchCoverage = "0.90".toBigDecimal()
 
 jacoco {
     toolVersion = libs.versions.jacoco.get()
@@ -79,12 +80,12 @@ tasks.jacocoTestCoverageVerification {
             limit {
                 counter = "LINE"
                 value = "COVEREDRATIO"
-                minimum = minimumCoverage
+                minimum = minimumLineCoverage
             }
             limit {
                 counter = "BRANCH"
                 value = "COVEREDRATIO"
-                minimum = minimumCoverage
+                minimum = minimumBranchCoverage
             }
         }
     }
@@ -243,18 +244,32 @@ data class PitArea(val classes: Set<String>, val tests: Set<String>, val thresho
 val pitAreas = mapOf(
     "memory" to PitArea(
         setOf("io.github.ppzxc.smq.storage.memory.*"),
-        setOf("io.github.ppzxc.smq.storage.StorageContractMemoryTest"),
-        70,
+        setOf(
+            "io.github.ppzxc.smq.storage.StorageContractMemoryTest",
+            "io.github.ppzxc.smq.InMemorySmqTest",
+            "io.github.ppzxc.smq.SmqConformanceTest",
+        ),
+        95,
     ),
     "sqlite" to PitArea(
         setOf("io.github.ppzxc.smq.storage.sqlite.*"),
-        setOf("io.github.ppzxc.smq.storage.StorageContractSqliteTest", "io.github.ppzxc.smq.storage.sqlite.*"),
-        70,
+        setOf(
+            "io.github.ppzxc.smq.storage.StorageContractSqliteTest",
+            "io.github.ppzxc.smq.storage.sqlite.*",
+            "io.github.ppzxc.smq.SqliteSnapshotTest",
+            "io.github.ppzxc.smq.SqliteSingleProcessLockTest",
+        ),
+        80,
     ),
     "queue" to PitArea(
         setOf("io.github.ppzxc.smq.DefaultQueue", "io.github.ppzxc.smq.PullWaiter"),
-        setOf("io.github.ppzxc.smq.DefaultQueueTest", "io.github.ppzxc.smq.PullWaiterTest", "io.github.ppzxc.smq.InMemorySmqTest"),
-        70,
+        setOf(
+            "io.github.ppzxc.smq.DefaultQueueTest",
+            "io.github.ppzxc.smq.PullWaiterTest",
+            "io.github.ppzxc.smq.InMemorySmqTest",
+            "io.github.ppzxc.smq.SmqConformanceTest",
+        ),
+        88,
     ),
 )
 val pitArea = pitAreas.getValue(providers.gradleProperty("pitArea").orElse("memory").get())

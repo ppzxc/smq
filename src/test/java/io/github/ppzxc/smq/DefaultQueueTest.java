@@ -2,8 +2,10 @@ package io.github.ppzxc.smq;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.ppzxc.smq.storage.ChangeHint;
 import io.github.ppzxc.smq.storage.Disposition;
 import io.github.ppzxc.smq.storage.Extended;
 import io.github.ppzxc.smq.storage.LeaseToken;
@@ -11,6 +13,7 @@ import io.github.ppzxc.smq.storage.NewMessage;
 import io.github.ppzxc.smq.storage.PullResult;
 import io.github.ppzxc.smq.storage.Result;
 import io.github.ppzxc.smq.storage.Storage;
+import io.github.ppzxc.smq.storage.memory.MemoryStorage;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -107,6 +110,107 @@ class DefaultQueueTest {
                 new Object(),
                 "q",
                 QueueOptions.defaults());
+    }
+
+    private static final class CountingHint implements ChangeHint {
+        int wakes;
+
+        @Override
+        public long version() {
+            return wakes;
+        }
+
+        @Override
+        public void await(final long seen, final Duration timeout) {}
+
+        @Override
+        public void wake() {
+            wakes++;
+        }
+    }
+
+    private static DefaultQueue memoryQueue(final CountingHint hint) {
+        final MemoryStorage storage;
+        storage = new MemoryStorage();
+        storage.declare("q", QueueOptions.defaults());
+        return new DefaultQueue(
+                storage,
+                () -> T0,
+                Duration.ofSeconds(10),
+                new PullWaiter(hint, true),
+                new Object(),
+                "q",
+                QueueOptions.defaults());
+    }
+
+    @Test
+    @DisplayName("빈 배치를 발행하면 빈 목록을 돌려준다")
+    void publishingAnEmptyBatchReturnsNoIds() {
+        assertEquals(List.of(), memoryQueue(new CountingHint()).publish(List.of()), "An empty batch has no ids.");
+    }
+
+    @Test
+    @DisplayName("대기 시간이 null이면 거부한다")
+    void aNullWaitIsRejected() {
+        final DefaultQueue queue;
+        queue = memoryQueue(new CountingHint());
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> queue.pull(1, Nulls.nullValue()),
+                "A null wait must be rejected.");
+    }
+
+    @Test
+    @DisplayName("청크 문자열은 큐와 메시지 수를 보여 준다")
+    void chunkToStringShowsTheQueueAndMessageCount() throws Exception {
+        final DefaultQueue queue;
+        queue = memoryQueue(new CountingHint());
+        queue.publish(OutgoingMessage.of(new byte[] {1}));
+        assertEquals(
+                "Chunk[queue=q, messages=1, leaseDeadline=" + T0.plusSeconds(10) + "]",
+                queue.pull(1, Duration.ZERO).toString(),
+                "The string form should show the queue, message count and lease deadline.");
+    }
+
+    @Test
+    @DisplayName("발행은 기다리는 소비자를 깨운다")
+    void publishWakesWaitingConsumers() {
+        final CountingHint hint;
+        hint = new CountingHint();
+        memoryQueue(hint).publish(OutgoingMessage.of(new byte[] {1}));
+        assertTrue(hint.wakes > 0, "Publishing should wake waiting consumers.");
+    }
+
+    @Test
+    @DisplayName("연장은 기다리는 소비자를 깨운다")
+    void extendWakesWaitingConsumers() throws Exception {
+        final CountingHint hint;
+        final DefaultQueue queue;
+        final Chunk chunk;
+        final int before;
+        hint = new CountingHint();
+        queue = memoryQueue(hint);
+        queue.publish(OutgoingMessage.of(new byte[] {1}));
+        chunk = queue.pull(1, Duration.ZERO);
+        before = hint.wakes;
+        queue.extend(chunk, Duration.ofSeconds(20));
+        assertTrue(hint.wakes > before, "Extending should wake waiting consumers.");
+    }
+
+    @Test
+    @DisplayName("정산은 기다리는 소비자를 깨운다")
+    void settleWakesWaitingConsumers() throws Exception {
+        final CountingHint hint;
+        final DefaultQueue queue;
+        final Chunk chunk;
+        final int before;
+        hint = new CountingHint();
+        queue = memoryQueue(hint);
+        queue.publish(OutgoingMessage.of(new byte[] {1}));
+        chunk = queue.pull(1, Duration.ZERO);
+        before = hint.wakes;
+        queue.settle(chunk.ackAll());
+        assertTrue(hint.wakes > before, "Settling should wake waiting consumers.");
     }
 
     private static PullResult delivered() {

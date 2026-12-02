@@ -21,3 +21,10 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  - package-ecosystem: docker
+    directory: /.github/tool-versions
+    schedule:
+      interval: weekly
+    groups:
+      tool-versions:
+        patterns: ["*"]

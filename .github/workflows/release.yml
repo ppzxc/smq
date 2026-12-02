@@ -75,7 +75,7 @@ jobs:
     environment: release
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 입력 버전과 빌드 버전 확인
         shell: bash
@@ -126,12 +126,12 @@ jobs:
               exit 1 ;;
           esac
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '25'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       # USER_MANAGED 업로드(build.gradle.kts의 automaticRelease = false). 이 단계는 Publish를 호출하지 않는다.
       - name: Portal 업로드 (USER_MANAGED)

@@ -28,7 +28,7 @@ The `smq.java-quality` Gradle convention plugin owns the versions and settings i
 | Multiple | [PMD SHOULD rules](../../config/pmd/should.xml) | main, test | any violation fails the build |
 | TOOL-003 | SpotBugs 4.10.5 with maximum effort and low confidence threshold | main | findings fail the build |
 | NUL-001 | NullAway / JSpecify | main | error; only `@NullMarked` code, explicit nullness required |
-| STYLE-002 | Spotless with Palantir Java Format 2.103.0 | src main, test, deploy-test Java | `spotlessCheck` is part of `check` |
+| STYLE-002 | Spotless with Palantir Java Format 2.103.0 | src main, test Java | `spotlessCheck` is part of `check` |
 
 Error Prone 2.51.0 runs its default checks and the explicitly adopted checks. Main compilation treats warnings as errors; test compilations retain their existing error levels and Korean test scenario names. `InterruptedExceptionSwallowed` is an error in main.
 
@@ -72,7 +72,7 @@ Run `./gradlew spotbugsMain` to analyze the compiled production classes with Spo
 
 ## STYLE-011 comment policy
 
-`pmdMainComments` and `pmdTestComments` enforce STYLE-011 through the PMD 7 Java rule in `pmd-rules`; both tasks and the rule tests run in `check`. Generated source directories are excluded. Javadoc on API declarations is forbidden until a public API documentation policy is agreed; package documentation remains permitted. PMD 7.29 cannot parse both modifiers on the module descriptor’s `requires static transitive` directive, so the comment task analyzes a copy with one modifier blanked while preserving line and column positions. Parsing errors fail the task. Reports identify STYLE-011 and the file and line. Spotless does not configure `toggleOffOn()`, so neither toggle is currently accepted. If enabled, configure the rule's `spotlessToggles` property together with Spotless and use matched pairs.
+`pmdMainComments` and `pmdTestComments` enforce STYLE-011 through the PMD 7 Java rule in `build-logic/pmd-rules`; both tasks and the rule tests run in `check`. Generated source directories are excluded. Javadoc on API declarations is forbidden until a public API documentation policy is agreed; package documentation remains permitted. PMD 7.29 cannot parse both modifiers on the module descriptor’s `requires static transitive` directive, so the comment task analyzes a copy with one modifier blanked while preserving line and column positions. Parsing errors fail the task. Reports identify STYLE-011 and the file and line. Spotless does not configure `toggleOffOn()`, so neither toggle is currently accepted. If enabled, configure the rule's `spotlessToggles` property together with Spotless and use matched pairs.
 
 Suppression reasons, including Error Prone ones, live in the registry and not in comments, so STYLE-011 has no exception for them.
 

@@ -10,7 +10,7 @@ plugins {
     jacoco
     id("com.vanniktech.maven.publish") version "0.37.0"
     id("smq.java-quality")
-    id("org.cyclonedx.bom") version "3.5.1"
+    id("org.cyclonedx.bom") version "3.6.1"
     id("org.jetbrains.qodana") version "2026.3.1"
 }
 
@@ -31,7 +31,7 @@ repositories {
 dependencies {
     pmd(libs.pmd.ant)
     pmd("io.github.ppzxc:pmd-rules")
-    implementation("org.xerial:sqlite-jdbc:3.53.4.0")
+    implementation("org.xerial:sqlite-jdbc:3.54.1.0")
     compileOnlyApi(libs.jspecify)
 
     testCompileOnly(libs.jspecify)

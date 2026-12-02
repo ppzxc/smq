@@ -1,5 +1,7 @@
 package io.github.ppzxc.gradle
 
+import io.github.ppzxc.gradle.policy.SPOTBUGS_FILTER
+import io.github.ppzxc.gradle.policy.SPOTBUGS_TEST_FILTER
 import com.diffplug.gradle.spotless.SpotlessExtension
 import com.github.spotbugs.snom.Confidence
 import com.github.spotbugs.snom.Effort
@@ -115,7 +117,7 @@ class JavaQualityPlugin : Plugin<Project> {
             description = "Checks that every @SuppressWarnings matches an approved, unexpired policy exception."
             this.registry.set(registry)
             rootDir.set(project.rootProject.layout.projectDirectory)
-            spotbugsFilter.set(project.rootProject.layout.projectDirectory.file("config/spotbugs/exclude.xml"))
+            spotbugsFilter.set(project.rootProject.layout.projectDirectory.file(SPOTBUGS_FILTER))
             spotbugsTestFilter.set(project.rootProject.layout.projectDirectory.file(SPOTBUGS_TEST_FILTER))
             sources.from(project.provider { sourceSets.map { it.allJava } })
             sourceSetNames.set(project.provider { sourceSets.names.toList() })
@@ -137,12 +139,12 @@ class JavaQualityPlugin : Plugin<Project> {
             toolVersion.set(catalogVersion(project, "spotbugs"))
             effort.set(Effort.MAX)
             reportLevel.set(Confidence.LOW)
-            excludeFilter.set(project.rootProject.file("config/spotbugs/exclude.xml"))
+            excludeFilter.set(project.rootProject.file(SPOTBUGS_FILTER))
         }
 
         val main = project.extensions.getByType(SourceSetContainer::class.java).named("main")
         val spotbugsMain = project.tasks.register("spotbugsMain", SpotBugsTask::class.java) {
-            excludeFilter.set(project.rootProject.layout.projectDirectory.file("config/spotbugs/exclude.xml"))
+            excludeFilter.set(project.rootProject.layout.projectDirectory.file(SPOTBUGS_FILTER))
             sourceDirs.from(main.map { it.allJava.sourceDirectories })
             classDirs.from(main.map { it.output.classesDirs })
             auxClassPaths.from(main.map { it.compileClasspath })
@@ -263,7 +265,6 @@ class JavaQualityPlugin : Plugin<Project> {
         project.extensions.getByType(VersionCatalogsExtension::class.java).named("libs").findVersion(alias).get().requiredVersion
 
     private companion object {
-        const val SPOTBUGS_TEST_FILTER = "config/spotbugs/exclude-test.xml"
         val PMD_SOURCE_SETS = setOf("main", "test")
 
         val MUST_ERROR_PRONE_CHECKS = listOf(

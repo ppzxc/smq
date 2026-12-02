@@ -59,8 +59,8 @@ abstract class VerifyPolicyExceptions : DefaultTask() {
         val scan = SuppressionScanner.scan(files) { owners.getValue(it) }
         val parsed = PolicyRegistryParser.parse(registry.get().asFile)
         val filterProblems = mutableListOf<String>()
-        val matches = SpotBugsFilterParser.parse(spotbugsFilter.get().asFile, filterProblems) +
-            SpotBugsFilterParser.parse(spotbugsTestFilter.get().asFile, filterProblems, "test")
+        val matches = SpotBugsFilterParser.parse(spotbugsFilter.get().asFile, filterProblems, MAIN_SOURCE_SET) +
+            SpotBugsFilterParser.parse(spotbugsTestFilter.get().asFile, filterProblems, TEST_SOURCE_SET)
         val problems = scan.problems + filterProblems + PolicyVerifier.verify(
             parsed, scan.found, LocalDate.parse(today.get()), sourceSetNames.get().toSet(), matches,
         )

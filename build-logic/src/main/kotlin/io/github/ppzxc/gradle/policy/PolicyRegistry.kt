@@ -5,6 +5,11 @@ import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 
+const val MAIN_SOURCE_SET = "main"
+const val TEST_SOURCE_SET = "test"
+const val SPOTBUGS_FILTER = "config/spotbugs/exclude.xml"
+const val SPOTBUGS_TEST_FILTER = "config/spotbugs/exclude-test.xml"
+
 data class Approval(
     val rule: String,
     val reason: String,
@@ -14,7 +19,7 @@ data class Approval(
 
 data class Entry(val path: String, val member: String, val approval: Approval)
 
-data class SpotBugsEntry(val clazz: String, val member: String, val approval: Approval, val sourceSet: String = "main")
+data class SpotBugsEntry(val clazz: String, val member: String, val approval: Approval, val sourceSet: String)
 
 data class Scoped(val sourceSet: String, val approval: Approval)
 
@@ -61,7 +66,7 @@ object PolicyRegistryParser {
                         element.getAttribute("class"),
                         element.getAttribute("member"),
                         approval(element),
-                        element.getAttribute("sourceSet").ifEmpty { "main" },
+                        element.getAttribute("sourceSet").ifEmpty { MAIN_SOURCE_SET },
                     )
                 }
                 else -> problems += "unknown element <${element.tagName}>"
@@ -86,10 +91,10 @@ object PolicyRegistryParser {
     }
 }
 
-data class SpotBugsMatch(val clazz: String, val member: String, val pattern: String, val sourceSet: String = "main")
+data class SpotBugsMatch(val clazz: String, val member: String, val pattern: String, val sourceSet: String)
 
 object SpotBugsFilterParser {
-    fun parse(file: File, problems: MutableList<String>, sourceSet: String = "main"): Set<SpotBugsMatch> {
+    fun parse(file: File, problems: MutableList<String>, sourceSet: String): Set<SpotBugsMatch> {
         val factory = DocumentBuilderFactory.newInstance().apply {
             setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true)
             setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)

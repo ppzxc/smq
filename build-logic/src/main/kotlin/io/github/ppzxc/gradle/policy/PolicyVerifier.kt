@@ -5,7 +5,6 @@ import java.time.format.DateTimeParseException
 
 object PolicyVerifier {
     private const val MAX_REVIEW_YEARS = 1L
-    private const val MAIN = "main"
     private val PMD_RULE = Regex("PMD\\.[A-Za-z][A-Za-z0-9]*")
 
     fun verify(
@@ -57,7 +56,7 @@ object PolicyVerifier {
     private fun verifySpotBugs(entries: List<SpotBugsEntry>, matches: Set<SpotBugsMatch>): List<String> {
         val problems = mutableListOf<String>()
         val keys = entries.map { SpotBugsMatch(it.clazz, it.member, it.approval.rule, it.sourceSet) }
-        fun SpotBugsMatch.label() = "${if (sourceSet == MAIN) "" else "[$sourceSet] "}$clazz $member $pattern"
+        fun SpotBugsMatch.label() = "${if (sourceSet == MAIN_SOURCE_SET) "" else "[$sourceSet] "}$clazz $member $pattern"
         keys.groupBy { it }.filterValues { it.size > 1 }.keys
             .forEach { problems += "duplicate spotbugs entry ${it.label()}" }
         matches.filter { it !in keys }.forEach {
@@ -66,7 +65,7 @@ object PolicyVerifier {
         keys.filter { it !in matches }.toSet().forEach {
             problems += "orphan spotbugs entry ${it.label()}: no matching <Match> in the filter"
         }
-        (keys + matches).filter { it.clazz.startsWith("~") && it.sourceSet == MAIN }.toSet().forEach {
+        (keys + matches).filter { it.clazz.startsWith("~") && it.sourceSet == MAIN_SOURCE_SET }.toSet().forEach {
             problems += "spotbugs ${it.label()}: wildcard class patterns are allowed only in a test source set"
         }
         return problems

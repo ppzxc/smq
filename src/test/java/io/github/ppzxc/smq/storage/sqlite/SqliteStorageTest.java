@@ -321,7 +321,7 @@ class SqliteStorageTest {
                 Durability.POWER_LOSS,
                 Deadline.DEFAULT_LOCK_WAIT_FLOOR,
                 (p, d) -> (Connection) Proxy.newProxyInstance(
-                        Connection.class.getClassLoader(), new Class[] {Connection.class}, (proxy, method, args) -> {
+                        Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
                             if (method.getName().equals("close")) {
                                 return null;
                             } else {
@@ -343,7 +343,7 @@ class SqliteStorageTest {
                 Durability.POWER_LOSS,
                 Deadline.DEFAULT_LOCK_WAIT_FLOOR,
                 (p, d) -> (Connection) Proxy.newProxyInstance(
-                        Connection.class.getClassLoader(), new Class[] {Connection.class}, (proxy, method, args) -> {
+                        Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
                             if (method.getName().equals("close")) {
                                 return null;
                             } else {
@@ -729,7 +729,7 @@ class SqliteStorageTest {
                     final Connection real;
                     real = SqliteStorage.connect(path, durability);
                     return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class[] {Connection.class}, (p, m, a) -> {
+                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
                                 final Statement st;
                                 final Object result;
                                 try {
@@ -743,7 +743,7 @@ class SqliteStorageTest {
                                 st = (Statement) result;
                                 return Proxy.newProxyInstance(
                                         Statement.class.getClassLoader(),
-                                        new Class[] {Statement.class},
+                                        new Class<?>[] {Statement.class},
                                         (p2, m2, a2) -> {
                                             if (m2.getName().equals("execute")
                                                     && a2 != null
@@ -786,7 +786,7 @@ class SqliteStorageTest {
                     final Connection real;
                     real = SqliteStorage.connect(path, durability);
                     return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class[] {Connection.class}, (p, m, a) -> {
+                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
                                 final Statement st;
                                 final Object result;
                                 try {
@@ -800,7 +800,7 @@ class SqliteStorageTest {
                                 st = (Statement) result;
                                 return Proxy.newProxyInstance(
                                         Statement.class.getClassLoader(),
-                                        new Class[] {Statement.class},
+                                        new Class<?>[] {Statement.class},
                                         (p2, m2, a2) -> {
                                             if (m2.getName().equals("execute")
                                                     && a2 != null
@@ -843,7 +843,7 @@ class SqliteStorageTest {
                     final Connection real;
                     real = SqliteStorage.connect(path, durability);
                     return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class[] {Connection.class}, (p, m, a) -> {
+                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
                                 final Statement st;
                                 final Object result;
                                 try {
@@ -857,7 +857,7 @@ class SqliteStorageTest {
                                 st = (Statement) result;
                                 return Proxy.newProxyInstance(
                                         Statement.class.getClassLoader(),
-                                        new Class[] {Statement.class},
+                                        new Class<?>[] {Statement.class},
                                         (p2, m2, a2) -> {
                                             if (m2.getName().equals("execute")
                                                     && a2 != null
@@ -900,7 +900,7 @@ class SqliteStorageTest {
                     final Connection real;
                     real = SqliteStorage.connect(path, durability);
                     return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class[] {Connection.class}, (p, m, a) -> {
+                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
                                 final Statement st;
                                 final Object result;
                                 try {
@@ -914,7 +914,7 @@ class SqliteStorageTest {
                                 st = (Statement) result;
                                 return Proxy.newProxyInstance(
                                         Statement.class.getClassLoader(),
-                                        new Class[] {Statement.class},
+                                        new Class<?>[] {Statement.class},
                                         (p2, m2, a2) -> {
                                             if (m2.getName().equals("execute")
                                                     && a2 != null
@@ -957,7 +957,7 @@ class SqliteStorageTest {
                     final Connection real;
                     real = SqliteStorage.connect(path, durability);
                     return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class[] {Connection.class}, (p, m, a) -> {
+                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
                                 final Statement st;
                                 final Object result;
                                 try {
@@ -971,7 +971,7 @@ class SqliteStorageTest {
                                 st = (Statement) result;
                                 return Proxy.newProxyInstance(
                                         Statement.class.getClassLoader(),
-                                        new Class[] {Statement.class},
+                                        new Class<?>[] {Statement.class},
                                         (p2, m2, a2) -> {
                                             if (m2.getName().equals("execute")
                                                     && a2 != null
@@ -1016,7 +1016,7 @@ class SqliteStorageTest {
                     final Connection real;
                     real = SqliteStorage.connect(path, durability);
                     return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class[] {Connection.class}, (p, m, a) -> {
+                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
                                 final Statement st;
                                 final Object result;
                                 try {
@@ -1030,7 +1030,7 @@ class SqliteStorageTest {
                                 st = (Statement) result;
                                 return Proxy.newProxyInstance(
                                         Statement.class.getClassLoader(),
-                                        new Class[] {Statement.class},
+                                        new Class<?>[] {Statement.class},
                                         (p2, m2, a2) -> {
                                             if (m2.getName().equals("execute")
                                                     && a2 != null
@@ -1078,7 +1078,7 @@ class SqliteStorageTest {
                     final Connection real;
                     real = SqliteStorage.connect(path, durability);
                     return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class[] {Connection.class}, (p, m, a) -> {
+                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
                                 final Statement st;
                                 final Object result;
                                 try {
@@ -1092,7 +1092,7 @@ class SqliteStorageTest {
                                 st = (Statement) result;
                                 return Proxy.newProxyInstance(
                                         Statement.class.getClassLoader(),
-                                        new Class[] {Statement.class},
+                                        new Class<?>[] {Statement.class},
                                         (p2, m2, a2) -> {
                                             if (m2.getName().equals("execute")
                                                     && a2 != null
@@ -1140,7 +1140,7 @@ class SqliteStorageTest {
                     final Connection real;
                     real = SqliteStorage.connect(path, durability);
                     return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class[] {Connection.class}, (p, m, a) -> {
+                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
                                 final Statement st;
                                 final Object result;
                                 try {
@@ -1154,7 +1154,7 @@ class SqliteStorageTest {
                                 st = (Statement) result;
                                 return Proxy.newProxyInstance(
                                         Statement.class.getClassLoader(),
-                                        new Class[] {Statement.class},
+                                        new Class<?>[] {Statement.class},
                                         (p2, m2, a2) -> {
                                             if (m2.getName().equals("execute")
                                                     && a2 != null
@@ -1204,7 +1204,7 @@ class SqliteStorageTest {
                     final Connection real;
                     real = SqliteStorage.connect(path, durability);
                     return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class[] {Connection.class}, (p, m, a) -> {
+                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
                                 try {
                                     final Object result;
                                     result = m.invoke(real, a);
@@ -1242,7 +1242,7 @@ class SqliteStorageTest {
                     final Connection real;
                     real = SqliteStorage.connect(path, durability);
                     return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class[] {Connection.class}, (p, m, a) -> {
+                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
                                 try {
                                     final Object result;
                                     result = m.invoke(real, a);
@@ -1280,7 +1280,7 @@ class SqliteStorageTest {
                     final Connection real;
                     real = SqliteStorage.connect(path, durability);
                     return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class[] {Connection.class}, (p, m, a) -> {
+                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
                                 try {
                                     final Object result;
                                     result = m.invoke(real, a);
@@ -1316,7 +1316,7 @@ class SqliteStorageTest {
                     final Connection real;
                     real = SqliteStorage.connect(path, durability);
                     return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class[] {Connection.class}, (p, m, a) -> {
+                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
                                 final Object result;
                                 try {
                                     result = m.invoke(real, a);
@@ -1331,7 +1331,7 @@ class SqliteStorageTest {
                                     statement = (PreparedStatement) result;
                                     return Proxy.newProxyInstance(
                                             PreparedStatement.class.getClassLoader(),
-                                            new Class[] {PreparedStatement.class},
+                                            new Class<?>[] {PreparedStatement.class},
                                             (p2, m2, a2) -> {
                                                 if (m2.getName().equals("executeLargeUpdate")) {
                                                     statement.executeLargeUpdate();
@@ -1371,7 +1371,7 @@ class SqliteStorageTest {
                     final Connection real;
                     real = SqliteStorage.connect(path, durability);
                     return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class[] {Connection.class}, (p, m, a) -> {
+                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
                                 final Object result;
                                 try {
                                     result = m.invoke(real, a);
@@ -1386,7 +1386,7 @@ class SqliteStorageTest {
                                     statement = (PreparedStatement) result;
                                     return Proxy.newProxyInstance(
                                             PreparedStatement.class.getClassLoader(),
-                                            new Class[] {PreparedStatement.class},
+                                            new Class<?>[] {PreparedStatement.class},
                                             (p2, m2, a2) -> {
                                                 if (m2.getName().equals("executeLargeUpdate")) {
                                                     statement.executeLargeUpdate();

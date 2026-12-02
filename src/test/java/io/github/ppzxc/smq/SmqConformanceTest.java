@@ -3,7 +3,6 @@ package io.github.ppzxc.smq;
 import static io.github.ppzxc.smq.Nulls.nullValue;
 import static java.util.Objects.requireNonNull;
 
-import io.github.ppzxc.smq.Settlement.Builder;
 import io.github.ppzxc.smq.storage.Disposition;
 import io.github.ppzxc.smq.storage.Disposition.Kind;
 import io.github.ppzxc.smq.storage.StorageFactory;
@@ -9353,7 +9352,7 @@ abstract class SmqConformanceTest {
         return value;
     }
 
-    private record CenturyScenario(Queue queue, MessageId id, Chunk chunk, Builder settlement) {}
+    private record CenturyScenario(Queue queue, MessageId id, Chunk chunk, Settlement.Builder settlement) {}
 
     private enum ClosedOperation {
         QUEUE,

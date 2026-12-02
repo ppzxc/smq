@@ -1566,7 +1566,7 @@ abstract class StorageContractTest {
             final Future<?> holder;
             final CountDownLatch started;
             final Future<T> result;
-            final Object value;
+            final T value;
             holder = executor.submit(() -> this.storage.publish("q", List.of(), () -> {
                 locked.countDown();
                 Uncheck.await(release);
@@ -1596,7 +1596,7 @@ abstract class StorageContractTest {
             holder.get(5L, TimeUnit.SECONDS);
             value = result.get(5L, TimeUnit.SECONDS);
             Assertions.assertTrue(reads.get() > 0, "Reads should be greater than 0.");
-            return (T) value;
+            return value;
         }
     }
 

@@ -1124,7 +1124,7 @@ class TransactionExecutorTest {
             final Connection counting;
             lookups = new AtomicInteger();
             counting = (Connection) Proxy.newProxyInstance(
-                    Connection.class.getClassLoader(), new Class[] {Connection.class}, (proxy, method, args) -> {
+                    Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
                         final Object result;
                         final Statement st;
                         result = invoke(method, memory, args);
@@ -1133,7 +1133,7 @@ class TransactionExecutorTest {
                         }
                         st = (Statement) result;
                         return Proxy.newProxyInstance(
-                                Statement.class.getClassLoader(), new Class[] {Statement.class}, (p, m, a) -> {
+                                Statement.class.getClassLoader(), new Class<?>[] {Statement.class}, (p, m, a) -> {
                                     if (m.getName().equals("executeQuery")
                                             && ((String) a[0]).contains("database_list")) {
                                         lookups.incrementAndGet();
@@ -1194,7 +1194,7 @@ class TransactionExecutorTest {
     private static Connection failingQuery(
             final Connection real, final String fragment, final Supplier<Throwable> failure) {
         return (Connection) Proxy.newProxyInstance(
-                Connection.class.getClassLoader(), new Class[] {Connection.class}, (proxy, method, args) -> {
+                Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
                     final Object result;
                     final Statement st;
                     result = invoke(method, real, args);
@@ -1203,7 +1203,7 @@ class TransactionExecutorTest {
                     }
                     st = (Statement) result;
                     return Proxy.newProxyInstance(
-                            Statement.class.getClassLoader(), new Class[] {Statement.class}, (p, m, a) -> {
+                            Statement.class.getClassLoader(), new Class<?>[] {Statement.class}, (p, m, a) -> {
                                 if ((m.getName().equals("executeQuery")
                                                 || m.getName().equals("execute"))
                                         && a != null

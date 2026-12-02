@@ -69,7 +69,7 @@ Every `@SuppressWarnings` needs an approved entry in [`config/policy/policy-exce
 
 Run `./gradlew spotbugsMain` to analyze the compiled production classes with SpotBugs 4.10.5. It uses maximum analysis effort and reports findings down to low confidence. The existing `check` task also runs it. Findings without an exclusion registered in `config/policy/policy-exceptions.xml` (`spotbugs` entries) fail the build and appear in `build/reports/spotbugs/main.html`.
 
-`spotbugsTest` analyzes the compiled test classes the same way and writes `build/reports/spotbugs/test.html`. Its filter, `config/spotbugs/exclude-test.xml`, drops only patterns that are noise in tests (`throws Exception`, ignored results of assertions, casts of fixture results, fixture SQL). Each `<Match>` is recorded in the registry like any other. `verifyPolicyExceptions` checks both filters. Linux and Windows CI upload that report as `linux-spotbugs-report` and `windows-spotbugs-report`, respectively.
+`spotbugsTest` analyzes the compiled test classes the same way and writes `build/reports/spotbugs/test.html`. Its filter, `config/spotbugs/exclude-test.xml`, drops only patterns that are noise in tests (`throws Exception`, ignored results of assertions, casts of fixture results, fixture SQL). Each `<Match>` is recorded in the registry with `sourceSet="test"`; a wildcard class is rejected for `main`. `verifyPolicyExceptions` checks both filters. Linux and Windows CI upload that report as `linux-spotbugs-report` and `windows-spotbugs-report`, respectively.
 
 ## STYLE-011 comment policy
 

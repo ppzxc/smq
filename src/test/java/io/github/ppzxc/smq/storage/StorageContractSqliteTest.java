@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.QueueOptions;
+import io.github.ppzxc.smq.Uncheck;
 import java.time.Duration;
 import java.time.InstantSource;
 import java.util.List;
@@ -79,11 +80,7 @@ class StorageContractSqliteTest extends StorageContractTest {
             final Thread puller;
             holder = executor.submit(() -> storage.publish("q", List.of(), () -> {
                 locked.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
+                Uncheck.await(release);
                 return T0;
             }));
             final var assertionValue7Argument1 = locked.await(5, TimeUnit.SECONDS);
@@ -143,11 +140,7 @@ class StorageContractSqliteTest extends StorageContractTest {
             final Thread puller;
             holder = executor.submit(() -> storage.publish("q", List.of(), () -> {
                 locked.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
+                Uncheck.await(release);
                 return T0;
             }));
             final var assertionValue7Argument1 = locked.await(5, TimeUnit.SECONDS);
@@ -208,11 +201,7 @@ class StorageContractSqliteTest extends StorageContractTest {
             final Thread puller;
             holder = executor.submit(() -> storage.publish("q", List.of(), () -> {
                 locked.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
+                Uncheck.await(release);
                 return T0;
             }));
             final var assertionValue7Argument1 = locked.await(5, TimeUnit.SECONDS);
@@ -272,11 +261,7 @@ class StorageContractSqliteTest extends StorageContractTest {
             final Thread puller;
             holder = executor.submit(() -> storage.publish("q", List.of(), () -> {
                 locked.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
+                Uncheck.await(release);
                 return T0;
             }));
             final var assertionValue7Argument1 = locked.await(5, TimeUnit.SECONDS);
@@ -339,11 +324,7 @@ class StorageContractSqliteTest extends StorageContractTest {
             final Thread puller;
             holder = executor.submit(() -> storage.publish("q", List.of(), () -> {
                 locked.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
+                Uncheck.await(release);
                 return T0;
             }));
             final var assertionValue7Argument1 = locked.await(5, TimeUnit.SECONDS);
@@ -402,11 +383,7 @@ class StorageContractSqliteTest extends StorageContractTest {
             final Thread puller;
             holder = executor.submit(() -> storage.publish("q", List.of(), () -> {
                 locked.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
+                Uncheck.await(release);
                 return T0;
             }));
             final var assertionValue7Argument1 = locked.await(5, TimeUnit.SECONDS);
@@ -465,11 +442,7 @@ class StorageContractSqliteTest extends StorageContractTest {
             final Thread puller;
             holder = executor.submit(() -> storage.publish("q", List.of(), () -> {
                 locked.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
+                Uncheck.await(release);
                 return T0;
             }));
             final var assertionValue7Argument1 = locked.await(5, TimeUnit.SECONDS);
@@ -527,11 +500,7 @@ class StorageContractSqliteTest extends StorageContractTest {
             final Thread reader;
             holder = executor.submit(() -> storage.publish("q", List.of(), () -> {
                 locked.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
+                Uncheck.await(release);
                 return T0;
             }));
             reader = new Thread(() -> {
@@ -584,11 +553,7 @@ class StorageContractSqliteTest extends StorageContractTest {
             final Thread reader;
             holder = executor.submit(() -> storage.publish("q", List.of(), () -> {
                 locked.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
+                Uncheck.await(release);
                 return T0;
             }));
             reader = new Thread(() -> {
@@ -642,11 +607,7 @@ class StorageContractSqliteTest extends StorageContractTest {
             final Thread reader;
             holder = executor.submit(() -> storage.publish("q", List.of(), () -> {
                 locked.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
+                Uncheck.await(release);
                 return T0;
             }));
             reader = new Thread(() -> {
@@ -699,11 +660,7 @@ class StorageContractSqliteTest extends StorageContractTest {
             final Thread reader;
             holder = executor.submit(() -> storage.publish("q", List.of(), () -> {
                 locked.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
+                Uncheck.await(release);
                 return T0;
             }));
             reader = new Thread(() -> {
@@ -756,11 +713,7 @@ class StorageContractSqliteTest extends StorageContractTest {
             final Thread reader;
             holder = executor.submit(() -> storage.publish("q", List.of(), () -> {
                 locked.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
+                Uncheck.await(release);
                 return T0;
             }));
             reader = new Thread(() -> {
@@ -815,11 +768,7 @@ class StorageContractSqliteTest extends StorageContractTest {
             final Future<?> holder;
             holder = executor.submit(() -> storage.publish("q", List.of(), () -> {
                 locked.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
+                Uncheck.await(release);
                 return T0;
             }));
             try {
@@ -853,11 +802,7 @@ class StorageContractSqliteTest extends StorageContractTest {
             final Future<?> holder;
             holder = executor.submit(() -> storage.publish("q", List.of(), () -> {
                 locked.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
+                Uncheck.await(release);
                 return T0;
             }));
             try {
@@ -891,11 +836,7 @@ class StorageContractSqliteTest extends StorageContractTest {
             final Future<?> holder;
             holder = executor.submit(() -> storage.publish("q", List.of(), () -> {
                 locked.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
+                Uncheck.await(release);
                 return T0;
             }));
             try {

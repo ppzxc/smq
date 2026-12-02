@@ -147,22 +147,42 @@ class PolicyExceptionsTest {
 
     @Test
     fun verifierMatchesSpotBugsFilterAgainstRegistry() {
-        val kept = SpotBugsMatch("p.C", "m", "EI")
+        val kept = SpotBugsMatch("p.C", "m", "EI", "main")
         val registry = Registry(
             emptyList(),
             emptyList(),
             listOf(
-                SpotBugsEntry("p.C", "m", approval("EI")),
-                SpotBugsEntry("p.Gone", "", approval("SE", review = "2020-01-01")),
+                SpotBugsEntry("p.C", "m", approval("EI"), "main"),
+                SpotBugsEntry("p.Gone", "", approval("SE", review = "2020-01-01"), "main"),
             ),
             emptyList(),
         )
-        val text = PolicyVerifier.verify(registry, emptySet(), today, sources, setOf(kept, SpotBugsMatch("p.New", "", "XX")))
+        val text = PolicyVerifier.verify(registry, emptySet(), today, sources, setOf(kept, SpotBugsMatch("p.New", "", "XX", "main")))
             .joinToString("\n")
         assertTrue("spotbugs filter p.New  XX: no entry" in text, text)
         assertTrue("orphan spotbugs entry p.Gone  SE" in text, text)
         assertTrue("spotbugs p.Gone : reviewBy 2020-01-01 has expired" in text, text)
         assertTrue("p.C m" !in text.replace("spotbugs p.C m", ""), text)
+    }
+
+    @Test
+    fun verifierAllowsSpotBugsWildcardsOnlyInTestSourceSet() {
+        val wildcardTest = SpotBugsMatch("~.*", "", "XX", "test")
+        val wildcardMain = SpotBugsMatch("~.*", "", "YY", "main")
+        val registry = Registry(
+            emptyList(),
+            emptyList(),
+            listOf(
+                SpotBugsEntry("~.*", "", approval("XX"), "test"),
+                SpotBugsEntry("~.*", "", approval("YY"), "main"),
+                SpotBugsEntry("p.C", "", approval("ZZ"), "bench"),
+            ),
+            emptyList(),
+        )
+        val text = PolicyVerifier.verify(registry, emptySet(), today, sources, setOf(wildcardTest, wildcardMain)).joinToString("\n")
+        assertTrue("spotbugs ~.*  YY: wildcard class patterns are allowed only in a test source set" in text, text)
+        assertTrue("[test] ~.*  XX" !in text, text)
+        assertTrue("unknown sourceSet 'bench'" in text, text)
     }
 
     @Test
@@ -182,5 +202,29 @@ class PolicyExceptionsTest {
         assertEquals("reason", registry.scoped.single().approval.reason)
         assertEquals("M", registry.entries.single().member)
         assertEquals(2, registry.problems.size)
+    }
+
+    @Test
+    fun parsersReadSpotBugsSourceSetAndTagFilterMatches() {
+        val registryFile = File.createTempFile("policy", ".xml").apply {
+            writeText(
+                """
+                <policyExceptions>
+                  <spotbugs class="~.*" member="" sourceSet="test" rule="A" approvedBy="o" reviewBy="2027-01-01">r</spotbugs>
+                  <spotbugs class="p.C" member="m" rule="B" approvedBy="o" reviewBy="2027-01-01">r</spotbugs>
+                </policyExceptions>
+                """.trimIndent(),
+            )
+        }
+        val spotbugs = PolicyRegistryParser.parse(registryFile).spotbugs
+        assertEquals(listOf("test", "main"), spotbugs.map { it.sourceSet })
+
+        val filterFile = File.createTempFile("filter", ".xml").apply {
+            writeText("<FindBugsFilter><Match><Class name=\"p.C\"/><Bug pattern=\"B\"/></Match></FindBugsFilter>")
+        }
+        val problems = mutableListOf<String>()
+        val matches = SpotBugsFilterParser.parse(filterFile, problems, TEST_SOURCE_SET)
+        assertEquals(setOf(SpotBugsMatch("p.C", "", "B", TEST_SOURCE_SET)), matches)
+        assertTrue(problems.isEmpty(), problems.toString())
     }
 }

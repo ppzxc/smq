@@ -1,6 +1,6 @@
 # Windows에는 절대 처리량 하한을 두지 않고, 기준선과 릴리스 판정은 Linux 기준 환경에만 적용한다
 
-Windows(로컬 NTFS)의 처리량은 Linux 기준 환경보다 크게 낮고, 원인은 smq 코드가 아니라 플랫폼의 파일 I/O 비용이다. 이 결정은 Windows에 절대 처리량 하한을 적용하지 않는 것이다. 새 기준선 `smoke-harness/release-baseline.json`은 지정 Linux 장비의 릴리스 게이트가 사용하며, Windows 결과는 기록만 하고 릴리스를 막는 데 쓰지 않는다. [ADR 0006](0006-windows-support-is-conditional-on-verification.md)이 미룬 하한 결정이 이것이다. 설정으로 푸는 방안은 택하지 않는다. 격차가 내구성 수준이나 배치 크기로 조절되는 값이 아니라 장비와 OS의 속성이기 때문이다.
+Windows(로컬 NTFS)의 처리량은 Linux 기준 환경보다 크게 낮고, 원인은 smq 코드가 아니라 플랫폼의 파일 I/O 비용이다. 이 결정은 Windows에 절대 처리량 하한을 적용하지 않는 것이다. Windows 결과는 기록만 하고 릴리스를 막는 데 쓰지 않는다. [ADR 0006](0006-windows-support-is-conditional-on-verification.md)이 미룬 하한 결정이 이것이다. 설정으로 푸는 방안은 택하지 않는다. 격차가 내구성 수준이나 배치 크기로 조절되는 값이 아니라 장비와 OS의 속성이기 때문이다.
 
 ## 원인 조사 (2026-10-27)
 

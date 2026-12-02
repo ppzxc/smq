@@ -11,6 +11,3 @@ out/
 src/test/resources/schema-samples/*.db-shm
 src/test/resources/schema-samples/*.db-wal
 
-# 배포 테스트 소비자 산출물
-deploy-test/**/target/
-deploy-test/**/output.log

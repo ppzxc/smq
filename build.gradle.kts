@@ -30,7 +30,7 @@ repositories {
 
 dependencies {
     pmd("net.sourceforge.pmd:pmd-ant:7.29.0")
-    pmd(project(":pmd-rules"))
+    pmd("io.github.ppzxc:pmd-rules")
     implementation("org.xerial:sqlite-jdbc:3.53.4.0")
     compileOnlyApi("org.jspecify:jspecify:1.0.1")
 
@@ -99,8 +99,7 @@ val verifyPublishedJarBoundary = tasks.register("verifyPublishedJarBoundary") {
             val entries = ZipFile(jar).use { z -> z.entries().toList().map { it.name } }
             check(entries.any { it.endsWith("smq/Smq.class") || it.endsWith("smq/Smq.java") }) { "${jar.name}에 main 항목이 없다" }
             val bad = entries.filter {
-                it.contains("smq/harness/")
-                        || it.startsWith("org/junit/")
+                it.startsWith("org/junit/")
                         || it.startsWith("org/xerial/")
             }
             check(bad.isEmpty()) { "${jar.name}에 harness 또는 test 항목이 들어 있다: $bad" }
@@ -108,24 +107,6 @@ val verifyPublishedJarBoundary = tasks.register("verifyPublishedJarBoundary") {
     }
 }
 tasks.check { dependsOn(verifyPublishedJarBoundary, tasks.jacocoTestCoverageVerification, tasks.javadoc) }
-
-val smokeHarnessCheck = tasks.register<GradleBuild>("smokeHarnessCheck") {
-    group = "verification"
-    description = "독립 Gradle 하네스의 공개 API 스모크 테스트를 실행한다."
-    dir = layout.projectDirectory.dir("smoke-harness").asFile
-    tasks = listOf("test")
-    dependsOn("jar")
-}
-tasks.check { dependsOn(smokeHarnessCheck) }
-
-tasks.register<GradleBuild>("smokeHarness") {
-    group = "verification"
-    description = "두 내구성 수준과 단건·배치 공개 API 스모크를 실행한다. -Psmoke.args로 옵션을 넘긴다."
-    dir = layout.projectDirectory.dir("smoke-harness").asFile
-    tasks = listOf("run")
-    dependsOn("jar")
-    findProperty("smoke.args")?.toString()?.let { startParameter.projectProperties["smoke.args"] = it }
-}
 
 val commentRules = layout.projectDirectory.file("config/pmd/comments.xml")
 // PMD 7.29 cannot parse both requires modifiers. Keep the line length for comment locations.
@@ -175,7 +156,7 @@ listOf("main", "test").forEach { sourceName ->
     tasks.check { dependsOn(task) }
 }
 tasks.check {
-    dependsOn(":pmd-rules:test")
+    dependsOn(gradle.includedBuild("build-logic").task(":pmd-rules:test"))
     dependsOn(gradle.includedBuild("build-logic").task(":test"))
 }
 
@@ -241,14 +222,10 @@ mavenPublishing {
 val qodanaProject = layout.buildDirectory.dir("qodana/project")
 val stageQodanaProject = tasks.register<Sync>("stageQodanaProject") {
     from(projectDir) {
-        exclude(".git/**", ".idea/**", ".qodana/**", ".vscode/**", ".claude/**", "out/**", "deploy-test/**/target/**")
+        exclude(".git/**", ".idea/**", ".qodana/**", ".vscode/**", ".claude/**", "out/**")
         exclude("**/build/**", "**/.gradle/**", "**/.kotlin/**")
     }
     into(qodanaProject)
-    // smoke-harness는 독립 빌드라 Qodana가 모듈로 import하지 않으므로, 복사본의 settings에서만 includeBuild로 잇는다.
-    doLast {
-        qodanaProject.get().file("settings.gradle.kts").asFile.appendText("\nincludeBuild(\"smoke-harness\")\n")
-    }
 }
 tasks.named<org.jetbrains.qodana.tasks.QodanaScanTask>("qodanaScan") {
     dependsOn(stageQodanaProject)

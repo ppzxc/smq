@@ -8,6 +8,7 @@ import io.github.ppzxc.smq.MessageId;
 import io.github.ppzxc.smq.Outcome;
 import io.github.ppzxc.smq.QueueCounts;
 import io.github.ppzxc.smq.QueueOptions;
+import io.github.ppzxc.smq.Uncheck;
 import io.github.ppzxc.smq.storage.Disposition.Kind;
 import java.lang.Thread.State;
 import java.nio.file.Path;
@@ -1125,11 +1126,7 @@ abstract class StorageContractTest {
             final PullResult result;
             holder = executor.submit(() -> this.storage.publish("q", List.of(), () -> {
                 locked.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
+                Uncheck.await(release);
                 return T0;
             }));
             final var assertionValue3Argument1 = locked.await(5L, TimeUnit.SECONDS);
@@ -1166,11 +1163,7 @@ abstract class StorageContractTest {
             final PullResult result;
             holder = executor.submit(() -> this.storage.publish("q", List.of(), () -> {
                 locked.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
+                Uncheck.await(release);
                 return T0;
             }));
             final var assertionValue3Argument1 = locked.await(5L, TimeUnit.SECONDS);
@@ -1207,11 +1200,7 @@ abstract class StorageContractTest {
             final PullResult result;
             holder = executor.submit(() -> this.storage.publish("q", List.of(), () -> {
                 locked.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
+                Uncheck.await(release);
                 return T0;
             }));
             final var assertionValue3Argument1 = locked.await(5L, TimeUnit.SECONDS);
@@ -1249,11 +1238,7 @@ abstract class StorageContractTest {
             final Thread pull;
             holder = executor.submit(() -> this.storage.publish("q", List.of(), () -> {
                 locked.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
+                Uncheck.await(release);
                 return T0;
             }));
             final var assertionValue5Argument1 = locked.await(5L, TimeUnit.SECONDS);
@@ -1308,11 +1293,7 @@ abstract class StorageContractTest {
             final Thread pull;
             holder = executor.submit(() -> this.storage.publish("q", List.of(), () -> {
                 locked.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
+                Uncheck.await(release);
                 return T0;
             }));
             final var assertionValue5Argument1 = locked.await(5L, TimeUnit.SECONDS);
@@ -1368,11 +1349,7 @@ abstract class StorageContractTest {
             final Thread pull;
             holder = executor.submit(() -> this.storage.publish("q", List.of(), () -> {
                 locked.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
+                Uncheck.await(release);
                 return T0;
             }));
             final var assertionValue5Argument1 = locked.await(5L, TimeUnit.SECONDS);
@@ -1427,11 +1404,7 @@ abstract class StorageContractTest {
             final Thread pull;
             holder = executor.submit(() -> this.storage.publish("q", List.of(), () -> {
                 locked.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
+                Uncheck.await(release);
                 return T0;
             }));
             final var assertionValue5Argument1 = locked.await(5L, TimeUnit.SECONDS);
@@ -1489,11 +1462,7 @@ abstract class StorageContractTest {
             final Thread pull;
             holder = executor.submit(() -> this.storage.publish("q", List.of(), () -> {
                 locked.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
+                Uncheck.await(release);
                 return T0;
             }));
             final var assertionValue5Argument1 = locked.await(5L, TimeUnit.SECONDS);
@@ -1600,11 +1569,7 @@ abstract class StorageContractTest {
             final Object value;
             holder = executor.submit(() -> this.storage.publish("q", List.of(), () -> {
                 locked.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException e) {
-                    throw new IllegalStateException(e);
-                }
+                Uncheck.await(release);
                 return T0;
             }));
             Assertions.assertTrue(

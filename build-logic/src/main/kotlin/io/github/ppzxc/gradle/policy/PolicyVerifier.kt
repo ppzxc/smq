@@ -5,6 +5,7 @@ import java.time.format.DateTimeParseException
 
 object PolicyVerifier {
     private const val MAX_REVIEW_YEARS = 1L
+    private const val MAIN = "main"
     private val PMD_RULE = Regex("PMD\\.[A-Za-z][A-Za-z0-9]*")
 
     fun verify(
@@ -22,7 +23,11 @@ object PolicyVerifier {
             if (it.sourceSet !in sourceSets) problems += "$label: unknown sourceSet, expected one of $sourceSets"
             if (!PMD_RULE.matches(it.approval.rule)) problems += "$label: scoped exceptions support PMD rules only (PMD.<RuleName>)"
         }
-        registry.spotbugs.forEach { problems += checkApproval("spotbugs ${it.clazz} ${it.member}", it.approval, today) }
+        registry.spotbugs.forEach {
+            val label = "spotbugs ${it.clazz} ${it.member}"
+            problems += checkApproval(label, it.approval, today)
+            if (it.sourceSet !in sourceSets) problems += "$label: unknown sourceSet '${it.sourceSet}', expected one of $sourceSets"
+        }
         problems += verifySpotBugs(registry.spotbugs, spotbugsMatches)
         registry.entries.groupBy { Triple(it.path, it.member, it.approval.rule) }
             .filterValues { it.size > 1 }
@@ -51,14 +56,18 @@ object PolicyVerifier {
 
     private fun verifySpotBugs(entries: List<SpotBugsEntry>, matches: Set<SpotBugsMatch>): List<String> {
         val problems = mutableListOf<String>()
-        val keys = entries.map { SpotBugsMatch(it.clazz, it.member, it.approval.rule) }
+        val keys = entries.map { SpotBugsMatch(it.clazz, it.member, it.approval.rule, it.sourceSet) }
+        fun SpotBugsMatch.label() = "${if (sourceSet == MAIN) "" else "[$sourceSet] "}$clazz $member $pattern"
         keys.groupBy { it }.filterValues { it.size > 1 }.keys
-            .forEach { problems += "duplicate spotbugs entry ${it.clazz} ${it.member} ${it.pattern}" }
+            .forEach { problems += "duplicate spotbugs entry ${it.label()}" }
         matches.filter { it !in keys }.forEach {
-            problems += "spotbugs filter ${it.clazz} ${it.member} ${it.pattern}: no entry in the policy exception registry"
+            problems += "spotbugs filter ${it.label()}: no entry in the policy exception registry"
         }
         keys.filter { it !in matches }.toSet().forEach {
-            problems += "orphan spotbugs entry ${it.clazz} ${it.member} ${it.pattern}: no matching <Match> in the filter"
+            problems += "orphan spotbugs entry ${it.label()}: no matching <Match> in the filter"
+        }
+        (keys + matches).filter { it.clazz.startsWith("~") && it.sourceSet == MAIN }.toSet().forEach {
+            problems += "spotbugs ${it.label()}: wildcard class patterns are allowed only in a test source set"
         }
         return problems
     }

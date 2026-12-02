@@ -115,10 +115,8 @@ class JavaQualityPlugin : Plugin<Project> {
             description = "Checks that every @SuppressWarnings matches an approved, unexpired policy exception."
             this.registry.set(registry)
             rootDir.set(project.rootProject.layout.projectDirectory)
-            spotbugsFilters.from(
-                project.rootProject.layout.projectDirectory.file("config/spotbugs/exclude.xml"),
-                project.rootProject.layout.projectDirectory.file(SPOTBUGS_TEST_FILTER),
-            )
+            spotbugsFilter.set(project.rootProject.layout.projectDirectory.file("config/spotbugs/exclude.xml"))
+            spotbugsTestFilter.set(project.rootProject.layout.projectDirectory.file(SPOTBUGS_TEST_FILTER))
             sources.from(project.provider { sourceSets.map { it.allJava } })
             sourceSetNames.set(project.provider { sourceSets.names.toList() })
             sourceSetOfFile.set(project.provider {

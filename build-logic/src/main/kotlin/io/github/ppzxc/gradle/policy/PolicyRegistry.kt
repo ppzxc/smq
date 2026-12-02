@@ -14,7 +14,7 @@ data class Approval(
 
 data class Entry(val path: String, val member: String, val approval: Approval)
 
-data class SpotBugsEntry(val clazz: String, val member: String, val approval: Approval)
+data class SpotBugsEntry(val clazz: String, val member: String, val approval: Approval, val sourceSet: String = "main")
 
 data class Scoped(val sourceSet: String, val approval: Approval)
 
@@ -27,7 +27,7 @@ data class Registry(
 
 object PolicyRegistryParser {
     private val ENTRY_ATTRIBUTES = setOf("path", "member", "rule", "approvedBy", "reviewBy")
-    private val SPOTBUGS_ATTRIBUTES = setOf("class", "member", "rule", "approvedBy", "reviewBy")
+    private val SPOTBUGS_ATTRIBUTES = setOf("class", "member", "rule", "sourceSet", "approvedBy", "reviewBy")
     private val SCOPED_ATTRIBUTES = setOf("sourceSet", "rule", "approvedBy", "reviewBy")
 
     fun parse(file: File): Registry {
@@ -57,7 +57,12 @@ object PolicyRegistryParser {
                 }
                 "spotbugs" -> {
                     unknownAttributes(element, SPOTBUGS_ATTRIBUTES, problems)
-                    spotbugs += SpotBugsEntry(element.getAttribute("class"), element.getAttribute("member"), approval(element))
+                    spotbugs += SpotBugsEntry(
+                        element.getAttribute("class"),
+                        element.getAttribute("member"),
+                        approval(element),
+                        element.getAttribute("sourceSet").ifEmpty { "main" },
+                    )
                 }
                 else -> problems += "unknown element <${element.tagName}>"
             }
@@ -81,10 +86,10 @@ object PolicyRegistryParser {
     }
 }
 
-data class SpotBugsMatch(val clazz: String, val member: String, val pattern: String)
+data class SpotBugsMatch(val clazz: String, val member: String, val pattern: String, val sourceSet: String = "main")
 
 object SpotBugsFilterParser {
-    fun parse(file: File, problems: MutableList<String>): Set<SpotBugsMatch> {
+    fun parse(file: File, problems: MutableList<String>, sourceSet: String = "main"): Set<SpotBugsMatch> {
         val factory = DocumentBuilderFactory.newInstance().apply {
             setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true)
             setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
@@ -103,7 +108,7 @@ object SpotBugsFilterParser {
             }
             val member = attribute("Method", "name").ifEmpty { attribute("Field", "name") }
             val params = attribute("Method", "params")
-            result += SpotBugsMatch(clazz, if (params.isEmpty()) member else "$member($params)", pattern)
+            result += SpotBugsMatch(clazz, if (params.isEmpty()) member else "$member($params)", pattern, sourceSet)
         }
         return result
     }

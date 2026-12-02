@@ -5,9 +5,10 @@ ADR-0011은 테스트를 NullAway 대상에서 제외하고 CodeQL을 비차단�
 ## 결정
 
 - NullAway를 테스트에도 error로 강제한다. `HandleTestAssertionLibraries`를 켠다. 명시적 null 표시 요구(`requireExplicitNullMarking`)는 main에만 둔다. 의도적으로 `null`을 넘기는 테스트는 `Nulls.nullValue()`를 쓰고, 이 헬퍼의 억제 하나만 레지스트리에 둔다.
-- SpotBugs를 `spotbugsTest`로 테스트 클래스에도 돌린다. 필터 `config/spotbugs/exclude-test.xml`은 테스트에서 잡음인 패턴만 뺀다: `throws Exception` 선언, 결과를 쓰지 않는 단정, 픽스처 캐스트, 픽스처 SQL. 필터 항목은 레지스트리에 기록하고 `verifyPolicyExceptions`가 두 필터를 모두 대조한다. 이는 ADR-0020의 SpotBugs 필터 규칙을 넓힌다: 테스트 전용 필터 파일(`exclude-test.xml`)에서는 `class="~.*"`와 빈 `member`, 쉼표로 묶은 패턴 목록을 허용한다. 이 항목은 `spotbugsTest`에만 적용되므로 main 클래스에는 닿지 않는다.
+- SpotBugs를 `spotbugsTest`로 테스트 클래스에도 돌린다. 필터 `config/spotbugs/exclude-test.xml`은 테스트에서 잡음인 패턴만 뺀다: `throws Exception` 선언, 결과를 쓰지 않는 단정, 픽스처 캐스트, 픽스처 SQL. 필터 항목은 레지스트리에 기록하고 `verifyPolicyExceptions`가 두 필터를 모두 대조한다. 이는 ADR-0020의 SpotBugs 필터 규칙을 넓힌다. 레지스트리의 `<spotbugs>` 항목에 `sourceSet` 속성(기본 `main`)을 두고, 검증기가 필터 파일별로 항목을 대조한다. `class="~.*"` 같은 와일드카드 클래스는 `sourceSet="test"`에서만 허용하고 `main`이면 빌드가 실패한다.
 - PMD 테스트 범위 예외 중 `AvoidThrowingRawExceptionTypes`를 풀고 `IllegalStateException`으로 바꾼다. `CloseResource`(183건), `AvoidCatchingGenericException`(44건), `CognitiveComplexity`(14건)는 범위 예외를 유지한다. 고치려면 테스트 구조를 다시 짜야 하고 얻는 것이 작다.
 - CodeQL 작업 이름을 `codeql`로 바꾸고, 이 변경이 병합된 뒤 ruleset "Protect main"의 필수 체크에 넣는다. ADR-0011의 "CodeQL은 비차단" 부분은 이 결정이 대체한다.
+- Trivy는 `--ignore-unfixed`를 쓰지 않는다. 수정판이 없는 HIGH/CRITICAL도 PR과 주간 스캔을 실패시키며, 의도적으로 막는 정책이다. 받아들일 취약점은 `.trivyignore.yaml`에 id, 만료일, 사유, 승인자를 적어 예외로 둔다(파일 머리 주석의 형식). 플래그를 뺀 SBOM 스캔은 2026-12-02에 0건이었다.
 - Qodana는 야간 리포트로 유지한다. 테스트 소스를 검사하려면 recommended 프로파일을 복제한 약 190줄 프로파일이 필요하고, 게이트로 올릴 근거(고유 지적, 5분 이내 웜 실행)는 아직 없다. Gradle 검사가 이미 테스트를 덮는다.
 
 ## 측정 (2026-12-02)
@@ -23,3 +24,4 @@ ADR-0011은 테스트를 NullAway 대상에서 제외하고 CodeQL을 비차단�
 - `evaluate`와 `evaluatePmdArgument` 싱크는 `null`을 받는 `@Nullable Object` 매개변수다. 단정 값이 null인지 보는 테스트가 있어서다.
 - 테스트의 새 `CloseResource`, `AvoidCatchingGenericException`, `CognitiveComplexity` 위반은 계속 잡히지 않는다(ADR-0020이 받아들인 비용).
 - CodeQL이 필수가 되어 CodeQL 장애가 PR 병합을 막는다.
+- 수정판이 없는 취약점이 새로 공개되면 모든 PR이 실패하고, 예외를 등록하기 전까지 병합이 멈춘다.

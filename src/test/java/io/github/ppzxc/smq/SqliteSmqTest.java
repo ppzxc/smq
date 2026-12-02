@@ -180,11 +180,7 @@ class SqliteSmqTest extends SmqConformanceTest {
                 .clock(() -> {
                     if (hold.get()) {
                         locked.countDown();
-                        try {
-                            release.await();
-                        } catch (InterruptedException e) {
-                            throw new IllegalStateException(e);
-                        }
+                        Uncheck.await(release);
                     }
                     return T0;
                 })
@@ -258,11 +254,7 @@ class SqliteSmqTest extends SmqConformanceTest {
                 .clock(() -> {
                     if (hold.get()) {
                         locked.countDown();
-                        try {
-                            release.await();
-                        } catch (InterruptedException e) {
-                            throw new IllegalStateException(e);
-                        }
+                        Uncheck.await(release);
                     }
                     return T0;
                 })
@@ -337,11 +329,7 @@ class SqliteSmqTest extends SmqConformanceTest {
                 .clock(() -> {
                     if (hold.get()) {
                         locked.countDown();
-                        try {
-                            release.await();
-                        } catch (InterruptedException e) {
-                            throw new IllegalStateException(e);
-                        }
+                        Uncheck.await(release);
                     }
                     return T0;
                 })
@@ -415,11 +403,7 @@ class SqliteSmqTest extends SmqConformanceTest {
                 .clock(() -> {
                     if (hold.get()) {
                         locked.countDown();
-                        try {
-                            release.await();
-                        } catch (InterruptedException e) {
-                            throw new IllegalStateException(e);
-                        }
+                        Uncheck.await(release);
                     }
                     return T0;
                 })
@@ -496,11 +480,7 @@ class SqliteSmqTest extends SmqConformanceTest {
                 .clock(() -> {
                     if (hold.get()) {
                         locked.countDown();
-                        try {
-                            release.await();
-                        } catch (InterruptedException e) {
-                            throw new IllegalStateException(e);
-                        }
+                        Uncheck.await(release);
                     }
                     return T0;
                 })
@@ -574,11 +554,7 @@ class SqliteSmqTest extends SmqConformanceTest {
                 .clock(() -> {
                     if (hold.get()) {
                         locked.countDown();
-                        try {
-                            release.await();
-                        } catch (InterruptedException e) {
-                            throw new IllegalStateException(e);
-                        }
+                        Uncheck.await(release);
                     }
                     return T0;
                 })
@@ -652,11 +628,7 @@ class SqliteSmqTest extends SmqConformanceTest {
                 .clock(() -> {
                     if (hold.get()) {
                         locked.countDown();
-                        try {
-                            release.await();
-                        } catch (InterruptedException e) {
-                            throw new IllegalStateException(e);
-                        }
+                        Uncheck.await(release);
                     }
                     return T0;
                 })

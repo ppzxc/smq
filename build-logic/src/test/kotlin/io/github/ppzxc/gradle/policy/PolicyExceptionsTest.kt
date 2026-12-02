@@ -166,6 +166,26 @@ class PolicyExceptionsTest {
     }
 
     @Test
+    fun verifierAllowsSpotBugsWildcardsOnlyInTestSourceSet() {
+        val wildcardTest = SpotBugsMatch("~.*", "", "XX", "test")
+        val wildcardMain = SpotBugsMatch("~.*", "", "YY")
+        val registry = Registry(
+            emptyList(),
+            emptyList(),
+            listOf(
+                SpotBugsEntry("~.*", "", approval("XX"), "test"),
+                SpotBugsEntry("~.*", "", approval("YY")),
+                SpotBugsEntry("p.C", "", approval("ZZ"), "bench"),
+            ),
+            emptyList(),
+        )
+        val text = PolicyVerifier.verify(registry, emptySet(), today, sources, setOf(wildcardTest, wildcardMain)).joinToString("\n")
+        assertTrue("spotbugs ~.*  YY: wildcard class patterns are allowed only in a test source set" in text, text)
+        assertTrue("[test] ~.*  XX" !in text, text)
+        assertTrue("unknown sourceSet 'bench'" in text, text)
+    }
+
+    @Test
     fun parserReadsEntriesAndFlagsUnknownContent() {
         val file = File.createTempFile("policy", ".xml").apply {
             writeText(

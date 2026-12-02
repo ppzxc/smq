@@ -1,5 +1,7 @@
 package io.github.ppzxc.smq;
 
+import static java.util.Objects.requireNonNull;
+
 import io.github.ppzxc.smq.storage.sqlite.SqliteStorage;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -19,7 +21,7 @@ public final class SchemaSampleGenerator {
                 args.length > 0
                         ? args[0]
                         : "src/test/resources/schema-samples/schema-v" + SqliteStorage.SCHEMA_VERSION + ".db");
-        Files.createDirectories(out.toAbsolutePath().getParent());
+        Files.createDirectories(requireNonNull(out.toAbsolutePath().getParent()));
         Files.deleteIfExists(out);
         generate(out);
         for (final String suffix : List.of("-wal", "-shm", "-journal")) {

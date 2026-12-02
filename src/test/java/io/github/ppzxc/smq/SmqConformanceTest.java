@@ -1,5 +1,8 @@
 package io.github.ppzxc.smq;
 
+import static io.github.ppzxc.smq.Nulls.nullValue;
+import static java.util.Objects.requireNonNull;
+
 import io.github.ppzxc.smq.Settlement.Builder;
 import io.github.ppzxc.smq.storage.Disposition;
 import io.github.ppzxc.smq.storage.Disposition.Kind;
@@ -27,6 +30,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
@@ -102,7 +106,10 @@ abstract class SmqConformanceTest {
         try {
             queue.publish(batch);
             return Long.MAX_VALUE;
-        } catch (NullPointerException expected) {
+        } catch (RuntimeException expected) {
+            if (!(expected instanceof NullPointerException)) {
+                throw expected;
+            }
             return queue.counts().ready();
         }
     }
@@ -3458,7 +3465,7 @@ abstract class SmqConformanceTest {
         c = q.pull(1, Duration.ZERO);
         Assertions.assertThrows(
                 IllegalArgumentException.class,
-                () -> q.extend(c, null),
+                () -> q.extend(c, nullValue()),
                 "Extend should throw IllegalArgumentException.");
     }
 
@@ -3472,7 +3479,7 @@ abstract class SmqConformanceTest {
         q.pull(1, Duration.ZERO);
         Assertions.assertThrows(
                 NullPointerException.class,
-                () -> q.extend(null, Duration.ofSeconds(1L)),
+                () -> q.extend(nullValue(), Duration.ofSeconds(1L)),
                 "Extend should throw NullPointerException.");
     }
 
@@ -4565,7 +4572,7 @@ abstract class SmqConformanceTest {
             evaluate(captureThrowable(() -> new BuilderSettings().leaseDuration(bad)));
         }
         evaluate(captureThrowable(() -> msg("a").withDelay(Duration.ZERO)));
-        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), null)));
+        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullValue())));
         evaluate(new QueueCounts(0L, 1L, 0L));
     }
 
@@ -4590,7 +4597,7 @@ abstract class SmqConformanceTest {
             evaluate(captureThrowable(() -> new BuilderSettings().leaseDuration(bad)));
         }
         evaluate(captureThrowable(() -> msg("a").withDelay(Duration.ZERO)));
-        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), null)));
+        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullValue())));
         evaluate(new QueueCounts(0L, 1L, 0L));
     }
 
@@ -4615,7 +4622,7 @@ abstract class SmqConformanceTest {
             evaluate(captureThrowable(() -> new BuilderSettings().leaseDuration(bad)));
         }
         evaluate(captureThrowable(() -> msg("a").withDelay(Duration.ZERO)));
-        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), null)));
+        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullValue())));
         evaluate(new QueueCounts(0L, 1L, 0L));
     }
 
@@ -4640,7 +4647,7 @@ abstract class SmqConformanceTest {
             evaluate(captureThrowable(() -> new BuilderSettings().leaseDuration(bad)));
         }
         evaluate(captureThrowable(() -> msg("a").withDelay(Duration.ZERO)));
-        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), null)));
+        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullValue())));
         evaluate(new QueueCounts(0L, 1L, 0L));
     }
 
@@ -4665,7 +4672,7 @@ abstract class SmqConformanceTest {
             evaluate(captureThrowable(() -> new BuilderSettings().leaseDuration(bad)));
         }
         evaluate(captureThrowable(() -> msg("a").withDelay(Duration.ZERO)));
-        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), null)));
+        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullValue())));
         evaluate(new QueueCounts(0L, 1L, 0L));
     }
 
@@ -4690,7 +4697,7 @@ abstract class SmqConformanceTest {
             evaluate(captureThrowable(() -> new BuilderSettings().leaseDuration(bad)));
         }
         evaluate(captureThrowable(() -> msg("a").withDelay(Duration.ZERO)));
-        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), null)));
+        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullValue())));
         evaluate(new QueueCounts(0L, 1L, 0L));
     }
 
@@ -4715,7 +4722,7 @@ abstract class SmqConformanceTest {
             Assertions.assertInstanceOf(IllegalArgumentException.class, assertionValue7, String.valueOf(bad));
         }
         evaluate(captureThrowable(() -> msg("a").withDelay(Duration.ZERO)));
-        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), null)));
+        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullValue())));
         evaluate(new QueueCounts(0L, 1L, 0L));
     }
 
@@ -4741,7 +4748,7 @@ abstract class SmqConformanceTest {
         assertionValue8 = captureThrowable(() -> msg("a").withDelay(Duration.ZERO));
         Assertions.assertInstanceOf(
                 IllegalArgumentException.class, assertionValue8, "With delay should throw IllegalArgumentException.");
-        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), null)));
+        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullValue())));
         evaluate(new QueueCounts(0L, 1L, 0L));
     }
 
@@ -4765,7 +4772,7 @@ abstract class SmqConformanceTest {
             evaluate(captureThrowable(() -> new BuilderSettings().leaseDuration(bad)));
         }
         evaluate(captureThrowable(() -> msg("a").withDelay(Duration.ZERO)));
-        assertionValue9 = captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), null));
+        assertionValue9 = captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullValue()));
         Assertions.assertInstanceOf(
                 IllegalArgumentException.class, assertionValue9, "Construction should throw IllegalArgumentException.");
         evaluate(new QueueCounts(0L, 1L, 0L));
@@ -4792,7 +4799,7 @@ abstract class SmqConformanceTest {
             evaluate(captureThrowable(() -> new BuilderSettings().leaseDuration(bad)));
         }
         evaluate(captureThrowable(() -> msg("a").withDelay(Duration.ZERO)));
-        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), null)));
+        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullValue())));
         assertionValue10Argument1 = new QueueCounts(0L, 1L, 0L);
         assertionValue10Argument2 = q.counts();
         Assertions.assertEquals(
@@ -9307,8 +9314,8 @@ abstract class SmqConformanceTest {
             runConcurrently(List.of(
                     () -> extension.set(q.extend(old, Duration.ofSeconds(100L))),
                     () -> again.set(q.pull(1, Duration.ZERO))));
-            extended = extension.get().outcomes().allOk();
-            pulled = !again.get().isEmpty();
+            extended = requireNonNull(extension.get()).outcomes().allOk();
+            pulled = !requireNonNull(again.get()).isEmpty();
             Assertions.assertTrue(extended ^ pulled, "round " + round + " extended=" + extended + " pulled=" + pulled);
         }
     }
@@ -9342,7 +9349,7 @@ abstract class SmqConformanceTest {
         return Assertions.assertThrows(Throwable.class, action);
     }
 
-    private static Object evaluate(final Object value) {
+    private static @Nullable Object evaluate(final @Nullable Object value) {
         return value;
     }
 
@@ -9378,7 +9385,7 @@ abstract class SmqConformanceTest {
         void run() throws Exception;
     }
 
-    private static Object evaluatePmdArgument(final Object value) {
+    private static @Nullable Object evaluatePmdArgument(final @Nullable Object value) {
         return value;
     }
 }

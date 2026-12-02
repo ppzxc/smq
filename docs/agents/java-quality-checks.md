@@ -26,15 +26,15 @@ The `smq.java-quality` Gradle convention plugin owns the versions and settings i
 | | Error Prone `JavaTimeDefaultTimeZone`, `MissingFail` | main, test | error |
 | Multiple | [PMD MUST rules](../../config/pmd/must.xml) | main, test | any violation fails the build |
 | Multiple | [PMD SHOULD rules](../../config/pmd/should.xml) | main, test | any violation fails the build |
-| TOOL-003 | SpotBugs 4.10.5 with maximum effort and low confidence threshold | main | findings fail the build |
-| NUL-001 | NullAway / JSpecify | main | error; only `@NullMarked` code, explicit nullness required |
+| TOOL-003 | SpotBugs 4.10.5 with maximum effort and low confidence threshold | main, test | findings fail the build; test uses `config/spotbugs/exclude-test.xml` |
+| NUL-001 | NullAway / JSpecify | main, test | error; only `@NullMarked` code; explicit nullness marking required in main |
 | STYLE-002 | Spotless with Palantir Java Format 2.103.0 | src main, test Java | `spotlessCheck` is part of `check` |
 
 Error Prone 2.51.0 runs its default checks and the explicitly adopted checks. Main compilation treats warnings as errors; test compilations retain their existing error levels and Korean test scenario names. `InterruptedExceptionSwallowed` is an error in main.
 
 For additional disabled-by-default checks and suggestions, run `./gradlew --rerun-tasks compileJava -PextendedErrorProne`. Diagnostics appear in the console and Gradle problems report (`build/reports/problems/problems-report.html`); this optional compilation can fail on diagnostics. Omit the property for the normal gate.
 
-NullAway 0.14.3 and explicit JSpecify nullness marking are errors for `main` only. Public nullable contracts, runtime null checks, and the non-blocking CodeQL operating policy remain as specified in [ADR 0011](../adr/0011-static-analysis-is-strict-in-main-and-advisory-in-code-scanning.md).
+NullAway 0.14.3 is an error in `main` and `test`; explicit JSpecify nullness marking is required in `main` only. Test classes inherit `@NullMarked` from the main package of the same name, and `HandleTestAssertionLibraries` is on. A test that passes `null` on purpose uses `Nulls.nullValue()`, whose one suppression is in the registry. Public nullable contracts, runtime null checks, and the non-blocking CodeQL operating policy remain as specified in [ADR 0011](../adr/0011-static-analysis-is-strict-in-main-and-advisory-in-code-scanning.md).
 
 Test fixtures retain narrowly scoped PMD suppressions for behavior that the tests or their callers require:
 
@@ -64,11 +64,13 @@ Run `./gradlew pmdMainAll pmdTestAll` for the separate, non-blocking report of a
 
 Every `@SuppressWarnings` needs an approved entry in [`config/policy/policy-exceptions.xml`](../../config/policy/policy-exceptions.xml), which is the only place exceptions are recorded (ADR 0020). `verifyPolicyExceptions` runs in `check`. It rejects a suppression without an entry, an entry without a suppression, duplicates, a blank reason or approver, an expired `reviewBy`, a `reviewBy` more than a year away, and a blanket `@SuppressWarnings("PMD")`. It reruns when the date changes. Rename or move a suppressed member and the build fails until the entry follows it.
 
-`scoped` entries exclude a PMD rule from a whole source set. `generatePolicyRuleSets` writes one ruleset per source set and kind under `build/policy-exceptions/pmd/`, each referencing the MUST, SHOULD, or all ruleset with the scoped rules excluded, and the PMD tasks use those files. The four scoped test rules therefore no longer report new violations in `test`.
+`scoped` entries exclude a PMD rule from a whole source set. `generatePolicyRuleSets` writes one ruleset per source set and kind under `build/policy-exceptions/pmd/`, each referencing the MUST, SHOULD, or all ruleset with the scoped rules excluded, and the PMD tasks use those files. The three scoped test rules therefore no longer report new violations in `test`.
 
 ## SpotBugs report
 
-Run `./gradlew spotbugsMain` to analyze the compiled production classes with SpotBugs 4.10.5. It uses maximum analysis effort and reports findings down to low confidence. The existing `check` task also runs it. Findings without an exclusion registered in `config/policy/policy-exceptions.xml` (`spotbugs` entries) fail the build and appear in `build/reports/spotbugs/main.html`. Linux and Windows CI upload that report as `linux-spotbugs-report` and `windows-spotbugs-report`, respectively.
+Run `./gradlew spotbugsMain` to analyze the compiled production classes with SpotBugs 4.10.5. It uses maximum analysis effort and reports findings down to low confidence. The existing `check` task also runs it. Findings without an exclusion registered in `config/policy/policy-exceptions.xml` (`spotbugs` entries) fail the build and appear in `build/reports/spotbugs/main.html`.
+
+`spotbugsTest` analyzes the compiled test classes the same way and writes `build/reports/spotbugs/test.html`. Its filter, `config/spotbugs/exclude-test.xml`, drops only patterns that are noise in tests (`throws Exception`, ignored results of assertions, casts of fixture results, fixture SQL). Each `<Match>` is recorded in the registry like any other. `verifyPolicyExceptions` checks both filters. Linux and Windows CI upload that report as `linux-spotbugs-report` and `windows-spotbugs-report`, respectively.
 
 ## STYLE-011 comment policy
 

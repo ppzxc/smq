@@ -1,5 +1,7 @@
 package io.github.ppzxc.smq;
 
+import static java.util.Objects.requireNonNull;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -18,6 +20,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
@@ -198,7 +201,8 @@ class SqliteSnapshotTest {
 
     private Set<String> names(final Path directory) throws IOException {
         try (Stream<Path> entries = Files.list(directory)) {
-            return entries.<String>map(e -> e.getFileName().toString()).collect(Collectors.toSet());
+            return entries.<String>map(e -> requireNonNull(e.getFileName()).toString())
+                    .collect(Collectors.toSet());
         }
     }
 
@@ -1531,7 +1535,7 @@ class SqliteSnapshotTest {
         try (Stream<Path> entries = Files.list(this.dir)) {
             return entries.anyMatch(e -> {
                 final String name;
-                name = e.getFileName().toString();
+                name = requireNonNull(e.getFileName()).toString();
                 try {
                     return name.startsWith("smq-snapshot-") && Files.size(e) > 0L;
                 } catch (IOException gone) {
@@ -1605,11 +1609,11 @@ class SqliteSnapshotTest {
         return Assertions.assertThrows(Throwable.class, action);
     }
 
-    private static Object evaluate(final Object value) {
+    private static @Nullable Object evaluate(final @Nullable Object value) {
         return value;
     }
 
-    private static Object evaluatePmdArgument(final Object value) {
+    private static @Nullable Object evaluatePmdArgument(final @Nullable Object value) {
         return value;
     }
 }

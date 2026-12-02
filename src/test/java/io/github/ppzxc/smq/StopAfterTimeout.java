@@ -2,6 +2,7 @@ package io.github.ppzxc.smq;
 
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.extension.ConditionEvaluationResult;
 import org.junit.jupiter.api.extension.ExecutionCondition;
 import org.junit.jupiter.api.extension.ExtensionContext;
@@ -19,7 +20,7 @@ public final class StopAfterTimeout implements ExecutionCondition, TestWatcher {
     }
 
     @Override
-    public void testFailed(ExtensionContext context, final Throwable cause) {
+    public void testFailed(ExtensionContext context, final @Nullable Throwable cause) {
         if (cause instanceof TimeoutException) {
             TIMED_OUT.set(true);
         }

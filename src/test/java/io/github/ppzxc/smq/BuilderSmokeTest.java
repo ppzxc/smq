@@ -1,5 +1,6 @@
 package io.github.ppzxc.smq;
 
+import static java.util.Objects.requireNonNull;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.nio.charset.StandardCharsets;
@@ -72,7 +73,7 @@ class BuilderSmokeTest {
                     publishedId,
                     message.id(),
                     message.publishedAt(),
-                    chunk.leaseDeadline(),
+                    requireNonNull(chunk.leaseDeadline()),
                     settled,
                     counts,
                     emptyBeforeExpiry,

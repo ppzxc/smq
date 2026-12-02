@@ -1,5 +1,7 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
+import static io.github.ppzxc.smq.Nulls.nullValue;
+
 import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.IncompatibleStorageException;
 import io.github.ppzxc.smq.MessageId;
@@ -30,6 +32,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -689,7 +692,7 @@ class SqliteStorageTest {
             final Throwable assertionValue1;
             s.declare("q", QueueOptions.defaults());
             ok = new NewMessage(new byte[] {1}, Map.of());
-            bad = new NewMessage(null, Map.of());
+            bad = new NewMessage(nullValue(), Map.of());
             assertionValue1 =
                     captureThrowable(() -> s.publish("q", List.of(ok, bad), InstantSource.fixed(Instant.EPOCH)));
             Assertions.assertInstanceOf(
@@ -706,7 +709,7 @@ class SqliteStorageTest {
             final long assertionValue2Argument2;
             s.declare("q", QueueOptions.defaults());
             ok = new NewMessage(new byte[] {1}, Map.of());
-            bad = new NewMessage(null, Map.of());
+            bad = new NewMessage(nullValue(), Map.of());
             evaluate(captureThrowable(() -> s.publish("q", List.of(ok, bad), InstantSource.fixed(Instant.EPOCH))));
             assertionValue2Argument2 = s.counts("q").ready();
             Assertions.assertEquals(0L, assertionValue2Argument2, "Ready should match the expected value.");
@@ -1421,7 +1424,7 @@ class SqliteStorageTest {
                 try (Statement st = c.createStatement()) {
                     st.execute("UPDATE message SET headers = X'000000017fffffff'");
                 }
-                return null;
+                return Boolean.TRUE;
             });
             Assertions.assertThrows(
                     SmqStorageException.class,
@@ -1617,11 +1620,11 @@ class SqliteStorageTest {
         return Assertions.assertThrows(Throwable.class, action);
     }
 
-    private static Object evaluate(final Object value) {
+    private static @Nullable Object evaluate(final @Nullable Object value) {
         return value;
     }
 
-    private static Object evaluatePmdArgument(final Object value) {
+    private static @Nullable Object evaluatePmdArgument(final @Nullable Object value) {
         return value;
     }
 }

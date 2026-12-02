@@ -1,0 +1,25 @@
+# 테스트 소스에도 NullAway와 SpotBugs를 강제하고 CodeQL을 필수 체크로 둔다
+
+ADR-0011은 테스트를 NullAway 대상에서 제외하고 CodeQL을 비차단으로 두었다. #292에서 테스트 소스 검사 방안을 다시 측정했다. 테스트는 main과 같은 패키지에 있어 main의 `@NullMarked`가 이미 적용된다. NullAway를 끄면 테스트가 규칙을 어기는지 확인하지 못한다.
+
+## 결정
+
+- NullAway를 테스트에도 error로 강제한다. `HandleTestAssertionLibraries`를 켠다. 명시적 null 표시 요구(`requireExplicitNullMarking`)는 main에만 둔다. 의도적으로 `null`을 넘기는 테스트는 `Nulls.nullValue()`를 쓰고, 이 헬퍼의 억제 하나만 레지스트리에 둔다.
+- SpotBugs를 `spotbugsTest`로 테스트 클래스에도 돌린다. 필터 `config/spotbugs/exclude-test.xml`은 테스트에서 잡음인 패턴만 뺀다: `throws Exception` 선언, 결과를 쓰지 않는 단정, 픽스처 캐스트, 픽스처 SQL. 필터 항목은 레지스트리에 기록하고 `verifyPolicyExceptions`가 두 필터를 모두 대조한다.
+- PMD 테스트 범위 예외 중 `AvoidThrowingRawExceptionTypes`를 풀고 `IllegalStateException`으로 바꾼다. `CloseResource`(183건), `AvoidCatchingGenericException`(44건), `CognitiveComplexity`(14건)는 범위 예외를 유지한다. 고치려면 테스트 구조를 다시 짜야 하고 얻는 것이 작다.
+- CodeQL 작업 이름을 `codeql`로 바꾸고 ruleset "Protect main"의 필수 체크에 넣는다. ADR-0011의 "CodeQL은 비차단" 부분은 이 결정이 대체한다.
+- Qodana는 야간 리포트로 유지한다. 테스트 소스를 검사하려면 recommended 프로파일을 복제한 약 190줄 프로파일이 필요하고, 게이트로 올릴 근거(고유 지적, 5분 이내 웜 실행)는 아직 없다. Gradle 검사가 이미 테스트를 덮는다.
+
+## 측정 (2026-12-02)
+
+| 검사 | 테스트 소스 지적 | 처리 |
+|---|---|---|
+| NullAway | 205건 | `requireNonNull`, `@Nullable` 싱크, `Nulls.nullValue()`, 필드 초기값으로 수정 |
+| SpotBugs | 약 880건 | 필터로 871건 제외, 9건은 코드 수정 |
+| PMD `AvoidThrowingRawExceptionTypes` | 31건 | 수정 |
+
+## 비용
+
+- `evaluate`와 `evaluatePmdArgument` 싱크는 `null`을 받는 `@Nullable Object` 매개변수다. 단정 값이 null인지 보는 테스트가 있어서다.
+- 테스트의 새 `CloseResource`, `AvoidCatchingGenericException`, `CognitiveComplexity` 위반은 계속 잡히지 않는다(ADR-0020이 받아들인 비용).
+- CodeQL이 필수가 되어 CodeQL 장애가 PR 병합을 막는다.

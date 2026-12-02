@@ -1,5 +1,7 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
+import static java.util.Objects.requireNonNull;
+
 import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.IncompatibleStorageException;
 import java.nio.file.Path;
@@ -9,6 +11,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -123,7 +126,7 @@ class SqliteSchemaModuleTest {
                     assertionValue2,
                     "Establish in transaction should throw IncompatibleStorageException.");
             e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue2;
-            final var assertionValue1Argument1 = e.getMessage().startsWith("not an smq database");
+            final var assertionValue1Argument1 = requireNonNull(e.getMessage()).startsWith("not an smq database");
             evaluatePmdArgument(assertionValue1Argument1);
             final var assertionValue1Argument2 = e.getMessage();
             evaluatePmdArgument(assertionValue1Argument2);
@@ -138,7 +141,7 @@ class SqliteSchemaModuleTest {
             exec(c, "PRAGMA application_id = 12345");
             final var assertionValue2 = captureThrowable(() -> establishInTransaction(production(), c));
             e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue2;
-            final var assertionValue1Argument1 = e.getMessage().startsWith("not an smq database");
+            final var assertionValue1Argument1 = requireNonNull(e.getMessage()).startsWith("not an smq database");
             final var assertionValue1Argument2 = e.getMessage();
             Assertions.assertTrue(assertionValue1Argument1, assertionValue1Argument2);
         }
@@ -454,11 +457,11 @@ class SqliteSchemaModuleTest {
         return Assertions.assertThrows(Throwable.class, action);
     }
 
-    private static Object evaluate(final Object value) {
+    private static @Nullable Object evaluate(final @Nullable Object value) {
         return value;
     }
 
-    private static Object evaluatePmdArgument(final Object value) {
+    private static @Nullable Object evaluatePmdArgument(final @Nullable Object value) {
         return value;
     }
 }

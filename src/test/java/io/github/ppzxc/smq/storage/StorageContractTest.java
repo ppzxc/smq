@@ -1,5 +1,8 @@
 package io.github.ppzxc.smq.storage;
 
+import static io.github.ppzxc.smq.Nulls.nullValue;
+import static java.util.Objects.requireNonNull;
+
 import io.github.ppzxc.smq.Message;
 import io.github.ppzxc.smq.MessageId;
 import io.github.ppzxc.smq.Outcome;
@@ -26,6 +29,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -472,12 +476,12 @@ abstract class StorageContractTest {
         redelivery = this.storage.pull("q", 1, LEASE, InstantSource.fixed(atDeadline));
         expectedRedelivery = model.pull(atDeadline, LEASE);
         evaluate(this.storage.settle(
-                oldLease.token(),
+                requireNonNull(oldLease.token()),
                 List.of(new Disposition(oldLease.messages().getFirst().id(), Kind.ACK)),
                 InstantSource.fixed(atDeadline)));
         evaluate(model.settle(oldLease.messages().getFirst().id(), expectedOld.generation()));
         evaluate(this.storage.settle(
-                redelivery.token(),
+                requireNonNull(redelivery.token()),
                 List.of(new Disposition(redelivery.messages().getFirst().id(), Kind.ACK)),
                 InstantSource.fixed(atDeadline)));
         evaluate(model.settle(redelivery.messages().getFirst().id(), expectedRedelivery.generation()));
@@ -513,12 +517,12 @@ abstract class StorageContractTest {
         redelivery = this.storage.pull("q", 1, LEASE, InstantSource.fixed(atDeadline));
         expectedRedelivery = model.pull(atDeadline, LEASE);
         evaluate(this.storage.settle(
-                oldLease.token(),
+                requireNonNull(oldLease.token()),
                 List.of(new Disposition(oldLease.messages().getFirst().id(), Kind.ACK)),
                 InstantSource.fixed(atDeadline)));
         evaluate(model.settle(oldLease.messages().getFirst().id(), expectedOld.generation()));
         evaluate(this.storage.settle(
-                redelivery.token(),
+                requireNonNull(redelivery.token()),
                 List.of(new Disposition(redelivery.messages().getFirst().id(), Kind.ACK)),
                 InstantSource.fixed(atDeadline)));
         evaluate(model.settle(redelivery.messages().getFirst().id(), expectedRedelivery.generation()));
@@ -555,12 +559,12 @@ abstract class StorageContractTest {
         Assertions.assertEquals(
                 assertionValue3Argument1, assertionValue3Argument2, "Messages should match the expected value.");
         evaluate(this.storage.settle(
-                oldLease.token(),
+                requireNonNull(oldLease.token()),
                 List.of(new Disposition(oldLease.messages().getFirst().id(), Kind.ACK)),
                 InstantSource.fixed(atDeadline)));
         evaluate(model.settle(oldLease.messages().getFirst().id(), expectedOld.generation()));
         evaluate(this.storage.settle(
-                redelivery.token(),
+                requireNonNull(redelivery.token()),
                 List.of(new Disposition(redelivery.messages().getFirst().id(), Kind.ACK)),
                 InstantSource.fixed(atDeadline)));
         evaluate(model.settle(redelivery.messages().getFirst().id(), expectedRedelivery.generation()));
@@ -596,12 +600,12 @@ abstract class StorageContractTest {
         Assertions.assertEquals(
                 assertionValue4Argument1, assertionValue4Argument2, "Counts should match the expected value.");
         evaluate(this.storage.settle(
-                oldLease.token(),
+                requireNonNull(oldLease.token()),
                 List.of(new Disposition(oldLease.messages().getFirst().id(), Kind.ACK)),
                 InstantSource.fixed(atDeadline)));
         evaluate(model.settle(oldLease.messages().getFirst().id(), expectedOld.generation()));
         evaluate(this.storage.settle(
-                redelivery.token(),
+                requireNonNull(redelivery.token()),
                 List.of(new Disposition(redelivery.messages().getFirst().id(), Kind.ACK)),
                 InstantSource.fixed(atDeadline)));
         evaluate(model.settle(redelivery.messages().getFirst().id(), expectedRedelivery.generation()));
@@ -632,13 +636,13 @@ abstract class StorageContractTest {
         redelivery = this.storage.pull("q", 1, LEASE, InstantSource.fixed(atDeadline));
         expectedRedelivery = model.pull(atDeadline, LEASE);
         evaluate(this.storage.settle(
-                oldLease.token(),
+                requireNonNull(oldLease.token()),
                 List.of(new Disposition(oldLease.messages().getFirst().id(), Kind.ACK)),
                 InstantSource.fixed(atDeadline)));
         assertionValue5Argument2 = model.settle(oldLease.messages().getFirst().id(), expectedOld.generation());
         Assertions.assertEquals(Outcome.STALE, assertionValue5Argument2, "Settlement should match the expected value.");
         evaluate(this.storage.settle(
-                redelivery.token(),
+                requireNonNull(redelivery.token()),
                 List.of(new Disposition(redelivery.messages().getFirst().id(), Kind.ACK)),
                 InstantSource.fixed(atDeadline)));
         evaluate(model.settle(redelivery.messages().getFirst().id(), expectedRedelivery.generation()));
@@ -670,14 +674,14 @@ abstract class StorageContractTest {
         redelivery = this.storage.pull("q", 1, LEASE, InstantSource.fixed(atDeadline));
         expectedRedelivery = model.pull(atDeadline, LEASE);
         stale = this.storage.settle(
-                oldLease.token(),
+                requireNonNull(oldLease.token()),
                 List.of(new Disposition(oldLease.messages().getFirst().id(), Kind.ACK)),
                 InstantSource.fixed(atDeadline));
         evaluate(model.settle(oldLease.messages().getFirst().id(), expectedOld.generation()));
         assertionValue6Argument2 = stale.getFirst().outcome();
         Assertions.assertEquals(Outcome.STALE, assertionValue6Argument2, "Outcome should match the expected value.");
         evaluate(this.storage.settle(
-                redelivery.token(),
+                requireNonNull(redelivery.token()),
                 List.of(new Disposition(redelivery.messages().getFirst().id(), Kind.ACK)),
                 InstantSource.fixed(atDeadline)));
         evaluate(model.settle(redelivery.messages().getFirst().id(), expectedRedelivery.generation()));
@@ -708,12 +712,12 @@ abstract class StorageContractTest {
         redelivery = this.storage.pull("q", 1, LEASE, InstantSource.fixed(atDeadline));
         expectedRedelivery = model.pull(atDeadline, LEASE);
         evaluate(this.storage.settle(
-                oldLease.token(),
+                requireNonNull(oldLease.token()),
                 List.of(new Disposition(oldLease.messages().getFirst().id(), Kind.ACK)),
                 InstantSource.fixed(atDeadline)));
         evaluate(model.settle(oldLease.messages().getFirst().id(), expectedOld.generation()));
         evaluate(this.storage.settle(
-                redelivery.token(),
+                requireNonNull(redelivery.token()),
                 List.of(new Disposition(redelivery.messages().getFirst().id(), Kind.ACK)),
                 InstantSource.fixed(atDeadline)));
         assertionValue7Argument2 = model.settle(redelivery.messages().getFirst().id(), expectedRedelivery.generation());
@@ -746,12 +750,12 @@ abstract class StorageContractTest {
         redelivery = this.storage.pull("q", 1, LEASE, InstantSource.fixed(atDeadline));
         expectedRedelivery = model.pull(atDeadline, LEASE);
         evaluate(this.storage.settle(
-                oldLease.token(),
+                requireNonNull(oldLease.token()),
                 List.of(new Disposition(oldLease.messages().getFirst().id(), Kind.ACK)),
                 InstantSource.fixed(atDeadline)));
         evaluate(model.settle(oldLease.messages().getFirst().id(), expectedOld.generation()));
         current = this.storage.settle(
-                redelivery.token(),
+                requireNonNull(redelivery.token()),
                 List.of(new Disposition(redelivery.messages().getFirst().id(), Kind.ACK)),
                 InstantSource.fixed(atDeadline));
         evaluate(model.settle(redelivery.messages().getFirst().id(), expectedRedelivery.generation()));
@@ -785,12 +789,12 @@ abstract class StorageContractTest {
         redelivery = this.storage.pull("q", 1, LEASE, InstantSource.fixed(atDeadline));
         expectedRedelivery = model.pull(atDeadline, LEASE);
         evaluate(this.storage.settle(
-                oldLease.token(),
+                requireNonNull(oldLease.token()),
                 List.of(new Disposition(oldLease.messages().getFirst().id(), Kind.ACK)),
                 InstantSource.fixed(atDeadline)));
         evaluate(model.settle(oldLease.messages().getFirst().id(), expectedOld.generation()));
         evaluate(this.storage.settle(
-                redelivery.token(),
+                requireNonNull(redelivery.token()),
                 List.of(new Disposition(redelivery.messages().getFirst().id(), Kind.ACK)),
                 InstantSource.fixed(atDeadline)));
         evaluate(model.settle(redelivery.messages().getFirst().id(), expectedRedelivery.generation()));
@@ -827,12 +831,12 @@ abstract class StorageContractTest {
         redelivery = this.storage.pull("q", 1, LEASE, InstantSource.fixed(atDeadline));
         expectedRedelivery = model.pull(atDeadline, LEASE);
         evaluate(this.storage.settle(
-                oldLease.token(),
+                requireNonNull(oldLease.token()),
                 List.of(new Disposition(oldLease.messages().getFirst().id(), Kind.ACK)),
                 InstantSource.fixed(atDeadline)));
         evaluate(model.settle(oldLease.messages().getFirst().id(), expectedOld.generation()));
         evaluate(this.storage.settle(
-                redelivery.token(),
+                requireNonNull(redelivery.token()),
                 List.of(new Disposition(redelivery.messages().getFirst().id(), Kind.ACK)),
                 InstantSource.fixed(atDeadline)));
         evaluate(model.settle(redelivery.messages().getFirst().id(), expectedRedelivery.generation()));
@@ -861,7 +865,7 @@ abstract class StorageContractTest {
             settle = executor.submit(() -> {
                 start.await();
                 return this.storage.settle(
-                        old.token(),
+                        requireNonNull(old.token()),
                         List.of(new Disposition(old.messages().getFirst().id(), Kind.ACK)),
                         InstantSource.fixed(T0.plus(LEASE)));
             });
@@ -913,7 +917,7 @@ abstract class StorageContractTest {
             settle = executor.submit(() -> {
                 start.await();
                 return this.storage.settle(
-                        old.token(),
+                        requireNonNull(old.token()),
                         List.of(new Disposition(old.messages().getFirst().id(), Kind.ACK)),
                         InstantSource.fixed(T0.plus(LEASE)));
             });
@@ -965,7 +969,7 @@ abstract class StorageContractTest {
             settle = executor.submit(() -> {
                 start.await();
                 return this.storage.settle(
-                        old.token(),
+                        requireNonNull(old.token()),
                         List.of(new Disposition(old.messages().getFirst().id(), Kind.ACK)),
                         InstantSource.fixed(T0.plus(LEASE)));
             });
@@ -1018,7 +1022,7 @@ abstract class StorageContractTest {
             settle = executor.submit(() -> {
                 start.await();
                 return this.storage.settle(
-                        old.token(),
+                        requireNonNull(old.token()),
                         List.of(new Disposition(old.messages().getFirst().id(), Kind.ACK)),
                         InstantSource.fixed(T0.plus(LEASE)));
             });
@@ -1072,7 +1076,7 @@ abstract class StorageContractTest {
             settle = executor.submit(() -> {
                 start.await();
                 return this.storage.settle(
-                        old.token(),
+                        requireNonNull(old.token()),
                         List.of(new Disposition(old.messages().getFirst().id(), Kind.ACK)),
                         InstantSource.fixed(T0.plus(LEASE)));
             });
@@ -1124,7 +1128,7 @@ abstract class StorageContractTest {
                 try {
                     release.await();
                 } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+                    throw new IllegalStateException(e);
                 }
                 return T0;
             }));
@@ -1165,7 +1169,7 @@ abstract class StorageContractTest {
                 try {
                     release.await();
                 } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+                    throw new IllegalStateException(e);
                 }
                 return T0;
             }));
@@ -1206,7 +1210,7 @@ abstract class StorageContractTest {
                 try {
                     release.await();
                 } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+                    throw new IllegalStateException(e);
                 }
                 return T0;
             }));
@@ -1248,7 +1252,7 @@ abstract class StorageContractTest {
                 try {
                     release.await();
                 } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+                    throw new IllegalStateException(e);
                 }
                 return T0;
             }));
@@ -1307,7 +1311,7 @@ abstract class StorageContractTest {
                 try {
                     release.await();
                 } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+                    throw new IllegalStateException(e);
                 }
                 return T0;
             }));
@@ -1367,7 +1371,7 @@ abstract class StorageContractTest {
                 try {
                     release.await();
                 } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+                    throw new IllegalStateException(e);
                 }
                 return T0;
             }));
@@ -1426,7 +1430,7 @@ abstract class StorageContractTest {
                 try {
                     release.await();
                 } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+                    throw new IllegalStateException(e);
                 }
                 return T0;
             }));
@@ -1488,7 +1492,7 @@ abstract class StorageContractTest {
                 try {
                     release.await();
                 } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+                    throw new IllegalStateException(e);
                 }
                 return T0;
             }));
@@ -1540,7 +1544,9 @@ abstract class StorageContractTest {
                 .getFirst();
         pulled = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
         this.afterLockWait(clock -> this.storage.settle(
-                pulled.token(), List.of(new Disposition(id, Kind.NACK, Duration.ofSeconds(5L))), clock));
+                requireNonNull(pulled.token()),
+                List.of(new Disposition(id, Kind.NACK, Duration.ofSeconds(5L))),
+                clock));
         assertionValue1Argument1 = this.storage
                 .pull("q", 10, LEASE, InstantSource.fixed(T0.plusSeconds(64L)))
                 .messages()
@@ -1565,7 +1571,9 @@ abstract class StorageContractTest {
                 .getFirst();
         pulled = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
         this.afterLockWait(clock -> this.storage.settle(
-                pulled.token(), List.of(new Disposition(id, Kind.NACK, Duration.ofSeconds(5L))), clock));
+                requireNonNull(pulled.token()),
+                List.of(new Disposition(id, Kind.NACK, Duration.ofSeconds(5L))),
+                clock));
         evaluate(this.storage
                 .pull("q", 10, LEASE, InstantSource.fixed(T0.plusSeconds(64L)))
                 .messages()
@@ -1595,7 +1603,7 @@ abstract class StorageContractTest {
                 try {
                     release.await();
                 } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+                    throw new IllegalStateException(e);
                 }
                 return T0;
             }));
@@ -1831,7 +1839,7 @@ abstract class StorageContractTest {
         final Throwable assertionValue1;
         this.storage.declare("q", QueueOptions.defaults());
         ok = message(1);
-        bad = new NewMessage(null, Map.of());
+        bad = new NewMessage(nullValue(), Map.of());
         assertionValue1 = captureThrowable(() -> this.storage.publish("q", List.of(ok, bad), InstantSource.fixed(T0)));
         Assertions.assertInstanceOf(RuntimeException.class, assertionValue1, "Publish should throw RuntimeException.");
     }
@@ -1844,7 +1852,7 @@ abstract class StorageContractTest {
         final long assertionValue2Argument2;
         this.storage.declare("q", QueueOptions.defaults());
         ok = message(1);
-        bad = new NewMessage(null, Map.of());
+        bad = new NewMessage(nullValue(), Map.of());
         evaluate(captureThrowable(() -> this.storage.publish("q", List.of(ok, bad), InstantSource.fixed(T0))));
         assertionValue2Argument2 = this.storage.counts("q").ready();
         Assertions.assertEquals(0L, assertionValue2Argument2, "Ready should match the expected value.");
@@ -2034,10 +2042,11 @@ abstract class StorageContractTest {
         this.storage.publish("q", List.of(message(1)), InstantSource.fixed(T0));
         pulled = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
         id = pulled.messages().getFirst().id();
-        this.storage.settle(pulled.token(), List.of(new Disposition(id, Kind.ACK)), InstantSource.fixed(T0));
+        this.storage.settle(
+                requireNonNull(pulled.token()), List.of(new Disposition(id, Kind.ACK)), InstantSource.fixed(T0));
         now = T0.plusSeconds(1L);
         d = Duration.ofSeconds(30L);
-        extended = this.storage.extend(pulled.token(), List.of(id), d, InstantSource.fixed(now));
+        extended = this.storage.extend(requireNonNull(pulled.token()), List.of(id), d, InstantSource.fixed(now));
         Assertions.assertEquals(
                 now.plus(d), extended.leaseDeadline(), "Lease deadline should match the expected value.");
     }
@@ -2054,10 +2063,11 @@ abstract class StorageContractTest {
         this.storage.publish("q", List.of(message(1)), InstantSource.fixed(T0));
         pulled = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
         id = pulled.messages().getFirst().id();
-        this.storage.settle(pulled.token(), List.of(new Disposition(id, Kind.ACK)), InstantSource.fixed(T0));
+        this.storage.settle(
+                requireNonNull(pulled.token()), List.of(new Disposition(id, Kind.ACK)), InstantSource.fixed(T0));
         now = T0.plusSeconds(1L);
         d = Duration.ofSeconds(30L);
-        extended = this.storage.extend(pulled.token(), List.of(id), d, InstantSource.fixed(now));
+        extended = this.storage.extend(requireNonNull(pulled.token()), List.of(id), d, InstantSource.fixed(now));
         Assertions.assertEquals(
                 List.of(new Result(id, Outcome.STALE)), extended.results(), "Results should match the expected value.");
     }
@@ -2080,7 +2090,8 @@ abstract class StorageContractTest {
         second = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0.plus(LEASE)));
         assertionValue1Argument2 = second.messages().getFirst().id();
         Assertions.assertEquals(a, assertionValue1Argument2, "Message ID should match the expected value.");
-        late = this.storage.extend(first.token(), List.of(a, b), LEASE, InstantSource.fixed(T0.plusSeconds(12L)));
+        late = this.storage.extend(
+                requireNonNull(first.token()), List.of(a, b), LEASE, InstantSource.fixed(T0.plusSeconds(12L)));
         evaluate(List.of(new Result(a, Outcome.STALE), new Result(b, Outcome.STALE)));
         evaluate(late.results());
         evaluate(new QueueCounts(0L, 2L, 0L));
@@ -2104,7 +2115,8 @@ abstract class StorageContractTest {
         a = first.messages().get(0).id();
         b = first.messages().get(1).id();
         evaluate(this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0.plus(LEASE))));
-        late = this.storage.extend(first.token(), List.of(a, b), LEASE, InstantSource.fixed(T0.plusSeconds(12L)));
+        late = this.storage.extend(
+                requireNonNull(first.token()), List.of(a, b), LEASE, InstantSource.fixed(T0.plusSeconds(12L)));
         assertionValue2Argument1 = List.of(new Result(a, Outcome.STALE), new Result(b, Outcome.STALE));
         assertionValue2Argument2 = late.results();
         Assertions.assertEquals(
@@ -2130,7 +2142,8 @@ abstract class StorageContractTest {
         a = first.messages().get(0).id();
         b = first.messages().get(1).id();
         evaluate(this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0.plus(LEASE))));
-        late = this.storage.extend(first.token(), List.of(a, b), LEASE, InstantSource.fixed(T0.plusSeconds(12L)));
+        late = this.storage.extend(
+                requireNonNull(first.token()), List.of(a, b), LEASE, InstantSource.fixed(T0.plusSeconds(12L)));
         evaluate(List.of(new Result(a, Outcome.STALE), new Result(b, Outcome.STALE)));
         evaluate(late.results());
         assertionValue3Argument1 = new QueueCounts(0L, 2L, 0L);
@@ -2158,7 +2171,8 @@ abstract class StorageContractTest {
         a = first.messages().get(0).id();
         b = first.messages().get(1).id();
         evaluate(this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0.plus(LEASE))));
-        late = this.storage.extend(first.token(), List.of(a, b), LEASE, InstantSource.fixed(T0.plusSeconds(12L)));
+        late = this.storage.extend(
+                requireNonNull(first.token()), List.of(a, b), LEASE, InstantSource.fixed(T0.plusSeconds(12L)));
         evaluate(List.of(new Result(a, Outcome.STALE), new Result(b, Outcome.STALE)));
         evaluate(late.results());
         evaluate(new QueueCounts(0L, 2L, 0L));
@@ -2188,8 +2202,11 @@ abstract class StorageContractTest {
         b = first.messages().get(1).id();
         second = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0.plus(LEASE)));
         this.storage.settle(
-                second.token(), List.of(new Disposition(a, Kind.ACK)), InstantSource.fixed(T0.plusSeconds(11L)));
-        late = this.storage.extend(first.token(), List.of(b), LEASE, InstantSource.fixed(T0.plusSeconds(12L)));
+                requireNonNull(second.token()),
+                List.of(new Disposition(a, Kind.ACK)),
+                InstantSource.fixed(T0.plusSeconds(11L)));
+        late = this.storage.extend(
+                requireNonNull(first.token()), List.of(b), LEASE, InstantSource.fixed(T0.plusSeconds(12L)));
         assertionValue1Argument1 = List.of(new Result(b, Outcome.STALE));
         assertionValue1Argument2 = late.results();
         Assertions.assertEquals(
@@ -2216,8 +2233,11 @@ abstract class StorageContractTest {
         b = first.messages().get(1).id();
         second = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0.plus(LEASE)));
         this.storage.settle(
-                second.token(), List.of(new Disposition(a, Kind.ACK)), InstantSource.fixed(T0.plusSeconds(11L)));
-        late = this.storage.extend(first.token(), List.of(b), LEASE, InstantSource.fixed(T0.plusSeconds(12L)));
+                requireNonNull(second.token()),
+                List.of(new Disposition(a, Kind.ACK)),
+                InstantSource.fixed(T0.plusSeconds(11L)));
+        late = this.storage.extend(
+                requireNonNull(first.token()), List.of(b), LEASE, InstantSource.fixed(T0.plusSeconds(12L)));
         evaluate(List.of(new Result(b, Outcome.STALE)));
         evaluate(late.results());
         assertionValue2Argument1 = new QueueCounts(0L, 1L, 0L);
@@ -2246,8 +2266,11 @@ abstract class StorageContractTest {
         b = first.messages().get(1).id();
         second = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0.plus(LEASE)));
         this.storage.settle(
-                second.token(), List.of(new Disposition(a, Kind.ACK)), InstantSource.fixed(T0.plusSeconds(11L)));
-        late = this.storage.extend(first.token(), List.of(b), LEASE, InstantSource.fixed(T0.plusSeconds(12L)));
+                requireNonNull(second.token()),
+                List.of(new Disposition(a, Kind.ACK)),
+                InstantSource.fixed(T0.plusSeconds(11L)));
+        late = this.storage.extend(
+                requireNonNull(first.token()), List.of(b), LEASE, InstantSource.fixed(T0.plusSeconds(12L)));
         evaluate(List.of(new Result(b, Outcome.STALE)));
         evaluate(late.results());
         evaluate(new QueueCounts(0L, 1L, 0L));
@@ -2284,7 +2307,7 @@ abstract class StorageContractTest {
                 .pull("q", 1, LEASE, InstantSource.fixed(T0.plus(LEASE)))
                 .deadLettersRemain();
         Assertions.assertTrue(assertionValue1Argument1, "Dead letters should remain.");
-        late = this.storage.extend(first.token(), ids, LEASE, InstantSource.fixed(T0.plusSeconds(12L)));
+        late = this.storage.extend(requireNonNull(first.token()), ids, LEASE, InstantSource.fixed(T0.plusSeconds(12L)));
         evaluate(late.results().stream().allMatch(r -> r.outcome() == Outcome.STALE));
         third = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0.plusSeconds(15L)));
         evaluate(third.deadLettersRemain());
@@ -2316,7 +2339,7 @@ abstract class StorageContractTest {
         evaluate(this.storage
                 .pull("q", 1, LEASE, InstantSource.fixed(T0.plus(LEASE)))
                 .deadLettersRemain());
-        late = this.storage.extend(first.token(), ids, LEASE, InstantSource.fixed(T0.plusSeconds(12L)));
+        late = this.storage.extend(requireNonNull(first.token()), ids, LEASE, InstantSource.fixed(T0.plusSeconds(12L)));
         assertionValue2Argument1 = late.results().stream().allMatch(r -> r.outcome() == Outcome.STALE);
         Assertions.assertTrue(assertionValue2Argument1, "All late settlements should be stale.");
         third = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0.plusSeconds(15L)));
@@ -2349,7 +2372,7 @@ abstract class StorageContractTest {
         evaluate(this.storage
                 .pull("q", 1, LEASE, InstantSource.fixed(T0.plus(LEASE)))
                 .deadLettersRemain());
-        late = this.storage.extend(first.token(), ids, LEASE, InstantSource.fixed(T0.plusSeconds(12L)));
+        late = this.storage.extend(requireNonNull(first.token()), ids, LEASE, InstantSource.fixed(T0.plusSeconds(12L)));
         evaluate(late.results().stream().allMatch(r -> r.outcome() == Outcome.STALE));
         third = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0.plusSeconds(15L)));
         assertionValue3Argument1 = third.deadLettersRemain();
@@ -2383,7 +2406,7 @@ abstract class StorageContractTest {
         evaluate(this.storage
                 .pull("q", 1, LEASE, InstantSource.fixed(T0.plus(LEASE)))
                 .deadLettersRemain());
-        late = this.storage.extend(first.token(), ids, LEASE, InstantSource.fixed(T0.plusSeconds(12L)));
+        late = this.storage.extend(requireNonNull(first.token()), ids, LEASE, InstantSource.fixed(T0.plusSeconds(12L)));
         evaluate(late.results().stream().allMatch(r -> r.outcome() == Outcome.STALE));
         third = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0.plusSeconds(15L)));
         evaluate(third.deadLettersRemain());
@@ -2405,7 +2428,7 @@ abstract class StorageContractTest {
         pulled = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
         id = pulled.messages().getFirst().id();
         now = T0.plus(LEASE).plusSeconds(5L);
-        extended = this.storage.extend(pulled.token(), List.of(id), LEASE, InstantSource.fixed(now));
+        extended = this.storage.extend(requireNonNull(pulled.token()), List.of(id), LEASE, InstantSource.fixed(now));
         Assertions.assertEquals(
                 List.of(new Result(id, Outcome.OK)), extended.results(), "Results should match the expected value.");
     }
@@ -2421,7 +2444,7 @@ abstract class StorageContractTest {
         pulled = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
         id = pulled.messages().getFirst().id();
         now = T0.plus(LEASE).plusSeconds(5L);
-        this.storage.extend(pulled.token(), List.of(id), LEASE, InstantSource.fixed(now));
+        this.storage.extend(requireNonNull(pulled.token()), List.of(id), LEASE, InstantSource.fixed(now));
         Assertions.assertEquals(1L, this.storage.counts("q").leased(), "Leased should match the expected value.");
     }
 
@@ -2437,7 +2460,8 @@ abstract class StorageContractTest {
         pulled = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
         id = pulled.messages().getFirst().id();
         justBefore = T0.plus(LEASE).minusNanos(1L);
-        before = this.storage.extend(pulled.token(), List.of(id), LEASE, InstantSource.fixed(justBefore));
+        before = this.storage.extend(
+                requireNonNull(pulled.token()), List.of(id), LEASE, InstantSource.fixed(justBefore));
         Assertions.assertEquals(
                 List.of(new Result(id, Outcome.OK)), before.results(), "Results should match the expected value.");
     }
@@ -2455,8 +2479,10 @@ abstract class StorageContractTest {
         pulled = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
         id = pulled.messages().getFirst().id();
         justBefore = T0.plus(LEASE).minusNanos(1L);
-        before = this.storage.extend(pulled.token(), List.of(id), LEASE, InstantSource.fixed(justBefore));
-        exactly = this.storage.extend(pulled.token(), List.of(id), LEASE, InstantSource.fixed(before.leaseDeadline()));
+        before = this.storage.extend(
+                requireNonNull(pulled.token()), List.of(id), LEASE, InstantSource.fixed(justBefore));
+        exactly = this.storage.extend(
+                requireNonNull(pulled.token()), List.of(id), LEASE, InstantSource.fixed(before.leaseDeadline()));
         Assertions.assertEquals(
                 List.of(new Result(id, Outcome.STALE)), exactly.results(), "Results should match the expected value.");
     }
@@ -2479,7 +2505,7 @@ abstract class StorageContractTest {
         assertionValue1Argument2 = current.messages().size();
         Assertions.assertEquals(1, assertionValue1Argument2, "Size should match the expected value.");
         evaluate(this.storage.settle(
-                first.token(), List.of(new Disposition(id, Kind.ACK)), InstantSource.fixed(second)));
+                requireNonNull(first.token()), List.of(new Disposition(id, Kind.ACK)), InstantSource.fixed(second)));
         evaluate(List.of(new Result(id, Outcome.STALE)));
         evaluate(new QueueCounts(0L, 1L, 0L));
         expired = second.plus(LEASE);
@@ -2504,8 +2530,8 @@ abstract class StorageContractTest {
         id = first.messages().getFirst().id();
         second = T0.plus(LEASE);
         evaluate(this.storage.pull("q", 1, LEASE, InstantSource.fixed(second)));
-        results =
-                this.storage.settle(first.token(), List.of(new Disposition(id, Kind.ACK)), InstantSource.fixed(second));
+        results = this.storage.settle(
+                requireNonNull(first.token()), List.of(new Disposition(id, Kind.ACK)), InstantSource.fixed(second));
         assertionValue2Argument1 = List.of(new Result(id, Outcome.STALE));
         Assertions.assertEquals(assertionValue2Argument1, results, "Results should match the expected value.");
         evaluate(new QueueCounts(0L, 1L, 0L));
@@ -2532,7 +2558,7 @@ abstract class StorageContractTest {
         second = T0.plus(LEASE);
         evaluate(this.storage.pull("q", 1, LEASE, InstantSource.fixed(second)));
         evaluate(this.storage.settle(
-                first.token(), List.of(new Disposition(id, Kind.ACK)), InstantSource.fixed(second)));
+                requireNonNull(first.token()), List.of(new Disposition(id, Kind.ACK)), InstantSource.fixed(second)));
         evaluate(List.of(new Result(id, Outcome.STALE)));
         assertionValue3Argument1 = new QueueCounts(0L, 1L, 0L);
         assertionValue3Argument2 = this.storage.counts("q");
@@ -2560,7 +2586,7 @@ abstract class StorageContractTest {
         second = T0.plus(LEASE);
         evaluate(this.storage.pull("q", 1, LEASE, InstantSource.fixed(second)));
         evaluate(this.storage.settle(
-                first.token(), List.of(new Disposition(id, Kind.ACK)), InstantSource.fixed(second)));
+                requireNonNull(first.token()), List.of(new Disposition(id, Kind.ACK)), InstantSource.fixed(second)));
         evaluate(List.of(new Result(id, Outcome.STALE)));
         evaluate(new QueueCounts(0L, 1L, 0L));
         expired = second.plus(LEASE);
@@ -2584,7 +2610,7 @@ abstract class StorageContractTest {
         acked = pulled.messages().get(0).id();
         rejected = pulled.messages().get(1).id();
         assertionValue1 = captureThrowable(() -> this.storage.settle(
-                pulled.token(),
+                requireNonNull(pulled.token()),
                 List.of(new Disposition(acked, Kind.ACK), new Disposition(rejected, Kind.REJECT)),
                 InstantSource.fixed(T0)));
         Assertions.assertInstanceOf(RuntimeException.class, assertionValue1, "Settle should throw RuntimeException.");
@@ -2609,7 +2635,7 @@ abstract class StorageContractTest {
         acked = pulled.messages().get(0).id();
         rejected = pulled.messages().get(1).id();
         evaluate(captureThrowable(() -> this.storage.settle(
-                pulled.token(),
+                requireNonNull(pulled.token()),
                 List.of(new Disposition(acked, Kind.ACK), new Disposition(rejected, Kind.REJECT)),
                 InstantSource.fixed(T0))));
         assertionValue2Argument1 = new QueueCounts(0L, 2L, 0L);
@@ -2635,7 +2661,7 @@ abstract class StorageContractTest {
         acked = pulled.messages().get(0).id();
         rejected = pulled.messages().get(1).id();
         evaluate(captureThrowable(() -> this.storage.settle(
-                pulled.token(),
+                requireNonNull(pulled.token()),
                 List.of(new Disposition(acked, Kind.ACK), new Disposition(rejected, Kind.REJECT)),
                 InstantSource.fixed(T0))));
         evaluate(new QueueCounts(0L, 2L, 0L));
@@ -2657,7 +2683,7 @@ abstract class StorageContractTest {
         pulled = this.storage.pull("q", 2, LEASE, InstantSource.fixed(T0));
         nearMaximum = Instant.MAX.minusSeconds(2L);
         assertionValue1 = captureThrowable(() -> this.storage.settle(
-                pulled.token(),
+                requireNonNull(pulled.token()),
                 List.of(
                         new Disposition(pulled.messages().get(0).id(), Kind.ACK),
                         new Disposition(pulled.messages().get(1).id(), Kind.NACK, Duration.ofSeconds(3L))),
@@ -2667,7 +2693,7 @@ abstract class StorageContractTest {
         evaluate(new QueueCounts(0L, 2L, 0L));
         evaluate(this.storage
                 .settle(
-                        pulled.token(),
+                        requireNonNull(pulled.token()),
                         pulled.messages().stream()
                                 .map(message -> new Disposition(message.id(), Kind.ACK))
                                 .toList(),
@@ -2689,7 +2715,7 @@ abstract class StorageContractTest {
         pulled = this.storage.pull("q", 2, LEASE, InstantSource.fixed(T0));
         nearMaximum = Instant.MAX.minusSeconds(2L);
         evaluate(captureThrowable(() -> this.storage.settle(
-                pulled.token(),
+                requireNonNull(pulled.token()),
                 List.of(
                         new Disposition(pulled.messages().get(0).id(), Kind.ACK),
                         new Disposition(pulled.messages().get(1).id(), Kind.NACK, Duration.ofSeconds(3L))),
@@ -2700,7 +2726,7 @@ abstract class StorageContractTest {
                 assertionValue2Argument1, assertionValue2Argument2, "Counts should match the expected value.");
         evaluate(this.storage
                 .settle(
-                        pulled.token(),
+                        requireNonNull(pulled.token()),
                         pulled.messages().stream()
                                 .map(message -> new Disposition(message.id(), Kind.ACK))
                                 .toList(),
@@ -2722,7 +2748,7 @@ abstract class StorageContractTest {
         pulled = this.storage.pull("q", 2, LEASE, InstantSource.fixed(T0));
         nearMaximum = Instant.MAX.minusSeconds(2L);
         evaluate(captureThrowable(() -> this.storage.settle(
-                pulled.token(),
+                requireNonNull(pulled.token()),
                 List.of(
                         new Disposition(pulled.messages().get(0).id(), Kind.ACK),
                         new Disposition(pulled.messages().get(1).id(), Kind.NACK, Duration.ofSeconds(3L))),
@@ -2731,7 +2757,7 @@ abstract class StorageContractTest {
         assertionValue3Argument1 = List.of(Outcome.OK, Outcome.OK);
         assertionValue3Argument2 = this.storage
                 .settle(
-                        pulled.token(),
+                        requireNonNull(pulled.token()),
                         pulled.messages().stream()
                                 .map(message -> new Disposition(message.id(), Kind.ACK))
                                 .toList(),
@@ -2776,7 +2802,7 @@ abstract class StorageContractTest {
         return Assertions.assertThrows(Throwable.class, action);
     }
 
-    private static Object evaluate(final Object value) {
+    private static @Nullable Object evaluate(final @Nullable Object value) {
         return value;
     }
 
@@ -2833,7 +2859,7 @@ abstract class StorageContractTest {
         private record Lease(long generation, Instant deadline) {}
     }
 
-    private static Object evaluatePmdArgument(final Object value) {
+    private static @Nullable Object evaluatePmdArgument(final @Nullable Object value) {
         return value;
     }
 }

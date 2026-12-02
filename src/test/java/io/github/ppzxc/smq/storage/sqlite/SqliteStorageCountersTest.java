@@ -1,5 +1,7 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
+import static java.util.Objects.requireNonNull;
+
 import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.QueueCounts;
 import io.github.ppzxc.smq.QueueNotFoundException;
@@ -16,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -222,7 +225,7 @@ class SqliteStorageCountersTest {
                                             default -> new Disposition(m.id(), Kind.REJECT);
                                         });
                             });
-                            s.settle(settled.token(), items, InstantSource.fixed(now));
+                            s.settle(requireNonNull(settled.token()), items, InstantSource.fixed(now));
                         }
                         break;
                     case 4:
@@ -232,7 +235,7 @@ class SqliteStorageCountersTest {
                             current = held.get(random.nextInt(held.size()));
                             at = now;
                             s.extend(
-                                    current.token(),
+                                    requireNonNull(current.token()),
                                     current.messages().stream().map(m -> m.id()).toList(),
                                     LEASE,
                                     InstantSource.fixed(at));
@@ -431,11 +434,11 @@ class SqliteStorageCountersTest {
         return Assertions.assertThrows(Throwable.class, action);
     }
 
-    private static Object evaluate(final Object value) {
+    private static @Nullable Object evaluate(final @Nullable Object value) {
         return value;
     }
 
-    private static Object evaluatePmdArgument(final Object value) {
+    private static @Nullable Object evaluatePmdArgument(final @Nullable Object value) {
         return value;
     }
 }

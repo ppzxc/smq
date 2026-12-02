@@ -23,6 +23,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
@@ -38,7 +39,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 class SqliteSmqTest extends SmqConformanceTest {
 
     @Parameter
-    Durability durability;
+    Durability durability = Durability.POWER_LOSS;
 
     private final List<Smq> direct = new ArrayList<>();
 
@@ -182,7 +183,7 @@ class SqliteSmqTest extends SmqConformanceTest {
                         try {
                             release.await();
                         } catch (InterruptedException e) {
-                            throw new RuntimeException(e);
+                            throw new IllegalStateException(e);
                         }
                     }
                     return T0;
@@ -260,7 +261,7 @@ class SqliteSmqTest extends SmqConformanceTest {
                         try {
                             release.await();
                         } catch (InterruptedException e) {
-                            throw new RuntimeException(e);
+                            throw new IllegalStateException(e);
                         }
                     }
                     return T0;
@@ -339,7 +340,7 @@ class SqliteSmqTest extends SmqConformanceTest {
                         try {
                             release.await();
                         } catch (InterruptedException e) {
-                            throw new RuntimeException(e);
+                            throw new IllegalStateException(e);
                         }
                     }
                     return T0;
@@ -417,7 +418,7 @@ class SqliteSmqTest extends SmqConformanceTest {
                         try {
                             release.await();
                         } catch (InterruptedException e) {
-                            throw new RuntimeException(e);
+                            throw new IllegalStateException(e);
                         }
                     }
                     return T0;
@@ -498,7 +499,7 @@ class SqliteSmqTest extends SmqConformanceTest {
                         try {
                             release.await();
                         } catch (InterruptedException e) {
-                            throw new RuntimeException(e);
+                            throw new IllegalStateException(e);
                         }
                     }
                     return T0;
@@ -576,7 +577,7 @@ class SqliteSmqTest extends SmqConformanceTest {
                         try {
                             release.await();
                         } catch (InterruptedException e) {
-                            throw new RuntimeException(e);
+                            throw new IllegalStateException(e);
                         }
                     }
                     return T0;
@@ -654,7 +655,7 @@ class SqliteSmqTest extends SmqConformanceTest {
                         try {
                             release.await();
                         } catch (InterruptedException e) {
-                            throw new RuntimeException(e);
+                            throw new IllegalStateException(e);
                         }
                     }
                     return T0;
@@ -1307,11 +1308,11 @@ class SqliteSmqTest extends SmqConformanceTest {
         return Assertions.assertThrows(Throwable.class, action);
     }
 
-    private static Object evaluate(final Object value) {
+    private static @Nullable Object evaluate(final @Nullable Object value) {
         return value;
     }
 
-    private static Object evaluatePmdArgument(final Object value) {
+    private static @Nullable Object evaluatePmdArgument(final @Nullable Object value) {
         return value;
     }
 }

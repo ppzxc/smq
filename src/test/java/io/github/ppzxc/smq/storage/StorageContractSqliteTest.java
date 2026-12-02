@@ -1,5 +1,6 @@
 package io.github.ppzxc.smq.storage;
 
+import static java.util.Objects.requireNonNull;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.ppzxc.smq.Durability;
@@ -11,6 +12,7 @@ import java.util.Map;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -24,7 +26,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 class StorageContractSqliteTest extends StorageContractTest {
 
     @Parameter
-    Durability durability;
+    Durability durability = Durability.POWER_LOSS;
 
     @Test
     @DisplayName("꺼내기 쓰기 트랜잭션은 시계를 다시 읽는다 — check 1")
@@ -80,7 +82,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 try {
                     release.await();
                 } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+                    throw new IllegalStateException(e);
                 }
                 return T0;
             }));
@@ -108,7 +110,8 @@ class StorageContractSqliteTest extends StorageContractTest {
                 evaluatePmdArgument(assertionValue5Argument1);
                 final var assertionValue4 = failure.get();
                 interrupted = (InterruptedException) assertionValue4;
-                final var assertionValue3Argument1 = java.util.Arrays.stream(interrupted.getStackTrace())
+                final var assertionValue3Argument1 = java.util.Arrays.stream(
+                                requireNonNull(interrupted).getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
                 evaluatePmdArgument(assertionValue3Argument1);
             } finally {
@@ -143,7 +146,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 try {
                     release.await();
                 } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+                    throw new IllegalStateException(e);
                 }
                 return T0;
             }));
@@ -172,7 +175,8 @@ class StorageContractSqliteTest extends StorageContractTest {
                 evaluatePmdArgument(assertionValue5Argument1);
                 final var assertionValue4 = failure.get();
                 interrupted = (InterruptedException) assertionValue4;
-                final var assertionValue3Argument1 = java.util.Arrays.stream(interrupted.getStackTrace())
+                final var assertionValue3Argument1 = java.util.Arrays.stream(
+                                requireNonNull(interrupted).getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
                 evaluatePmdArgument(assertionValue3Argument1);
             } finally {
@@ -207,7 +211,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 try {
                     release.await();
                 } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+                    throw new IllegalStateException(e);
                 }
                 return T0;
             }));
@@ -235,7 +239,8 @@ class StorageContractSqliteTest extends StorageContractTest {
                 assertFalse(assertionValue5Argument1, "Puller should not be alive.");
                 final var assertionValue4 = failure.get();
                 interrupted = (InterruptedException) assertionValue4;
-                final var assertionValue3Argument1 = java.util.Arrays.stream(interrupted.getStackTrace())
+                final var assertionValue3Argument1 = java.util.Arrays.stream(
+                                requireNonNull(interrupted).getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
                 evaluatePmdArgument(assertionValue3Argument1);
             } finally {
@@ -270,7 +275,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 try {
                     release.await();
                 } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+                    throw new IllegalStateException(e);
                 }
                 return T0;
             }));
@@ -337,7 +342,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 try {
                     release.await();
                 } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+                    throw new IllegalStateException(e);
                 }
                 return T0;
             }));
@@ -365,7 +370,8 @@ class StorageContractSqliteTest extends StorageContractTest {
                 evaluatePmdArgument(assertionValue5Argument1);
                 final var assertionValue4 = failure.get();
                 interrupted = (InterruptedException) assertionValue4;
-                final var assertionValue3Argument1 = java.util.Arrays.stream(interrupted.getStackTrace())
+                final var assertionValue3Argument1 = java.util.Arrays.stream(
+                                requireNonNull(interrupted).getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
                 assertTrue(assertionValue3Argument1, "The original lock wait should appear in the stack trace.");
             } finally {
@@ -399,7 +405,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 try {
                     release.await();
                 } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+                    throw new IllegalStateException(e);
                 }
                 return T0;
             }));
@@ -427,7 +433,8 @@ class StorageContractSqliteTest extends StorageContractTest {
                 evaluatePmdArgument(assertionValue5Argument1);
                 final var assertionValue4 = failure.get();
                 interrupted = (InterruptedException) assertionValue4;
-                final var assertionValue3Argument1 = java.util.Arrays.stream(interrupted.getStackTrace())
+                final var assertionValue3Argument1 = java.util.Arrays.stream(
+                                requireNonNull(interrupted).getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
                 evaluatePmdArgument(assertionValue3Argument1);
             } finally {
@@ -461,7 +468,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 try {
                     release.await();
                 } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+                    throw new IllegalStateException(e);
                 }
                 return T0;
             }));
@@ -489,7 +496,8 @@ class StorageContractSqliteTest extends StorageContractTest {
                 evaluatePmdArgument(assertionValue5Argument1);
                 final var assertionValue4 = failure.get();
                 interrupted = (InterruptedException) assertionValue4;
-                final var assertionValue3Argument1 = java.util.Arrays.stream(interrupted.getStackTrace())
+                final var assertionValue3Argument1 = java.util.Arrays.stream(
+                                requireNonNull(interrupted).getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
                 evaluatePmdArgument(assertionValue3Argument1);
             } finally {
@@ -522,7 +530,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 try {
                     release.await();
                 } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+                    throw new IllegalStateException(e);
                 }
                 return T0;
             }));
@@ -550,7 +558,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 final var assertionValue2Argument1 = failure.get();
                 evaluatePmdArgument(assertionValue2Argument1);
                 final var assertionValue1Argument1 = java.util.Arrays.stream(
-                                failure.get().getStackTrace())
+                                requireNonNull(failure.get()).getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
                 evaluatePmdArgument(assertionValue1Argument1);
             } finally {
@@ -579,7 +587,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 try {
                     release.await();
                 } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+                    throw new IllegalStateException(e);
                 }
                 return T0;
             }));
@@ -608,7 +616,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 final var assertionValue2Argument1 = failure.get();
                 evaluatePmdArgument(assertionValue2Argument1);
                 final var assertionValue1Argument1 = java.util.Arrays.stream(
-                                failure.get().getStackTrace())
+                                requireNonNull(failure.get()).getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
                 evaluatePmdArgument(assertionValue1Argument1);
             } finally {
@@ -637,7 +645,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 try {
                     release.await();
                 } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+                    throw new IllegalStateException(e);
                 }
                 return T0;
             }));
@@ -665,7 +673,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 final var assertionValue2Argument1 = failure.get();
                 evaluatePmdArgument(assertionValue2Argument1);
                 final var assertionValue1Argument1 = java.util.Arrays.stream(
-                                failure.get().getStackTrace())
+                                requireNonNull(failure.get()).getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
                 evaluatePmdArgument(assertionValue1Argument1);
             } finally {
@@ -694,7 +702,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 try {
                     release.await();
                 } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+                    throw new IllegalStateException(e);
                 }
                 return T0;
             }));
@@ -722,7 +730,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 final var assertionValue2Argument1 = failure.get();
                 assertNotNull(assertionValue2Argument1, "Failure should be present.");
                 final var assertionValue1Argument1 = java.util.Arrays.stream(
-                                failure.get().getStackTrace())
+                                requireNonNull(failure.get()).getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
                 evaluatePmdArgument(assertionValue1Argument1);
             } finally {
@@ -751,7 +759,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 try {
                     release.await();
                 } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+                    throw new IllegalStateException(e);
                 }
                 return T0;
             }));
@@ -779,7 +787,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 final var assertionValue2Argument1 = failure.get();
                 evaluatePmdArgument(assertionValue2Argument1);
                 final var assertionValue1Argument1 = java.util.Arrays.stream(
-                                failure.get().getStackTrace())
+                                requireNonNull(failure.get()).getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
                 assertTrue(assertionValue1Argument1, "The original lock wait should appear in the stack trace.");
             } finally {
@@ -810,7 +818,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 try {
                     release.await();
                 } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+                    throw new IllegalStateException(e);
                 }
                 return T0;
             }));
@@ -848,7 +856,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 try {
                     release.await();
                 } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+                    throw new IllegalStateException(e);
                 }
                 return T0;
             }));
@@ -886,7 +894,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 try {
                     release.await();
                 } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
+                    throw new IllegalStateException(e);
                 }
                 return T0;
             }));
@@ -963,7 +971,7 @@ class StorageContractSqliteTest extends StorageContractTest {
         return StorageFactory.sqliteNew(durability);
     }
 
-    private static Object evaluatePmdArgument(final Object value) {
+    private static @Nullable Object evaluatePmdArgument(final @Nullable Object value) {
         return value;
     }
 }

@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -464,7 +465,7 @@ class SqliteSigkillTest {
                 .start();
     }
 
-    private static Object evaluate(final Object value) {
+    private static @Nullable Object evaluate(final @Nullable Object value) {
         return value;
     }
 }

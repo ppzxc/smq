@@ -12,6 +12,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -147,7 +148,7 @@ class TransactionExecutorReadTest {
         return Assertions.assertThrows(Throwable.class, action);
     }
 
-    private static Object evaluate(final Object value) {
+    private static @Nullable Object evaluate(final @Nullable Object value) {
         return value;
     }
 }

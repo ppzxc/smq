@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  analyze:
+  codeql:
     permissions:
       security-events: write
     runs-on: ubuntu-latest

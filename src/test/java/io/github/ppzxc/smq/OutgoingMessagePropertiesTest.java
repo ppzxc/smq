@@ -1,5 +1,6 @@
 package io.github.ppzxc.smq;
 
+import static io.github.ppzxc.smq.Nulls.nullValue;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -38,7 +39,7 @@ class OutgoingMessagePropertiesTest {
 
     @Test
     void nullPayloadIsRejected() {
-        assertThrows(NullPointerException.class, () -> OutgoingMessage.of(null), "A payload is required.");
+        assertThrows(NullPointerException.class, () -> OutgoingMessage.of(nullValue()), "A payload is required.");
     }
 
     @Provide

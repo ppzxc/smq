@@ -24,9 +24,9 @@ abstract class VerifyPolicyExceptions : DefaultTask() {
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val registry: RegularFileProperty
 
-    @get:InputFile
+    @get:InputFiles
     @get:PathSensitive(PathSensitivity.NONE)
-    abstract val spotbugsFilter: RegularFileProperty
+    abstract val spotbugsFilters: ConfigurableFileCollection
 
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.ABSOLUTE)
@@ -55,7 +55,7 @@ abstract class VerifyPolicyExceptions : DefaultTask() {
         val scan = SuppressionScanner.scan(files) { owners.getValue(it) }
         val parsed = PolicyRegistryParser.parse(registry.get().asFile)
         val filterProblems = mutableListOf<String>()
-        val matches = SpotBugsFilterParser.parse(spotbugsFilter.get().asFile, filterProblems)
+        val matches = spotbugsFilters.files.flatMapTo(linkedSetOf()) { SpotBugsFilterParser.parse(it, filterProblems) }
         val problems = scan.problems + filterProblems + PolicyVerifier.verify(
             parsed, scan.found, LocalDate.parse(today.get()), sourceSetNames.get().toSet(), matches,
         )

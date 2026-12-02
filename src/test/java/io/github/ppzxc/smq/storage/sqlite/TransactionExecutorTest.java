@@ -24,6 +24,7 @@ import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,6 +36,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class TransactionExecutorTest {
+
+    private static final Logger CHECKPOINT_LOGGER = Logger.getLogger(TransactionExecutor.class.getName());
 
     @TempDir
     Path dir;
@@ -136,7 +139,7 @@ class TransactionExecutorTest {
             try (Statement s = c.createStatement()) {
                 s.execute("INSERT INTO t VALUES (2)");
             }
-            return null;
+            return Boolean.TRUE;
         });
     }
 
@@ -158,7 +161,7 @@ class TransactionExecutorTest {
             try (Statement s = c.createStatement()) {
                 s.execute("INSERT INTO t VALUES (2)");
             }
-            return null;
+            return Boolean.TRUE;
         });
     }
 
@@ -178,7 +181,7 @@ class TransactionExecutorTest {
             try (Statement s = c.createStatement()) {
                 s.execute("INSERT INTO t VALUES (2)");
             }
-            return null;
+            return Boolean.TRUE;
         });
         assertionValue3Argument2 = this.count();
         Assertions.assertEquals(1, assertionValue3Argument2, "Count should match the expected value.");
@@ -206,7 +209,7 @@ class TransactionExecutorTest {
             try (Statement s = c.createStatement()) {
                 s.execute("INSERT INTO t VALUES (2)");
             }
-            return null;
+            return Boolean.TRUE;
         });
         final var assertionValue1Argument2 = this.count();
         evaluatePmdArgument(assertionValue1Argument2);
@@ -233,7 +236,7 @@ class TransactionExecutorTest {
             try (Statement s = c.createStatement()) {
                 s.execute("INSERT INTO t VALUES (2)");
             }
-            return null;
+            return Boolean.TRUE;
         });
         final var assertionValue1Argument2 = this.count();
         evaluatePmdArgument(assertionValue1Argument2);
@@ -260,7 +263,7 @@ class TransactionExecutorTest {
             try (Statement s = c.createStatement()) {
                 s.execute("INSERT INTO t VALUES (2)");
             }
-            return null;
+            return Boolean.TRUE;
         });
         final var assertionValue1Argument2 = this.count();
         evaluatePmdArgument(assertionValue1Argument2);
@@ -287,7 +290,7 @@ class TransactionExecutorTest {
             try (Statement s = c.createStatement()) {
                 s.execute("INSERT INTO t VALUES (2)");
             }
-            return null;
+            return Boolean.TRUE;
         });
         final var assertionValue1Argument2 = this.count();
         Assertions.assertEquals(1, assertionValue1Argument2, "Count should match the expected value.");
@@ -491,7 +494,7 @@ class TransactionExecutorTest {
                 sx.execute("CREATE TABLE big (b BLOB)");
                 sx.execute("INSERT INTO big VALUES (zeroblob(20000000))");
             }
-            return null;
+            return Boolean.TRUE;
         });
         assertionValue1Argument1 = Files.size(this.dir.resolve("t.db-wal")) > 16_777_216L;
         Assertions.assertTrue(assertionValue1Argument1, "The WAL should grow beyond the checkpoint threshold.");
@@ -500,7 +503,7 @@ class TransactionExecutorTest {
                 try (Statement sx = c.createStatement()) {
                     sx.execute("INSERT INTO t VALUES (2)");
                 }
-                return null;
+                return Boolean.TRUE;
             });
         }
         try (Statement s = this.connection.createStatement();
@@ -526,7 +529,7 @@ class TransactionExecutorTest {
                 sx.execute("CREATE TABLE big (b BLOB)");
                 sx.execute("INSERT INTO big VALUES (zeroblob(20000000))");
             }
-            return null;
+            return Boolean.TRUE;
         });
         evaluate(Files.size(this.dir.resolve("t.db-wal")) > 16_777_216L);
         for (int i = 0; i < 16; i++) {
@@ -534,7 +537,7 @@ class TransactionExecutorTest {
                 try (Statement sx = c.createStatement()) {
                     sx.execute("INSERT INTO t VALUES (2)");
                 }
-                return null;
+                return Boolean.TRUE;
             });
         }
         try (Statement s = this.connection.createStatement();
@@ -563,7 +566,7 @@ class TransactionExecutorTest {
             try (Statement sx = c.createStatement()) {
                 sx.execute("INSERT INTO big VALUES (zeroblob(9437184))");
             }
-            return null;
+            return Boolean.TRUE;
         });
         assertionValue1 = executeWithoutThrow(() -> commitBlobs(ex, 8));
         Assertions.assertTrue(assertionValue1, "Commit blobs should complete without an exception.");
@@ -585,7 +588,7 @@ class TransactionExecutorTest {
             try (Statement sx = c.createStatement()) {
                 sx.execute("INSERT INTO big VALUES (zeroblob(9437184))");
             }
-            return null;
+            return Boolean.TRUE;
         });
         evaluate(executeWithoutThrow(() -> commitBlobs(ex, 8)));
         try (Statement s = this.connection.createStatement();
@@ -609,7 +612,7 @@ class TransactionExecutorTest {
             try (Statement sx = c.createStatement()) {
                 sx.execute("INSERT INTO big VALUES (zeroblob(9437184))");
             }
-            return null;
+            return Boolean.TRUE;
         });
         assertionValue1 = executeWithoutThrow(() -> commitBlobs(ex, 8));
         Assertions.assertTrue(assertionValue1, "Commit blobs should complete without an exception.");
@@ -631,7 +634,7 @@ class TransactionExecutorTest {
             try (Statement sx = c.createStatement()) {
                 sx.execute("INSERT INTO big VALUES (zeroblob(9437184))");
             }
-            return null;
+            return Boolean.TRUE;
         });
         evaluate(executeWithoutThrow(() -> commitBlobs(ex, 8)));
         try (Statement s = this.connection.createStatement();
@@ -856,7 +859,6 @@ class TransactionExecutorTest {
     @DisplayName("체크포인트가 연속 실패해도 WARNING은 첫 실패에만 남고 성공하면 다시 남는다 — first warning")
     void consecutiveCheckpointFailuresLogFirstWarning() throws Exception {
         final List<LogRecord> warnings;
-        final Logger logger;
         final Handler handler;
         warnings = new ArrayList<>();
         handler = new Handler() {
@@ -874,8 +876,7 @@ class TransactionExecutorTest {
             @Override
             public void close() {}
         };
-        logger = Logger.getLogger(TransactionExecutor.class.getName());
-        logger.addHandler(handler);
+        CHECKPOINT_LOGGER.addHandler(handler);
         try {
             final AtomicBoolean failing;
             final TransactionExecutor ex;
@@ -894,7 +895,7 @@ class TransactionExecutorTest {
             failing.set(true);
             commitBlobs(ex, every * 3);
         } finally {
-            logger.removeHandler(handler);
+            CHECKPOINT_LOGGER.removeHandler(handler);
         }
     }
 
@@ -902,7 +903,6 @@ class TransactionExecutorTest {
     @DisplayName("체크포인트가 연속 실패해도 WARNING은 첫 실패에만 남고 성공하면 다시 남는다 — warning after success")
     void checkpointWarningResumesAfterSuccess() throws Exception {
         final List<LogRecord> warnings;
-        final Logger logger;
         final Handler handler;
         warnings = new ArrayList<>();
         handler = new Handler() {
@@ -920,8 +920,7 @@ class TransactionExecutorTest {
             @Override
             public void close() {}
         };
-        logger = Logger.getLogger(TransactionExecutor.class.getName());
-        logger.addHandler(handler);
+        CHECKPOINT_LOGGER.addHandler(handler);
         try {
             final AtomicBoolean failing;
             final TransactionExecutor ex;
@@ -940,7 +939,7 @@ class TransactionExecutorTest {
             commitBlobs(ex, every * 3);
             Assertions.assertEquals(2, warnings.size(), "성공 뒤 첫 실패는 다시 WARNING");
         } finally {
-            logger.removeHandler(handler);
+            CHECKPOINT_LOGGER.removeHandler(handler);
         }
     }
 
@@ -1151,7 +1150,7 @@ class TransactionExecutorTest {
                     try (Statement s = c.createStatement()) {
                         s.execute("INSERT INTO t VALUES (1)");
                     }
-                    return null;
+                    return Boolean.TRUE;
                 });
             }
             Assertions.assertEquals(1, lookups.get(), "Lookups should match the expected value.");
@@ -1160,7 +1159,6 @@ class TransactionExecutorTest {
 
     private static void withWarnings(
             final List<LogRecord> warnings, final TransactionExecutorTest.ThrowingRunnable body) throws Exception {
-        final Logger logger;
         final Handler handler;
         handler = new Handler() {
 
@@ -1177,12 +1175,11 @@ class TransactionExecutorTest {
             @Override
             public void close() {}
         };
-        logger = Logger.getLogger(TransactionExecutor.class.getName());
-        logger.addHandler(handler);
+        CHECKPOINT_LOGGER.addHandler(handler);
         try {
             body.run();
         } finally {
-            logger.removeHandler(handler);
+            CHECKPOINT_LOGGER.removeHandler(handler);
         }
     }
 
@@ -1251,7 +1248,7 @@ class TransactionExecutorTest {
                 try (Statement s = c.createStatement()) {
                     s.execute("INSERT INTO big VALUES (zeroblob(" + blobBytes + "))");
                 }
-                return null;
+                return Boolean.TRUE;
             });
         }
     }
@@ -1355,7 +1352,7 @@ class TransactionExecutorTest {
         return true;
     }
 
-    private static Object evaluate(final Object value) {
+    private static @Nullable Object evaluate(final @Nullable Object value) {
         return value;
     }
 
@@ -1365,7 +1362,7 @@ class TransactionExecutorTest {
         void run() throws Exception;
     }
 
-    private static Object evaluatePmdArgument(final Object value) {
+    private static @Nullable Object evaluatePmdArgument(final @Nullable Object value) {
         return value;
     }
 }

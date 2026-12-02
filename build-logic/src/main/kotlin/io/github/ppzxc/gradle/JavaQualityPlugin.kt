@@ -11,6 +11,7 @@ import net.ltgt.gradle.nullaway.nullaway
 import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.plugins.quality.Pmd
 import org.gradle.api.plugins.quality.PmdExtension
 import org.gradle.api.tasks.SourceSetContainer
@@ -40,8 +41,8 @@ class JavaQualityPlugin : Plugin<Project> {
         configurePmd(project)
         configureSpotBugs(project)
 
-        project.dependencies.add("errorprone", "com.google.errorprone:error_prone_core:2.51.0")
-        project.dependencies.add("errorprone", "com.uber.nullaway:nullaway:0.14.3")
+        project.dependencies.add("errorprone", "com.google.errorprone:error_prone_core:${catalogVersion(project, "errorprone")}")
+        project.dependencies.add("errorprone", "com.uber.nullaway:nullaway:${catalogVersion(project, "nullaway")}")
 
         project.tasks.withType(JavaCompile::class.java).configureEach {
             val isMainCompilation = name == "compileJava"
@@ -57,11 +58,11 @@ class JavaQualityPlugin : Plugin<Project> {
                 }
                 nullaway {
                     onlyNullMarked.set(true)
+                    error()
                     if (isMainCompilation) {
-                        error()
                         requireExplicitNullMarking { error() }
                     } else {
-                        disable()
+                        option("HandleTestAssertionLibraries", true)
                     }
                 }
                 MUST_ERROR_PRONE_CHECKS.forEach { check(it, CheckSeverity.ERROR) }
@@ -75,7 +76,7 @@ class JavaQualityPlugin : Plugin<Project> {
         project.extensions.configure(SpotlessExtension::class.java) {
             java {
                 target("src/*/java/**/*.java")
-                palantirJavaFormat("2.103.0")
+                palantirJavaFormat(catalogVersion(project, "palantir"))
             }
         }
     }
@@ -114,7 +115,10 @@ class JavaQualityPlugin : Plugin<Project> {
             description = "Checks that every @SuppressWarnings matches an approved, unexpired policy exception."
             this.registry.set(registry)
             rootDir.set(project.rootProject.layout.projectDirectory)
-            spotbugsFilter.set(project.rootProject.layout.projectDirectory.file("config/spotbugs/exclude.xml"))
+            spotbugsFilters.from(
+                project.rootProject.layout.projectDirectory.file("config/spotbugs/exclude.xml"),
+                project.rootProject.layout.projectDirectory.file(SPOTBUGS_TEST_FILTER),
+            )
             sources.from(project.provider { sourceSets.map { it.allJava } })
             sourceSetNames.set(project.provider { sourceSets.names.toList() })
             sourceSetOfFile.set(project.provider {
@@ -132,7 +136,7 @@ class JavaQualityPlugin : Plugin<Project> {
     private fun configureSpotBugs(project: Project) {
         project.pluginManager.apply("com.github.spotbugs-base")
         project.extensions.configure(SpotBugsExtension::class.java) {
-            toolVersion.set("4.10.5")
+            toolVersion.set(catalogVersion(project, "spotbugs"))
             effort.set(Effort.MAX)
             reportLevel.set(Confidence.LOW)
             excludeFilter.set(project.rootProject.file("config/spotbugs/exclude.xml"))
@@ -152,7 +156,21 @@ class JavaQualityPlugin : Plugin<Project> {
                 }
             }
         }
-        project.tasks.named("check").configure { dependsOn(spotbugsMain) }
+        val testSet = project.extensions.getByType(SourceSetContainer::class.java).named("test")
+        val spotbugsTest = project.tasks.register("spotbugsTest", SpotBugsTask::class.java) {
+            excludeFilter.set(project.rootProject.layout.projectDirectory.file(SPOTBUGS_TEST_FILTER))
+            sourceDirs.from(testSet.map { it.allJava.sourceDirectories })
+            classDirs.from(testSet.map { it.output.classesDirs })
+            auxClassPaths.from(testSet.map { it.compileClasspath })
+            setIgnoreFailures(false)
+            reports {
+                create("html") {
+                    required.set(true)
+                    outputLocation.set(project.layout.buildDirectory.file("reports/spotbugs/test.html"))
+                }
+            }
+        }
+        project.tasks.named("check").configure { dependsOn(spotbugsMain, spotbugsTest) }
     }
 
     private fun configurePmd(project: Project) {
@@ -160,7 +178,7 @@ class JavaQualityPlugin : Plugin<Project> {
         val shouldRules = project.rootProject.file("config/pmd/should.xml")
 
         project.extensions.configure(PmdExtension::class.java) {
-            toolVersion = PMD_VERSION
+            toolVersion = catalogVersion(project, "pmd")
             ruleSetFiles = project.files(mustRules)
             ruleSets = emptyList()
             rulesMinimumPriority.set(5)
@@ -243,8 +261,11 @@ class JavaQualityPlugin : Plugin<Project> {
         }
     }
 
+    private fun catalogVersion(project: Project, alias: String): String =
+        project.extensions.getByType(VersionCatalogsExtension::class.java).named("libs").findVersion(alias).get().requiredVersion
+
     private companion object {
-        const val PMD_VERSION = "7.29.0"
+        const val SPOTBUGS_TEST_FILTER = "config/spotbugs/exclude-test.xml"
         val PMD_SOURCE_SETS = setOf("main", "test")
 
         val MUST_ERROR_PRONE_CHECKS = listOf(

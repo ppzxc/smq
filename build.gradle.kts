@@ -29,11 +29,12 @@ repositories {
 }
 
 dependencies {
-    pmd("net.sourceforge.pmd:pmd-ant:7.29.0")
+    pmd(libs.pmd.ant)
     pmd("io.github.ppzxc:pmd-rules")
     implementation("org.xerial:sqlite-jdbc:3.53.4.0")
-    compileOnlyApi("org.jspecify:jspecify:1.0.1")
+    compileOnlyApi(libs.jspecify)
 
+    testCompileOnly(libs.jspecify)
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("net.jqwik:jqwik:1.10.2")
@@ -55,7 +56,7 @@ tasks.jar {
 val minimumCoverage = "0.90".toBigDecimal()
 
 jacoco {
-    toolVersion = "0.8.13"
+    toolVersion = libs.versions.jacoco.get()
 }
 
 tasks.test {

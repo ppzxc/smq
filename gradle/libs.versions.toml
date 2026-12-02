@@ -1,0 +1,18 @@
+[versions]
+errorprone = "2.51.0"
+nullaway = "0.14.3"
+palantir = "2.103.0"
+spotbugs = "4.10.5"
+jacoco = "0.8.13"
+pmd = "7.29.0"
+jspecify = "1.0.1"
+
+[libraries]
+errorprone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "errorprone" }
+nullaway = { module = "com.uber.nullaway:nullaway", version.ref = "nullaway" }
+palantir-java-format = { module = "com.palantir.javaformat:palantir-java-format", version.ref = "palantir" }
+spotbugs = { module = "com.github.spotbugs:spotbugs", version.ref = "spotbugs" }
+jacoco = { module = "org.jacoco:org.jacoco.core", version.ref = "jacoco" }
+pmd-java = { module = "net.sourceforge.pmd:pmd-java", version.ref = "pmd" }
+jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
+pmd-ant = { module = "net.sourceforge.pmd:pmd-ant", version.ref = "pmd" }

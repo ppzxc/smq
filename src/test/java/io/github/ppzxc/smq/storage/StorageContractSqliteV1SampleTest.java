@@ -12,7 +12,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 class StorageContractSqliteV1SampleTest extends StorageContractTest {
 
     @Parameter
-    Durability durability;
+    Durability durability = Durability.POWER_LOSS;
 
     @Override
     StorageFactory factory() {

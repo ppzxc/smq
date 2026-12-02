@@ -34,12 +34,11 @@ Error Prone 2.51.0 runs its default checks and the explicitly adopted checks. Ma
 
 For additional disabled-by-default checks and suggestions, run `./gradlew --rerun-tasks compileJava -PextendedErrorProne`. Diagnostics appear in the console and Gradle problems report (`build/reports/problems/problems-report.html`); this optional compilation can fail on diagnostics. Omit the property for the normal gate.
 
-NullAway 0.14.3 is an error in `main` and `test`; explicit JSpecify nullness marking is required in `main` only. Test classes inherit `@NullMarked` from the main package of the same name, and `HandleTestAssertionLibraries` is on. A test that passes `null` on purpose uses `Nulls.nullValue()`, whose one suppression is in the registry. Public nullable contracts, runtime null checks, and the non-blocking CodeQL operating policy remain as specified in [ADR 0011](../adr/0011-static-analysis-is-strict-in-main-and-advisory-in-code-scanning.md).
+NullAway 0.14.3 is an error in `main` and `test`; explicit JSpecify nullness marking is required in `main` only. Test classes inherit `@NullMarked` from the main package of the same name, and `HandleTestAssertionLibraries` is on. A test that passes `null` on purpose uses `Nulls.nullValue()`, whose one suppression is in the registry. Public nullable contracts, runtime null checks, remain as specified in [ADR 0011](../adr/0011-static-analysis-is-strict-in-main-and-advisory-in-code-scanning.md). CodeQL is a required check and tests are covered ([ADR 0021](../adr/0021-test-sources-and-codeql-are-gated.md)).
 
 Test fixtures retain narrowly scoped PMD suppressions for behavior that the tests or their callers require:
 
 - `SystemPrintln` preserves subprocess readiness/output protocols and the concurrency test's diagnostic output.
-- `AvoidThrowingRawExceptionTypes` preserves the fixture's existing exception type and cause when a worker or fake executor fails.
 - `UseTryWithResources` permits a snapshot race test to call `close` at its intentional synchronization point and again during cleanup.
 - `UnusedLocalVariable` permits samplers to remain open for the body of their try-with-resources, even though the variable itself is not read.
 - `DoNotCallGarbageCollectionExplicitly` is necessary to probe weakly reachable records during a session.

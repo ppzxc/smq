@@ -32,9 +32,9 @@ dependencies {
     pmd(libs.pmd.ant)
     pmd("io.github.ppzxc:pmd-rules")
     implementation("org.xerial:sqlite-jdbc:3.53.4.0")
-    compileOnlyApi("org.jspecify:jspecify:1.0.1")
+    compileOnlyApi(libs.jspecify)
 
-    testCompileOnly("org.jspecify:jspecify:1.0.1")
+    testCompileOnly(libs.jspecify)
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("net.jqwik:jqwik:1.10.2")

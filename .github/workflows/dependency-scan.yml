@@ -36,7 +36,6 @@ jobs:
           trivy sbom
           --scanners vuln
           --severity HIGH,CRITICAL
-          --ignore-unfixed
           --quiet
           --exit-code 1
           --ignorefile .trivyignore.yaml

@@ -21,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -2744,6 +2745,105 @@ abstract class StorageContractTest {
                 count,
                 this.leaseMessagesBeforeExhaustion("prepared", count).messages().size(),
                 "The initial pull should lease every message.");
+    }
+
+    @Test
+    @DisplayName("큐 존재 여부는 선언과 삭제를 따라간다")
+    void existsFollowsDeclareAndDelete() {
+        final boolean before;
+        final boolean declared;
+        final boolean afterDelete;
+        before = this.storage.exists("q");
+        this.storage.declare("q", QueueOptions.defaults());
+        declared = this.storage.exists("q");
+        this.storage.delete("q");
+        afterDelete = this.storage.exists("q");
+        Assertions.assertEquals(
+                List.of(false, true, false),
+                List.of(before, declared, afterDelete),
+                "Existence should follow declare and delete.");
+    }
+
+    @Test
+    @DisplayName("삭제는 있던 큐만 true로 알린다")
+    void deleteReportsOnlyAnExistingQueue() {
+        final boolean missing;
+        final boolean existing;
+        final boolean again;
+        missing = this.storage.delete("q");
+        this.storage.declare("q", QueueOptions.defaults());
+        existing = this.storage.delete("q");
+        again = this.storage.delete("q");
+        Assertions.assertEquals(
+                List.of(false, true, false),
+                List.of(missing, existing, again),
+                "Delete should report true only for an existing queue.");
+    }
+
+    @Test
+    @DisplayName("선언한 옵션을 그대로 돌려주고 없는 큐는 비어 있다")
+    void optionsReturnTheDeclaredOptions() {
+        final QueueOptions declared;
+        declared = QueueOptions.defaults().singleActiveConsumer(true);
+        this.storage.declare("q", declared);
+        Assertions.assertEquals(
+                List.of(Optional.of(declared), Optional.empty()),
+                List.of(this.storage.options("q"), this.storage.options("missing")),
+                "Options should match the declared options.");
+    }
+
+    @Test
+    @DisplayName("꺼낼 때마다 lease 토큰이 커진다")
+    void leaseTokensIncrease() {
+        final PullResult first;
+        final PullResult second;
+        this.storage.declare("q", QueueOptions.defaults());
+        this.storage.publish("q", List.of(message(1), message(2)), InstantSource.fixed(T0));
+        first = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
+        second = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
+        Assertions.assertTrue(
+                requireNonNull(second.token()).value()
+                        > requireNonNull(first.token()).value(),
+                "A later lease should have a larger token.");
+    }
+
+    @Test
+    @DisplayName("거절된 메시지는 발행 순서대로 데드레터 큐에 쌓인다")
+    void rejectedMessagesKeepTheirOrderInTheDeadLetterQueue() {
+        final PullResult leased;
+        final List<Disposition> rejects;
+        this.storage.declare("dead", QueueOptions.defaults());
+        this.storage.declare("q", QueueOptions.defaults().deadLetterQueue("dead"));
+        this.storage.publish("q", List.of(message(1), message(2), message(3)), InstantSource.fixed(T0));
+        leased = this.storage.pull("q", 3, LEASE, InstantSource.fixed(T0));
+        rejects = leased.messages().stream()
+                .map(m -> new Disposition(m.id(), Kind.REJECT))
+                .toList();
+        this.storage.settle(requireNonNull(leased.token()), rejects, InstantSource.fixed(T0));
+        Assertions.assertEquals(
+                List.of((byte) 1, (byte) 2, (byte) 3),
+                this.payloadsOf("dead"),
+                "Dead letters should keep the publish order.");
+    }
+
+    @Test
+    @DisplayName("전달 횟수를 넘긴 메시지는 발행 순서대로 데드레터 큐에 쌓인다")
+    void exhaustedMessagesKeepTheirOrderInTheDeadLetterQueue() {
+        this.leaseMessagesBeforeExhaustion("q", 3);
+        this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0.plus(LEASE)));
+        Assertions.assertEquals(
+                List.of((byte) 0, (byte) 1, (byte) 2),
+                this.payloadsOf("dead-q"),
+                "Dead letters should keep the publish order.");
+    }
+
+    private List<Byte> payloadsOf(final String queue) {
+        return this.storage
+                .pull(queue, 10, LEASE, InstantSource.fixed(T0.plus(LEASE).plus(LEASE)))
+                .messages()
+                .stream()
+                .map(m -> m.payload()[0])
+                .toList();
     }
 
     private PullResult pullAfterExhausting(final String queue, final int count) {

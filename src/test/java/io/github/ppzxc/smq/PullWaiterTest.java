@@ -83,6 +83,34 @@ class PullWaiterTest {
     }
 
     @Test
+    @DisplayName("대기가 모두 끝난 큐의 신호는 지우고 다음 대기에서 새로 만든다")
+    void aQueueSignalIsDroppedWhenItsLastWaiterLeaves() throws Exception {
+        final AtomicInteger created;
+        final PullWaiter waiter;
+        final long deadline;
+        created = new AtomicInteger();
+        waiter = new PullWaiter(new RecordingHint(), false, true, () -> {
+            created.incrementAndGet();
+            return new RecordingHint();
+        });
+        deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos();
+        waiter.await("q", deadline, () -> Attempt.found("found"), () -> "empty");
+        waiter.await("q", deadline, () -> Attempt.found("found"), () -> "empty");
+        assertEquals(2, created.get(), "Each wait on an idle queue should create a fresh signal.");
+    }
+
+    @Test
+    @DisplayName("닫으면 기다리는 쪽을 깨운다")
+    void closingWakesWaiters() {
+        final RecordingHint hint;
+        final PullWaiter waiter;
+        hint = new RecordingHint();
+        waiter = new PullWaiter(hint, true);
+        waiter.close();
+        assertEquals(1L, hint.version, "Closing should wake the waiters once.");
+    }
+
+    @Test
     @DisplayName("빈 꺼내기 중에 온 깨움은 대기할 때 이미 다른 버전이다 — found result")
     void wakeupDuringPullReturnsFoundResult() throws Exception {
         final RecordingHint hint;

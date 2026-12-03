@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 final class PullWaiter {
@@ -18,6 +19,7 @@ final class PullWaiter {
     private final boolean storageHint;
     private final boolean scoped;
     private final Supplier<ChangeHint> newQueueHint;
+    private final LongSupplier nanoTime;
     private final Map<String, QueueSignal> queues = new HashMap<>();
 
     private static final class QueueSignal {
@@ -41,7 +43,7 @@ final class PullWaiter {
     }
 
     PullWaiter(final ChangeHint hint, final boolean storageHint) {
-        this(hint, storageHint, false, ConditionChangeHint::new);
+        this(hint, storageHint, false, ConditionChangeHint::new, System::nanoTime);
     }
 
     PullWaiter(
@@ -49,10 +51,20 @@ final class PullWaiter {
             final boolean storageHint,
             final boolean scoped,
             final Supplier<ChangeHint> newQueueHint) {
+        this(hint, storageHint, scoped, newQueueHint, System::nanoTime);
+    }
+
+    PullWaiter(
+            final ChangeHint hint,
+            final boolean storageHint,
+            final boolean scoped,
+            final Supplier<ChangeHint> newQueueHint,
+            final LongSupplier nanoTime) {
         this.hint = hint;
         this.storageHint = storageHint;
         this.scoped = scoped && !storageHint;
         this.newQueueHint = newQueueHint;
+        this.nanoTime = nanoTime;
     }
 
     void wake() {
@@ -119,7 +131,7 @@ final class PullWaiter {
 
     <T> T await(final Duration wait, final InterruptibleAttempt<T> attempt, final Supplier<T> empty)
             throws InterruptedException {
-        return await(hint, System.nanoTime() + Validation.saturatedWaitNanos(wait), attempt, empty);
+        return await(hint, nanoTime.getAsLong() + Validation.saturatedWaitNanos(wait), attempt, empty);
     }
 
     <T> T await(final String queue, final long deadline, final InterruptibleAttempt<T> attempt, final Supplier<T> empty)
@@ -173,7 +185,7 @@ final class PullWaiter {
                 checkInterrupted();
                 continue;
             }
-            remaining = deadline - System.nanoTime();
+            remaining = deadline - nanoTime.getAsLong();
             if (remaining <= 0) {
                 return empty.get();
             }
@@ -183,6 +195,10 @@ final class PullWaiter {
                 pollInterval = Math.min(pollInterval * 2, MAX_POLL_INTERVAL_NANOS);
             }
         }
+    }
+
+    long nanoTime() {
+        return nanoTime.getAsLong();
     }
 
     private static void checkInterrupted() throws InterruptedException {

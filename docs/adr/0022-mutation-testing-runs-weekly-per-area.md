@@ -11,7 +11,7 @@
 |---|---|---|---|
 | `memory` | `storage.memory.*` | `StorageContractMemoryTest`, `InMemorySmqTest`, `SmqConformanceTest` | 118건, 98%, 약 3분 30초 |
 | `sqlite` | `storage.sqlite.*` | `StorageContractSqliteTest`, `storage.sqlite.*`, `SqliteSnapshotTest`, `SqliteSingleProcessLockTest` | 406건, 84%, 약 25분 |
-| `queue` | `DefaultQueue`, `PullWaiter` | `DefaultQueueTest`, `PullWaiterTest`, `InMemorySmqTest`, `SmqConformanceTest` | 64건, 91%, 약 1분 30초 |
+| `queue` | `DefaultQueue`, `PullWaiter` | `DefaultQueueTest`, `PullWaiterTest`, `InMemorySmqTest`, `SmqConformanceTest` | 65건, 98%, 약 1분(2026-12-03) |
 
 - 영역별 `mutationThreshold`는 `memory` 95, `sqlite` 80, `queue` 88이다. 측정값보다 3~4점 낮아서 점수가 떨어지면 실패하고, 올리는 것은 사람이 한다. 처음 도입할 때(임계값 70, 기준선 77~78%)는 임계값을 90으로 바꿔 돌려 `Mutation score of 78 is below threshold of 90`으로 실패하는 것을 확인했다.
 - `check`에는 연결하지 않는다. `.github/workflows/mutation.yml`이 월요일 04:00 UTC에 영역별 매트릭스로 돌리고 `workflow_dispatch`로도 실행한다. 리포트는 아티팩트로 올린다.
@@ -30,7 +30,19 @@
 - 남은 `memory` 생존 변이 2건(`delete`의 상수 반환)은 동치 변이체다. 원래 반환값과 같은 값으로 바꾸기 때문이다.
 - 남은 `queue` 생존 변이 6건은 `nanoTime` 경계(`<=`, `<`)와 폴링 간격 계산이라 시간에 기대지 않고는 단정할 수 없다.
 - `sqlite`에 `SqliteSnapshotTest`와 `SqliteSingleProcessLockTest`를 더해 78%에서 84%로 올렸고, 시간은 7분 47초에서 약 25분으로 늘었다. `SqliteSmqTest`와 `SqliteSampleConformanceTest`까지 더하면 25분 제한에 걸려 결과가 나오지 않았다. 워크플로 제한을 60분으로 늘렸다. 남은 생존 변이 약 65건은 로깅 호출, 자원 닫기, 경계 비교, 파라미터 바인딩이며 분류하지 않았다.
-- JaCoCo 게이트는 라인 0.90에서 0.96으로 올렸다(측정 97.26%). 분기는 0.90을 유지한다(측정 90.98%). 놓친 분기 55개는 대부분 I/O 실패와 닫기 경로의 로깅이라 테스트로 만들기 어렵다.
+- 당시 JaCoCo 게이트는 라인 0.90에서 0.96으로 올렸고 분기는 0.90을 유지했다(측정 97.26%, 90.98%). 놓친 분기 55개는 대부분 I/O 실패와 닫기 경로의 로깅이라 테스트로 만들기 어렵다.
+
+## 대기 시계 주입 (#306)
+
+- `PullWaiter`에 내부 `LongSupplier` 시계를 주입해 기한 경계와 남은 시간 계산을 실제 시간 경과 없이 검증한다. 공개 API는 바뀌지 않았다.
+- queue PIT는 64건 중 58건(91%)에서 65건 중 64건(98%)으로 올랐다. 남은 변이는 `pauseFor`가 준비 시각과 폴링 간격이 같은 경우 `<`를 `<=`로 바꿔도 결과 시간이 같아서 생기는 동치 변이다.
+- 단조 시계 검증은 `sleep`을 쓰지 않는다.
+
+## JaCoCo 분기 게이트 (#307)
+
+- 스냅샷 부모 경로가 파일인 경우의 I/O 실패와 루트 경로 거부를 검증한다.
+- 전체 테스트 분기율은 90.98%(555/610)에서 91.15%(556/610)로 올랐다. 게이트를 0.90에서 0.91로 올렸고, 실측치보다 0.15%p 낮다.
+- 93% 목표는 아직 못 채웠다. 나머지 분기 중 일부는 SQLite/JDBC 또는 파일 채널의 close·lock 해제 실패 로그 경로다. 파일 채널을 직접 여는 현재 구현에는 이를 결정적으로 주입할 seam이 없다. 그 seam 추가는 별도 설계가 필요하다.
 
 ## 비용
 

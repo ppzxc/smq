@@ -1,6 +1,8 @@
 import com.vanniktech.maven.publish.JavadocJar
 import com.vanniktech.maven.publish.JavaLibrary
 import com.vanniktech.maven.publish.SourcesJar
+import java.lang.module.ModuleFinder
+import java.lang.reflect.Modifier
 import java.util.zip.ZipFile
 import org.gradle.plugins.signing.SigningExtension
 import org.gradle.external.javadoc.StandardJavadocDocletOptions
@@ -13,6 +15,7 @@ plugins {
     id("org.cyclonedx.bom") version "3.6.1"
     id("org.jetbrains.qodana") version "2026.3.1"
     id("info.solidsoft.pitest") version "1.19.0"
+    id("me.champeau.gradle.japicmp") version "0.4.6"
 }
 
 group = "io.github.ppzxc"
@@ -56,7 +59,7 @@ tasks.jar {
 }
 
 val minimumLineCoverage = "0.96".toBigDecimal()
-val minimumBranchCoverage = "0.90".toBigDecimal()
+val minimumBranchCoverage = "0.91".toBigDecimal()
 
 jacoco {
     toolVersion = libs.versions.jacoco.get()
@@ -99,6 +102,10 @@ val verifyPublishedJarBoundary = tasks.register("verifyPublishedJarBoundary") {
     val sources = tasks.named<Jar>("sourcesJar").get().archiveFile
     dependsOn(tasks.jar, tasks.named("sourcesJar"))
     doLast {
+        val exports = ModuleFinder.of(jars.get().asFile.toPath()).findAll().single().descriptor().exports()
+        check(exports.filterNot { it.isQualified }.map { it.source() }.toSet() == setOf(PublicApiClassFilter.PACKAGE)) {
+            "모듈의 공개 패키지와 API 호환성 검사의 대상 패키지가 다르다: $exports"
+        }
         listOf(jars.get().asFile, sources.get().asFile).forEach { jar ->
             val entries = ZipFile(jar).use { z -> z.entries().toList().map { it.name } }
             check(entries.any { it.endsWith("smq/Smq.class") || it.endsWith("smq/Smq.java") }) { "${jar.name}에 main 항목이 없다" }
@@ -110,7 +117,56 @@ val verifyPublishedJarBoundary = tasks.register("verifyPublishedJarBoundary") {
         }
     }
 }
-tasks.check { dependsOn(verifyPublishedJarBoundary, tasks.jacocoTestCoverageVerification, tasks.javadoc) }
+
+class PublicApiClassFilter : japicmp.filter.ClassFilter {
+    companion object {
+        const val PACKAGE = "io.github.ppzxc.smq"
+    }
+
+    override fun matches(type: javassist.CtClass): Boolean =
+        type.packageName == PACKAGE && generateSequence(type) { it.declaringClass }.all {
+            Modifier.isPublic(it.modifiers) || Modifier.isProtected(it.modifiers)
+        }
+}
+
+class SourceIncompatibleRule : me.champeau.gradle.japicmp.report.stdrules.AbstractRecordingSeenMembers() {
+    override fun maybeAddViolation(member: japicmp.model.JApiCompatibility): me.champeau.gradle.japicmp.report.Violation? =
+        if (member.isSourceCompatible) null
+        else me.champeau.gradle.japicmp.report.Violation.error(member, "Not source compatible")
+}
+
+val apiBaselineVersion = providers.gradleProperty("apiBaselineVersion").orElse("0.0.1").get()
+val apiBaselineJar = layout.buildDirectory.file("api-baseline/smq-$apiBaselineVersion.jar")
+val downloadApiBaseline = tasks.register("downloadApiBaseline") {
+    outputs.file(apiBaselineJar)
+    doLast {
+        val target = apiBaselineJar.get().asFile
+        target.parentFile.mkdirs()
+        uri("https://repo.maven.apache.org/maven2/io/github/ppzxc/smq/$apiBaselineVersion/smq-$apiBaselineVersion.jar")
+            .toURL().openStream().use { input -> target.outputStream().use(input::copyTo) }
+    }
+}
+val apiCompatibility = tasks.register<me.champeau.gradle.japicmp.JapicmpTask>("apiCompatibility") {
+    dependsOn(downloadApiBaseline)
+    oldClasspath.from(apiBaselineJar)
+    oldArchives.from(apiBaselineJar)
+    newClasspath.from(tasks.jar)
+    newArchives.from(tasks.jar)
+    addIncludeFilter(PublicApiClassFilter::class.java)
+    failOnSourceIncompatibility = false
+    failOnModification = false
+    ignoreMissingClasses = true
+    txtOutputFile = layout.buildDirectory.file("reports/api-compatibility.txt").get().asFile
+    richReport {
+        addSetupRule(me.champeau.gradle.japicmp.report.stdrules.RecordSeenMembersSetup::class.java)
+        addRule(me.champeau.gradle.japicmp.report.stdrules.BinaryIncompatibleRule::class.java)
+        addRule(SourceIncompatibleRule::class.java)
+    }
+}
+
+tasks.check {
+    dependsOn(verifyPublishedJarBoundary, tasks.jacocoTestCoverageVerification, tasks.javadoc)
+}
 
 tasks.check {
     dependsOn(gradle.includedBuild("build-logic").task(":test"))

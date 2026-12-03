@@ -23,6 +23,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Queue;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -33,7 +35,7 @@ class DefaultQueueTest {
     private static final Instant T0 = Instant.parse("2026-01-01T00:00:00Z");
     private static final int MAX_PULL_CALLS = 20;
 
-    private static final class ScriptedStorage implements Storage {
+    private static class ScriptedStorage implements Storage {
         final Queue<PullResult> script = new ArrayDeque<>();
         int pulls;
 
@@ -158,6 +160,62 @@ class DefaultQueueTest {
                 IllegalArgumentException.class,
                 () -> queue.pull(1, Nulls.nullValue()),
                 "A null wait must be rejected.");
+    }
+
+    @Test
+    @DisplayName("대기 기한에 정확히 도달하면 다시 꺼내지 않는다")
+    void anEmptyPullAtTheExactDeadlineDoesNotPullAgain() throws Exception {
+        final AtomicLong now;
+        final ScriptedStorage storage;
+        final ChangeHint hint;
+        final PullWaiter waiter;
+        final DefaultQueue queue;
+        final AtomicReference<Duration> observedWait;
+        now = new AtomicLong(Duration.ofMillis(3).toNanos());
+        observedWait = new AtomicReference<>();
+        storage = new ScriptedStorage(PullResult.empty(), delivered()) {
+            @Override
+            public PullResult pull(
+                    final String name,
+                    final int max,
+                    final Duration lease,
+                    final InstantSource clock,
+                    final Duration wait)
+                    throws InterruptedException {
+                final PullResult result;
+                observedWait.set(wait);
+                result = super.pull(name, max, lease, clock);
+                if (pulls == 1) {
+                    now.set(Duration.ofMillis(4).toNanos());
+                }
+                return result;
+            }
+
+            @Override
+            public Optional<Instant> nextReadyAt(final String name, final InstantSource clock, final Duration wait) {
+                throw new AssertionError("A pull at its deadline must not query the next ready time.");
+            }
+        };
+        hint = new ChangeHint() {
+            @Override
+            public long version() {
+                return 0;
+            }
+
+            @Override
+            public void await(final long seen, final Duration timeout) {}
+
+            @Override
+            public void wake() {}
+        };
+        waiter = new PullWaiter(hint, true, false, CountingHint::new, now::get);
+        queue = new DefaultQueue(
+                storage, () -> T0, Duration.ofSeconds(10), waiter, new Object(), "q", QueueOptions.defaults());
+
+        assertEquals(
+                List.of(true, 1, Duration.ofMillis(1)),
+                List.of(queue.pull(1, Duration.ofMillis(1)).isEmpty(), storage.pulls, observedWait.get()),
+                "The queue should pass remaining time once and stop at the deadline.");
     }
 
     @Test

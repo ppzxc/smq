@@ -133,6 +133,16 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      - name: 공개 API 호환성 확인
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          baseline_tag=$(gh release view --repo "$REPO" --json tagName --jq .tagName)
+          baseline_version="${baseline_tag#v}"
+          ./gradlew apiCompatibility -PapiBaselineVersion="$baseline_version" --no-daemon --console=plain
+
       # USER_MANAGED 업로드(build.gradle.kts의 automaticRelease = false). 이 단계는 Publish를 호출하지 않는다.
       - name: Portal 업로드 (USER_MANAGED)
         shell: bash

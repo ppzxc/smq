@@ -1,5 +1,6 @@
-# Linux 검증 잡. Windows 워크플로와 같은 모양이다.
-name: Linux
+# Windows 검증 잡. ADR 0006: 로컬 NTFS 환경에서 check 통과를 계속 확인한다.
+# 성능 측정은 러너가 불안정해서 넣지 않는다. 기준선은 수동으로 잰다.
+name: CI / Windows
 
 on:
   pull_request:
@@ -10,12 +11,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: linux-${{ github.ref }}
+  group: windows-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  linux-build:
-    runs-on: ubuntu-latest
+  windows-build:
+    runs-on: windows-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -28,13 +29,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
 
       - name: ./gradlew check
+        shell: bash
         run: ./gradlew check --continue --no-daemon --stacktrace
 
       - name: PMD 리포트 업로드
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: linux-pmd-report
+          name: windows-pmd-report
           path: build/reports/pmd/*.html
           if-no-files-found: ignore
 
@@ -42,13 +44,23 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: linux-spotbugs-report
+          name: windows-spotbugs-report
           path: build/reports/spotbugs/main.html
+
+      - name: 테스트 수 요약
+        if: always()
+        shell: bash
+        run: |
+          shopt -s nullglob
+          files=(build/test-results/test/*.xml)
+          echo "클래스 ${#files[@]}개"
+          cat "${files[@]}" | grep -o '<testsuite [^>]*' | sed -E 's/.* tests="([0-9]+)" skipped="([0-9]+)" failures="([0-9]+)" errors="([0-9]+)".*/\1 \2 \3 \4/' \
+            | awk '{t+=$1;s+=$2;f+=$3;e+=$4} END {print "테스트 " t "개: 건너뜀 " s ", 실패 " f ", 오류 " e}'
 
       - name: 테스트 리포트 업로드
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: linux-test-reports
+          name: windows-test-reports
           path: build/reports/tests
           if-no-files-found: ignore

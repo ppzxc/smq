@@ -1,4 +1,4 @@
-name: Qodana PR
+name: Scan / Qodana PR
 
 on:
   pull_request:

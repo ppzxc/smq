@@ -111,6 +111,12 @@ val verifyPublishedJarBoundary = tasks.register("verifyPublishedJarBoundary") {
         }
     }
 }
+class SourceIncompatibleRule : me.champeau.gradle.japicmp.report.stdrules.AbstractRecordingSeenMembers() {
+    override fun maybeAddViolation(member: japicmp.model.JApiCompatibility): me.champeau.gradle.japicmp.report.Violation? =
+        if (member.isSourceCompatible) null
+        else me.champeau.gradle.japicmp.report.Violation.error(member, "Not source compatible")
+}
+
 val apiBaselineVersion = providers.gradleProperty("apiBaselineVersion").orElse("0.0.1").get()
 val apiBaselineJar = layout.buildDirectory.file("api-baseline/smq-$apiBaselineVersion.jar")
 val downloadApiBaseline = tasks.register("downloadApiBaseline") {
@@ -129,9 +135,15 @@ val apiCompatibility = tasks.register<me.champeau.gradle.japicmp.JapicmpTask>("a
     newClasspath.from(tasks.jar)
     newArchives.from(tasks.jar)
     packageIncludes = listOf("io.github.ppzxc.smq.*")
-    failOnSourceIncompatibility = true
+    failOnSourceIncompatibility = false
+    failOnModification = false
     ignoreMissingClasses = true
     txtOutputFile = layout.buildDirectory.file("reports/api-compatibility.txt").get().asFile
+    richReport {
+        addSetupRule(me.champeau.gradle.japicmp.report.stdrules.RecordSeenMembersSetup::class.java)
+        addRule(me.champeau.gradle.japicmp.report.stdrules.BinaryIncompatibleRule::class.java)
+        addRule(SourceIncompatibleRule::class.java)
+    }
 }
 
 tasks.check {

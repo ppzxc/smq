@@ -316,7 +316,7 @@ class TransactionExecutorTest {
         final var assertionValue3 = captureThrowable(() -> ex.anyOrUncertain(c -> true));
         final var assertionValue4Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue3).getCause();
         evaluatePmdArgument(assertionValue4Argument2);
-        final var assertionValue1 = captureThrowable(() -> ex.executeOutsideTransaction(() -> 1));
+        final var assertionValue1 = captureThrowable(() -> ex.executeOutsideTransaction(_ -> 1));
         final var assertionValue2Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue1).getCause();
         evaluatePmdArgument(assertionValue2Argument2);
         ex.close();
@@ -343,7 +343,7 @@ class TransactionExecutorTest {
         final var assertionValue3 = captureThrowable(() -> ex.anyOrUncertain(c -> true));
         final var assertionValue4Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue3).getCause();
         evaluatePmdArgument(assertionValue4Argument2);
-        final var assertionValue1 = captureThrowable(() -> ex.executeOutsideTransaction(() -> 1));
+        final var assertionValue1 = captureThrowable(() -> ex.executeOutsideTransaction(_ -> 1));
         final var assertionValue2Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue1).getCause();
         evaluatePmdArgument(assertionValue2Argument2);
         ex.close();
@@ -368,7 +368,7 @@ class TransactionExecutorTest {
         final var assertionValue3 = captureThrowable(() -> ex.anyOrUncertain(c -> true));
         final var assertionValue4Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue3).getCause();
         evaluatePmdArgument(assertionValue4Argument2);
-        final var assertionValue1 = captureThrowable(() -> ex.executeOutsideTransaction(() -> 1));
+        final var assertionValue1 = captureThrowable(() -> ex.executeOutsideTransaction(_ -> 1));
         final var assertionValue2Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue1).getCause();
         evaluatePmdArgument(assertionValue2Argument2);
         ex.close();
@@ -395,7 +395,7 @@ class TransactionExecutorTest {
                 SmqStorageException.class, assertionValue3, "Any or uncertain should throw SmqStorageException.");
         final var assertionValue4Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue3).getCause();
         evaluatePmdArgument(assertionValue4Argument2);
-        final var assertionValue1 = captureThrowable(() -> ex.executeOutsideTransaction(() -> 1));
+        final var assertionValue1 = captureThrowable(() -> ex.executeOutsideTransaction(_ -> 1));
         final var assertionValue2Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue1).getCause();
         evaluatePmdArgument(assertionValue2Argument2);
         ex.close();
@@ -420,7 +420,7 @@ class TransactionExecutorTest {
         final var assertionValue3 = captureThrowable(() -> ex.anyOrUncertain(c -> true));
         final var assertionValue4Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue3).getCause();
         Assertions.assertSame(original, assertionValue4Argument2, "Exception cause should be the same instance.");
-        final var assertionValue1 = captureThrowable(() -> ex.executeOutsideTransaction(() -> 1));
+        final var assertionValue1 = captureThrowable(() -> ex.executeOutsideTransaction(_ -> 1));
         final var assertionValue2Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue1).getCause();
         evaluatePmdArgument(assertionValue2Argument2);
         ex.close();
@@ -445,7 +445,7 @@ class TransactionExecutorTest {
         final var assertionValue3 = captureThrowable(() -> ex.anyOrUncertain(c -> true));
         final var assertionValue4Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue3).getCause();
         evaluatePmdArgument(assertionValue4Argument2);
-        final var assertionValue1 = captureThrowable(() -> ex.executeOutsideTransaction(() -> 1));
+        final var assertionValue1 = captureThrowable(() -> ex.executeOutsideTransaction(_ -> 1));
         Assertions.assertInstanceOf(
                 SmqStorageException.class,
                 assertionValue1,
@@ -474,7 +474,7 @@ class TransactionExecutorTest {
         final var assertionValue3 = captureThrowable(() -> ex.anyOrUncertain(c -> true));
         final var assertionValue4Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue3).getCause();
         evaluatePmdArgument(assertionValue4Argument2);
-        final var assertionValue1 = captureThrowable(() -> ex.executeOutsideTransaction(() -> 1));
+        final var assertionValue1 = captureThrowable(() -> ex.executeOutsideTransaction(_ -> 1));
         final var assertionValue2Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue1).getCause();
         Assertions.assertSame(original, assertionValue2Argument2, "Exception cause should be the same instance.");
         ex.close();

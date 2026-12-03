@@ -2,6 +2,11 @@ plugins {
     `kotlin-dsl`
 }
 
+repositories {
+    gradlePluginPortal()
+    mavenCentral()
+}
+
 dependencies {
     implementation("com.github.spotbugs.snom:spotbugs-gradle-plugin:6.5.15")
     implementation("net.ltgt.gradle:gradle-errorprone-plugin:5.2.0")

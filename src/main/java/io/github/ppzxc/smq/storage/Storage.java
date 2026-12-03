@@ -10,6 +10,7 @@ import java.time.InstantSource;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
+import org.jspecify.annotations.Nullable;
 
 public interface Storage extends AutoCloseable {
 
@@ -39,12 +40,12 @@ public interface Storage extends AutoCloseable {
             final Duration lease,
             final InstantSource clock,
             final Duration wait,
-            final Consumer<Optional<String>> deadLetter)
+            final Consumer<@Nullable String> deadLetter)
             throws InterruptedException {
         final PullResult result;
         result = pull(queue, max, lease, clock, wait);
         if (result.deadLettersMoved()) {
-            deadLetter.accept(Optional.empty());
+            deadLetter.accept(null);
         }
         return result;
     }
@@ -64,11 +65,11 @@ public interface Storage extends AutoCloseable {
             final LeaseToken token,
             final List<Disposition> items,
             final InstantSource clock,
-            final Consumer<Optional<String>> deadLetter) {
+            final Consumer<@Nullable String> deadLetter) {
         final List<Result> results;
         results = settle(token, items, clock);
         if (items.stream().anyMatch(item -> item.kind() == Disposition.Kind.REJECT)) {
-            deadLetter.accept(Optional.empty());
+            deadLetter.accept(null);
         }
         return results;
     }

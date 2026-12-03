@@ -250,7 +250,7 @@ tasks.named<org.jetbrains.qodana.tasks.QodanaScanTask>("qodanaScan") {
     arguments.set(buildList {
         addAll(listOf("--config", "config/qodana/qodana.yaml"))
         providers.gradleProperty("qodanaFailThreshold").orNull?.let { threshold ->
-            addAll(listOf("--baseline", "config/qodana/baseline.sarif.json", "--fail-threshold", threshold))
+            addAll(listOf("--fail-threshold", threshold))
         }
     })
 }

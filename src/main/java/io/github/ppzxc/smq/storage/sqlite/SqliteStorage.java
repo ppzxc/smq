@@ -38,6 +38,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -141,7 +142,7 @@ public final class SqliteStorage implements Storage {
             final Connector connector,
             final boolean autoVacuum) {
         final StorageLock storageLock;
-        @Nullable Connection connection;
+        Connection connection;
         boolean success;
         if (lockWaitFloor.isNegative()) {
             throw new IllegalArgumentException("lockWaitFloor must not be negative: " + lockWaitFloor);
@@ -163,8 +164,8 @@ public final class SqliteStorage implements Storage {
                 return version;
             });
 
-            executor.executeOutsideTransaction(() -> {
-                try (Statement s = executor.connection().createStatement()) {
+            executor.executeOutsideTransaction(c -> {
+                try (Statement s = c.createStatement()) {
                     TransactionExecutor.configureWal(s);
                     return Boolean.TRUE;
                 }
@@ -374,8 +375,7 @@ public final class SqliteStorage implements Storage {
 
     @Override
     public Optional<QueueOptions> options(final String queue) {
-        return executor.read(
-                c -> findQueue(c, queue) == null ? Optional.<QueueOptions>empty() : Optional.of(readOptions(c, queue)));
+        return executor.read(c -> findQueue(c, queue) == null ? Optional.empty() : Optional.of(readOptions(c, queue)));
     }
 
     private static QueueOptions readOptions(final Connection c, final String queue) throws SQLException {
@@ -541,14 +541,14 @@ public final class SqliteStorage implements Storage {
             final Duration lease,
             final InstantSource clock,
             final Duration wait,
-            final Consumer<Optional<String>> deadLetter)
+            final Consumer<@Nullable String> deadLetter)
             throws InterruptedException {
         try {
             final Set<String> destinations;
             final PullResult result;
             destinations = new HashSet<>();
             result = pull(queue, max, lease, clock, Deadline.after(wait, lockWaitFloor), destinations);
-            destinations.forEach(name -> deadLetter.accept(Optional.of(name)));
+            destinations.forEach(deadLetter);
             return result;
         } catch (Deadline.Interrupted e) {
             throw e.getCause();
@@ -604,10 +604,10 @@ public final class SqliteStorage implements Storage {
                             try (ResultSet rs = ps.executeQuery()) {
                                 final long value;
                                 if (!rs.next()) {
-                                    return Optional.<Instant>empty();
+                                    return Optional.empty();
                                 }
                                 value = rs.getLong(1);
-                                return rs.wasNull() ? Optional.<Instant>empty() : Optional.of(fromNanos(value));
+                                return rs.wasNull() ? Optional.empty() : Optional.of(fromNanos(value));
                             }
                         }
                     },
@@ -671,7 +671,7 @@ public final class SqliteStorage implements Storage {
                     token = nextLeaseToken(c);
                     deadline = now.plus(lease);
                     messages = leaseMessages(c, token, deadline, queueId, limit, barrier, max);
-                    messages.sort((a, b) -> a.id().compareTo(b.id()));
+                    messages.sort(Comparator.comparing(Message::id));
                     return PullResult.of(new LeaseToken(token), deadline, messages, moved.moved());
                 },
                 waitDeadline);
@@ -861,12 +861,11 @@ public final class SqliteStorage implements Storage {
     }
 
     @Override
-    @SuppressWarnings("PMD.ExhaustiveSwitchHasDefault")
     public List<Result> settle(
             final LeaseToken token,
             final List<Disposition> items,
             final InstantSource clock,
-            final Consumer<Optional<String>> deadLetter) {
+            final Consumer<@Nullable String> deadLetter) {
         final Set<String> destinations;
         final List<Result> settled;
         destinations = new HashSet<>();
@@ -896,14 +895,13 @@ public final class SqliteStorage implements Storage {
                         case ACK -> settleAck(ackFrom, tx, token, d);
                         case NACK -> settleNack(nack, tx, token, d, now);
                         case REJECT -> reject(find, insert, ack, tx, token, d, now, destinations);
-                        default -> throw new IllegalStateException("unknown disposition: " + d.kind());
                     };
                     results.add(new Result(d.id(), updated == 1 ? Outcome.OK : Outcome.STALE));
                 }
             }
             return results;
         });
-        destinations.forEach(name -> deadLetter.accept(Optional.of(name)));
+        destinations.forEach(deadLetter);
         return settled;
     }
 
@@ -1048,9 +1046,9 @@ public final class SqliteStorage implements Storage {
             }
             temp = Files.createTempFile(parent, "smq-snapshot-", ".tmp");
             try {
-                executor.executeOutsideTransaction(() -> {
-                    StatementCachingConnection.releaseStatements(executor.connection());
-                    try (PreparedStatement s = executor.connection().prepareStatement("VACUUM INTO ?")) {
+                executor.executeOutsideTransaction(c -> {
+                    StatementCachingConnection.releaseStatements(c);
+                    try (PreparedStatement s = c.prepareStatement("VACUUM INTO ?")) {
                         s.setString(1, temp.toString());
                         s.execute();
                         return Boolean.TRUE;

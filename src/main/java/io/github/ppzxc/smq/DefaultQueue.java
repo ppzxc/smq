@@ -11,7 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 final class DefaultQueue implements Queue {
 
@@ -92,9 +92,7 @@ final class DefaultQueue implements Queue {
         if (max < 1) {
             throw new IllegalArgumentException("max must be >= 1: " + max);
         }
-        if (wait == null || wait.isNegative()) {
-            throw new IllegalArgumentException("wait must not be negative: " + wait);
-        }
+        Validation.wait(wait);
         Validation.positive(leaseDuration, "leaseDuration");
         deadline = waiter.nanoTime() + Validation.saturatedWaitNanos(wait);
         return waiter.await(
@@ -175,8 +173,12 @@ final class DefaultQueue implements Queue {
         return new Extension(extended.leaseDeadline(), new Outcomes(byMessage));
     }
 
-    private void wakeDeadLetter(final Optional<String> destination) {
-        destination.ifPresentOrElse(waiter::wake, waiter::wake);
+    private void wakeDeadLetter(final @Nullable String destination) {
+        if (destination == null) {
+            waiter.wake();
+        } else {
+            waiter.wake(destination);
+        }
     }
 
     private void requireOwn(final String sourceQueue, final Object sourceSession, final String what) {

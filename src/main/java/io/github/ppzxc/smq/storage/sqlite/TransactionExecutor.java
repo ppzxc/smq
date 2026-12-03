@@ -26,7 +26,7 @@ final class TransactionExecutor {
 
     @FunctionalInterface
     interface SqlAction<T> {
-        T run() throws SQLException;
+        T run(Connection connection) throws SQLException;
     }
 
     static final int CHECKPOINT_CHECK_EVERY_COMMITS = 8;
@@ -76,10 +76,6 @@ final class TransactionExecutor {
         this.walSizeReader = walSizeReader;
     }
 
-    Connection connection() {
-        return connection;
-    }
-
     @FunctionalInterface
     interface ReadProbe {
 
@@ -119,7 +115,7 @@ final class TransactionExecutor {
     }
 
     <T> T execute(final TxBody<T> body, final Deadline deadline, final Runnable afterCommit) {
-        return runLocked(() -> runOnce(body, afterCommit), deadline);
+        return runLocked(_ -> runOnce(body, afterCommit), deadline);
     }
 
     void close() {
@@ -332,7 +328,7 @@ final class TransactionExecutor {
         acquire(deadline);
         try {
             checkFailure();
-            return action.run();
+            return action.run(connection);
         } catch (SQLException e) {
             throw new SmqStorageException("sqlite operation failed", e);
         } finally {

@@ -137,11 +137,11 @@ class SqliteStorageTest {
                     Objects.requireNonNull(chunk.token()),
                     List.of(new Disposition(ids.get(0), Kind.REJECT), new Disposition(ids.get(1), Kind.NACK)),
                     clock,
-                    destinations::add);
+                    destination -> destinations.add(Optional.ofNullable(destination)));
             assertionValue1Argument1 = List.of(Optional.of("dead"));
             Assertions.assertEquals(
                     assertionValue1Argument1, destinations, "Destinations should match the expected value.");
-            storage.pull("q", 1, wait, clock, wait, destinations::add);
+            storage.pull("q", 1, wait, clock, wait, destination -> destinations.add(Optional.ofNullable(destination)));
             evaluate(storage.pull("dead", 2, wait, clock).messages().size());
         }
     }
@@ -169,8 +169,8 @@ class SqliteStorageTest {
                     Objects.requireNonNull(chunk.token()),
                     List.of(new Disposition(ids.get(0), Kind.REJECT), new Disposition(ids.get(1), Kind.NACK)),
                     clock,
-                    destinations::add);
-            storage.pull("q", 1, wait, clock, wait, destinations::add);
+                    destination -> destinations.add(Optional.ofNullable(destination)));
+            storage.pull("q", 1, wait, clock, wait, destination -> destinations.add(Optional.ofNullable(destination)));
             assertionValue2Argument1 = List.of(Optional.of("dead"), Optional.of("dead"));
             Assertions.assertEquals(
                     assertionValue2Argument1, destinations, "Destinations should match the expected value.");
@@ -201,8 +201,8 @@ class SqliteStorageTest {
                     Objects.requireNonNull(chunk.token()),
                     List.of(new Disposition(ids.get(0), Kind.REJECT), new Disposition(ids.get(1), Kind.NACK)),
                     clock,
-                    destinations::add);
-            storage.pull("q", 1, wait, clock, wait, destinations::add);
+                    destination -> destinations.add(Optional.ofNullable(destination)));
+            storage.pull("q", 1, wait, clock, wait, destination -> destinations.add(Optional.ofNullable(destination)));
             assertionValue3Argument2 =
                     storage.pull("dead", 2, wait, clock).messages().size();
             Assertions.assertEquals(2, assertionValue3Argument2, "Size should match the expected value.");

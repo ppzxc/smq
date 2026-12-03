@@ -4,7 +4,6 @@ import com.sun.source.tree.AnnotationTree
 import com.sun.source.tree.AssignmentTree
 import com.sun.source.tree.ClassTree
 import com.sun.source.tree.CompilationUnitTree
-import com.sun.source.tree.ExpressionTree
 import com.sun.source.tree.IdentifierTree
 import com.sun.source.tree.LiteralTree
 import com.sun.source.tree.MemberSelectTree
@@ -118,8 +117,7 @@ object SuppressionScanner {
         private fun check(modifiers: ModifiersTree) = modifiers.annotations.forEach { check(it) }
 
         private fun check(annotation: AnnotationTree) {
-            val type = annotation.annotationType
-            val simple = when (type) {
+            val simple = when (val type = annotation.annotationType) {
                 is IdentifierTree -> type.name.toString()
                 is MemberSelectTree -> type.identifier.toString()
                 else -> return

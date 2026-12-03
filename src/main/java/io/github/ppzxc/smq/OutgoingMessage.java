@@ -16,9 +16,7 @@ public record OutgoingMessage(byte[] payload, Map<String, String> headers, Durat
                 throw new IllegalArgumentException("headers must be valid UTF-8 strings");
             }
         });
-        if (delay == null || delay.isNegative() || delay.compareTo(Validation.MAX_DELAY_OR_LEASE) > 0) {
-            throw new IllegalArgumentException("delay must be between zero and 36500 days: " + delay);
-        }
+        delay = Validation.messageDelay(delay);
     }
 
     public OutgoingMessage(final byte[] payload, final Map<String, String> headers) {

@@ -20,11 +20,11 @@ import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.api.tasks.compile.JavaCompile
 import io.github.ppzxc.gradle.policy.GeneratePolicyRuleSets
 import io.github.ppzxc.gradle.policy.VerifyPolicyExceptions
-import java.util.concurrent.atomic.AtomicBoolean
 import javax.xml.transform.TransformerFactory
 import javax.xml.transform.stream.StreamResult
 import javax.xml.transform.stream.StreamSource
 
+@Suppress("unused")
 class JavaQualityPlugin : Plugin<Project> {
     override fun apply(project: Project) {
         project.pluginManager.apply("net.ltgt.errorprone")
@@ -114,12 +114,13 @@ class JavaQualityPlugin : Plugin<Project> {
 
         val verify = project.tasks.register("verifyPolicyExceptions", VerifyPolicyExceptions::class.java) {
             group = "verification"
-            description = "Checks that every @SuppressWarnings matches an approved, unexpired policy exception."
+            description = "Checks that Java and Kotlin suppressions match approved, unexpired policy exceptions."
             this.registry.set(registry)
             rootDir.set(project.rootProject.layout.projectDirectory)
             spotbugsFilter.set(project.rootProject.layout.projectDirectory.file(SPOTBUGS_FILTER))
             spotbugsTestFilter.set(project.rootProject.layout.projectDirectory.file(SPOTBUGS_TEST_FILTER))
             sources.from(project.provider { sourceSets.map { it.allJava } })
+            kotlinSources.from(project.fileTree("build-logic/src") { include("**/*.kt") })
             sourceSetNames.set(project.provider { sourceSets.names.toList() })
             sourceSetOfFile.set(project.provider {
                 val root = project.rootProject.projectDir.toPath()
@@ -162,7 +163,7 @@ class JavaQualityPlugin : Plugin<Project> {
             sourceDirs.from(testSet.map { it.allJava.sourceDirectories })
             classDirs.from(testSet.map { it.output.classesDirs })
             auxClassPaths.from(testSet.map { it.compileClasspath })
-            setIgnoreFailures(false)
+            ignoreFailures = false
             reports {
                 create("html") {
                     required.set(true)
@@ -182,7 +183,6 @@ class JavaQualityPlugin : Plugin<Project> {
             ruleSetFiles = project.files(mustRules)
             ruleSets = emptyList()
             rulesMinimumPriority.set(5)
-            setIgnoreFailures(false)
         }
 
         val sourceSets = project.extensions.getByType(SourceSetContainer::class.java)
@@ -199,7 +199,7 @@ class JavaQualityPlugin : Plugin<Project> {
                 ruleSetFiles = project.files(shouldRules)
                 ruleSets = emptyList()
                 rulesMinimumPriority.set(5)
-                setIgnoreFailures(false)
+                @Suppress("UsePropertyAccessSyntax")
                 setConsoleOutput(true)
                 reports {
                     xml.required.set(true)
@@ -215,7 +215,7 @@ class JavaQualityPlugin : Plugin<Project> {
                 ruleSetFiles = project.files(project.rootProject.file("config/pmd/all.xml"))
                 ruleSets = emptyList()
                 rulesMinimumPriority.set(5)
-                setIgnoreFailures(true)
+                maxFailures.set(Int.MAX_VALUE)
                 reports.xml.required.set(true)
                 reports.html.required.set(true)
             }
@@ -226,7 +226,6 @@ class JavaQualityPlugin : Plugin<Project> {
                 for (suffix in listOf("", "Should", "All")) {
                     val taskName = "pmd${sourceSet.replaceFirstChar(Char::uppercase)}$suffix"
                     val pmdTask = project.tasks.named(taskName, Pmd::class.java)
-                    val started = AtomicBoolean(false)
                     val htmlTask = project.tasks.register("${taskName}HtmlReport") {
                         group = "verification"
                         description = "Renders $taskName XML with rule IDs and violation count."
@@ -234,7 +233,7 @@ class JavaQualityPlugin : Plugin<Project> {
                             val task = pmdTask.get()
                             val xml = task.reports.xml.outputLocation.get().asFile
                             val html = task.reports.html.outputLocation.get().asFile
-                            if (!started.get() && !task.state.upToDate && task.state.executed) {
+                            if (task.state.skipped && !task.state.upToDate) {
                                 xml.delete()
                                 html.delete()
                             } else if (xml.exists()) {
@@ -242,7 +241,8 @@ class JavaQualityPlugin : Plugin<Project> {
                                 val stylesheet = project.rootProject.file("config/pmd/report.xsl")
                                 TransformerFactory.newInstance().newTransformer(StreamSource(stylesheet))
                                     .transform(StreamSource(xml), StreamResult(html))
-                            } else if (started.get() && task.state.failure == null) {
+                            } else if (!task.state.skipped) {
+                                task.state.rethrowFailure()
                                 throw GradleException("$taskName did not produce a PMD XML report")
                             }
                         }
@@ -250,7 +250,6 @@ class JavaQualityPlugin : Plugin<Project> {
                     pmdTask.configure {
                         reports.html.required.set(false)
                         doFirst {
-                            started.set(true)
                             reports.xml.outputLocation.get().asFile.delete()
                             reports.html.outputLocation.get().asFile.delete()
                         }

@@ -36,6 +36,10 @@ abstract class VerifyPolicyExceptions : DefaultTask() {
     @get:PathSensitive(PathSensitivity.ABSOLUTE)
     abstract val sources: ConfigurableFileCollection
 
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val kotlinSources: ConfigurableFileCollection
+
     @get:Input
     abstract val sourceSetNames: ListProperty<String>
 
@@ -57,13 +61,18 @@ abstract class VerifyPolicyExceptions : DefaultTask() {
         val files = sources.files.associateBy { root.relativize(it.toPath().toAbsolutePath()).toString().replace('\\', '/') }
         val owners = sourceSetOfFile.get()
         val scan = SuppressionScanner.scan(files) { owners.getValue(it) }
+        val kotlinFiles = kotlinSources.files.associateBy { root.relativize(it.toPath().toAbsolutePath()).toString().replace('\\', '/') }
+        val kotlinScan = KotlinSuppressionScanner.scan(kotlinFiles)
         val parsed = PolicyRegistryParser.parse(registry.get().asFile)
         val filterProblems = mutableListOf<String>()
         val matches = SpotBugsFilterParser.parse(spotbugsFilter.get().asFile, filterProblems, MAIN_SOURCE_SET) +
             SpotBugsFilterParser.parse(spotbugsTestFilter.get().asFile, filterProblems, TEST_SOURCE_SET)
-        val problems = scan.problems + filterProblems + PolicyVerifier.verify(
-            parsed, scan.found, LocalDate.parse(today.get()), sourceSetNames.get().toSet(), matches,
-        )
+        val problems = buildList {
+            addAll(scan.problems)
+            addAll(kotlinScan.problems)
+            addAll(filterProblems)
+            addAll(PolicyVerifier.verify(parsed, scan.found + kotlinScan.found, LocalDate.parse(today.get()), sourceSetNames.get().toSet(), matches))
+        }
         if (problems.isNotEmpty()) {
             throw GradleException(
                 "Policy exception registry (${registry.get().asFile.name}) is out of sync:\n" +

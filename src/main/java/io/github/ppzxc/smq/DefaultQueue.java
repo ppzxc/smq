@@ -11,7 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 final class DefaultQueue implements Queue {
 
@@ -92,9 +92,7 @@ final class DefaultQueue implements Queue {
         if (max < 1) {
             throw new IllegalArgumentException("max must be >= 1: " + max);
         }
-        if (wait == null || wait.isNegative()) {
-            throw new IllegalArgumentException("wait must not be negative: " + wait);
-        }
+        Validation.wait(wait);
         Validation.positive(leaseDuration, "leaseDuration");
         deadline = waiter.nanoTime() + Validation.saturatedWaitNanos(wait);
         return waiter.await(
@@ -105,7 +103,13 @@ final class DefaultQueue implements Queue {
                     final PullResult r;
                     final long nanos;
                     remaining = Duration.ofNanos(Math.max(0, deadline - waiter.nanoTime()));
-                    r = storage.pull(name, max, leaseDuration, clock, remaining, this::wakeDeadLetter);
+                    r = storage.pull(
+                            name,
+                            max,
+                            leaseDuration,
+                            clock,
+                            remaining,
+                            destination -> wakeDeadLetter(destination.orElse(null)));
                     if (!r.messages().isEmpty()) {
                         return PullWaiter.Attempt.found(new Chunk(
                                 session,
@@ -143,7 +147,7 @@ final class DefaultQueue implements Queue {
                 Objects.requireNonNull(settlement.token(), "non-empty settlement must have a lease token"),
                 settlement.items(),
                 clock,
-                this::wakeDeadLetter)) {
+                destination -> wakeDeadLetter(destination.orElse(null)))) {
             byMessage.put(r.id(), r.outcome());
         }
 
@@ -175,8 +179,12 @@ final class DefaultQueue implements Queue {
         return new Extension(extended.leaseDeadline(), new Outcomes(byMessage));
     }
 
-    private void wakeDeadLetter(final Optional<String> destination) {
-        destination.ifPresentOrElse(waiter::wake, waiter::wake);
+    private void wakeDeadLetter(final @Nullable String destination) {
+        if (destination == null) {
+            waiter.wake();
+        } else {
+            waiter.wake(destination);
+        }
     }
 
     private void requireOwn(final String sourceQueue, final Object sourceSession, final String what) {

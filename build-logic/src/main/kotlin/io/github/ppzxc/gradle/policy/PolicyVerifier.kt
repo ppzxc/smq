@@ -37,19 +37,19 @@ object PolicyVerifier {
 
         val scopedKeys = registry.scoped.map { it.sourceSet to it.approval.rule }.toSet()
         val entryKeys = registry.entries.map { Triple(it.path, it.member, it.approval.rule) }.toSet()
-        for (suppression in found) {
-            val label = "${suppression.path} ${suppression.member} ${suppression.rule}"
+        for ((path, sourceSet, member, rule) in found) {
+            val label = "$path $member $rule"
             when {
-                suppression.rule == "PMD" -> problems += "$label: blanket PMD suppression is forbidden"
-                suppression.sourceSet to suppression.rule in scopedKeys ->
+                rule == "PMD" -> problems += "$label: blanket PMD suppression is forbidden"
+                sourceSet to rule in scopedKeys ->
                     problems += "$label: already covered by a scoped exception, remove the annotation"
-                Triple(suppression.path, suppression.member, suppression.rule) !in entryKeys ->
+                Triple(path, member, rule) !in entryKeys ->
                     problems += "$label: suppression has no entry in the policy exception registry"
             }
         }
         val foundKeys = found.map { Triple(it.path, it.member, it.rule) }.toSet()
         entryKeys.filter { it !in foundKeys }
-            .forEach { problems += "orphan entry ${it.first} ${it.second} ${it.third}: no matching @SuppressWarnings" }
+            .forEach { problems += "orphan entry ${it.first} ${it.second} ${it.third}: no matching suppression" }
         return problems
     }
 

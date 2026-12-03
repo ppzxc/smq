@@ -18,7 +18,7 @@ final class DefaultSmq implements Smq {
         this.storage = storage;
         this.clock = clock;
         this.leaseDuration = leaseDuration;
-        this.waiter = new PullWaiter(storage.changeHint(), storage.supportsQueueWakeups());
+        this.waiter = PullWaiter.forStorage(storage.changeHint().orElse(null), storage.supportsQueueWakeups());
     }
 
     @Override

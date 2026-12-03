@@ -108,7 +108,7 @@ class DefaultQueueTest {
                 storage,
                 () -> T0,
                 Duration.ofSeconds(10),
-                new PullWaiter(Optional.empty()),
+                PullWaiter.forStorage(null, false),
                 new Object(),
                 "q",
                 QueueOptions.defaults());

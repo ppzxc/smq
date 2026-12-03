@@ -13,20 +13,28 @@ import java.util.function.Consumer;
 
 public interface Storage extends AutoCloseable {
 
+    @SuppressWarnings("NullableProblems")
     void declare(String queue, QueueOptions options);
 
+    @SuppressWarnings("NullableProblems")
     boolean exists(String queue);
 
+    @SuppressWarnings("NullableProblems")
     boolean delete(String queue);
 
+    @SuppressWarnings("NullableProblems")
     Optional<QueueOptions> options(String queue);
 
+    @SuppressWarnings("NullableProblems")
     QueueCounts counts(String queue);
 
+    @SuppressWarnings("NullableProblems")
     List<MessageId> publish(String queue, List<NewMessage> batch, InstantSource clock);
 
+    @SuppressWarnings("NullableProblems")
     PullResult pull(String queue, int max, Duration lease, InstantSource clock);
 
+    @SuppressWarnings("NullableProblems")
     default PullResult pull(
             final String queue, final int max, final Duration lease, final InstantSource clock, Duration wait)
             throws InterruptedException {
@@ -53,11 +61,13 @@ public interface Storage extends AutoCloseable {
         return false;
     }
 
+    @SuppressWarnings("NullableProblems")
     default Optional<Instant> nextReadyAt(String queue, InstantSource clock, Duration wait)
             throws InterruptedException {
         return Optional.empty();
     }
 
+    @SuppressWarnings("NullableProblems")
     List<Result> settle(LeaseToken token, List<Disposition> items, InstantSource clock);
 
     default List<Result> settle(
@@ -73,8 +83,10 @@ public interface Storage extends AutoCloseable {
         return results;
     }
 
+    @SuppressWarnings("NullableProblems")
     Extended extend(LeaseToken token, List<MessageId> ids, Duration d, InstantSource clock);
 
+    @SuppressWarnings("NullableProblems")
     void snapshot(Path target);
 
     default Optional<ChangeHint> changeHint() {

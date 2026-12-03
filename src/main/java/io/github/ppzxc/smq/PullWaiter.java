@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
+import org.jspecify.annotations.Nullable;
 
 final class PullWaiter {
 
@@ -34,12 +35,9 @@ final class PullWaiter {
 
     private final AtomicBoolean closed = new AtomicBoolean();
 
-    PullWaiter(final Optional<ChangeHint> storageHint) {
-        this(storageHint, false);
-    }
-
-    PullWaiter(final Optional<ChangeHint> hint, final boolean scoped) {
-        this(hint.orElseGet(ConditionChangeHint::new), hint.isPresent(), scoped, ConditionChangeHint::new);
+    static PullWaiter forStorage(final @Nullable ChangeHint hint, final boolean scoped) {
+        return new PullWaiter(
+                hint == null ? new ConditionChangeHint() : hint, hint != null, scoped, ConditionChangeHint::new);
     }
 
     PullWaiter(final ChangeHint hint, final boolean storageHint) {
@@ -178,8 +176,8 @@ final class PullWaiter {
                 return empty.get();
             }
             result = attempted.orElseThrow();
-            if (result instanceof Attempt.Found<T> found) {
-                return found.value();
+            if (result instanceof Attempt.Found<T>(final T value)) {
+                return value;
             }
             if (result instanceof Attempt.RetryNow<T>) {
                 checkInterrupted();
@@ -210,10 +208,10 @@ final class PullWaiter {
     private static Duration pauseFor(final Attempt<?> result, final long pollInterval, final long remaining) {
         final Duration pause;
         pause = Duration.ofNanos(Math.min(pollInterval, remaining));
-        if (result instanceof Attempt.Empty<?> pending
-                && pending.untilReady().isPositive()
-                && pending.untilReady().compareTo(pause) < 0) {
-            return pending.untilReady();
+        if (result instanceof Attempt.Empty<?>(final Duration untilReady)
+                && untilReady.isPositive()
+                && untilReady.compareTo(pause) < 0) {
+            return untilReady;
         }
         return pause;
     }

@@ -1,6 +1,8 @@
 import com.vanniktech.maven.publish.JavadocJar
 import com.vanniktech.maven.publish.JavaLibrary
 import com.vanniktech.maven.publish.SourcesJar
+import java.lang.module.ModuleFinder
+import java.lang.reflect.Modifier
 import java.util.zip.ZipFile
 import org.gradle.plugins.signing.SigningExtension
 import org.gradle.external.javadoc.StandardJavadocDocletOptions
@@ -100,6 +102,10 @@ val verifyPublishedJarBoundary = tasks.register("verifyPublishedJarBoundary") {
     val sources = tasks.named<Jar>("sourcesJar").get().archiveFile
     dependsOn(tasks.jar, tasks.named("sourcesJar"))
     doLast {
+        val exports = ModuleFinder.of(jars.get().asFile.toPath()).findAll().single().descriptor().exports()
+        check(exports.filterNot { it.isQualified }.map { it.source() }.toSet() == setOf(PublicApiClassFilter.PACKAGE)) {
+            "모듈의 공개 패키지와 API 호환성 검사의 대상 패키지가 다르다: $exports"
+        }
         listOf(jars.get().asFile, sources.get().asFile).forEach { jar ->
             val entries = ZipFile(jar).use { z -> z.entries().toList().map { it.name } }
             check(entries.any { it.endsWith("smq/Smq.class") || it.endsWith("smq/Smq.java") }) { "${jar.name}에 main 항목이 없다" }
@@ -111,6 +117,18 @@ val verifyPublishedJarBoundary = tasks.register("verifyPublishedJarBoundary") {
         }
     }
 }
+
+class PublicApiClassFilter : japicmp.filter.ClassFilter {
+    companion object {
+        const val PACKAGE = "io.github.ppzxc.smq"
+    }
+
+    override fun matches(type: javassist.CtClass): Boolean =
+        type.packageName == PACKAGE && generateSequence(type) { it.declaringClass }.all {
+            Modifier.isPublic(it.modifiers) || Modifier.isProtected(it.modifiers)
+        }
+}
+
 class SourceIncompatibleRule : me.champeau.gradle.japicmp.report.stdrules.AbstractRecordingSeenMembers() {
     override fun maybeAddViolation(member: japicmp.model.JApiCompatibility): me.champeau.gradle.japicmp.report.Violation? =
         if (member.isSourceCompatible) null
@@ -134,7 +152,7 @@ val apiCompatibility = tasks.register<me.champeau.gradle.japicmp.JapicmpTask>("a
     oldArchives.from(apiBaselineJar)
     newClasspath.from(tasks.jar)
     newArchives.from(tasks.jar)
-    packageIncludes = listOf("io.github.ppzxc.smq.*")
+    addIncludeFilter(PublicApiClassFilter::class.java)
     failOnSourceIncompatibility = false
     failOnModification = false
     ignoreMissingClasses = true

@@ -6,7 +6,7 @@ smq는 0.0.1을 Maven Central에 발행했다. 다음 릴리스부터 공개 API
 
 - Japicmp Gradle 플러그인으로 현재 JAR과 Maven Central의 직전 기준 JAR을 비교한다.
 - 0.0.1을 첫 기준선으로 삼는다. 릴리스 워크플로는 직전 GitHub Release 태그를 기준선으로 읽는다.
-- 공개 릴리스 워크플로에서 `apiCompatibility`를 실행하고 공개 패키지만 비교한다. 누락된 의존 클래스는 JSpecify 같은 선택적 컴파일 API를 위해 무시한다.
+- 공개 릴리스 워크플로에서 `apiCompatibility`를 실행한다. 모듈이 공개하는 `io.github.ppzxc.smq`의 접근 가능한 타입을 비교한다. `check`는 검사 대상 패키지가 배포 JAR의 모듈 선언과 일치하는지 확인한다. 누락된 의존 클래스는 JSpecify 같은 선택적 컴파일 API를 위해 무시한다.
 - 소스 또는 바이너리 비호환 변경은 실패시킨다. 호환 가능한 추가는 자동 차단하지 않는다.
 - 공개 API 비호환 예외는 허용하지 않는다. `config/policy/policy-exceptions.xml`은 코드 검사 억제 승인만 기록하므로 API 변경 예외를 넣지 않는다. 비호환 변경은 새 호환 API를 추가하거나 다음 메이저 릴리스로 미룬다.
 

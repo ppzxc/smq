@@ -103,7 +103,13 @@ final class DefaultQueue implements Queue {
                     final PullResult r;
                     final long nanos;
                     remaining = Duration.ofNanos(Math.max(0, deadline - waiter.nanoTime()));
-                    r = storage.pull(name, max, leaseDuration, clock, remaining, this::wakeDeadLetter);
+                    r = storage.pull(
+                            name,
+                            max,
+                            leaseDuration,
+                            clock,
+                            remaining,
+                            destination -> wakeDeadLetter(destination.orElse(null)));
                     if (!r.messages().isEmpty()) {
                         return PullWaiter.Attempt.found(new Chunk(
                                 session,
@@ -141,7 +147,7 @@ final class DefaultQueue implements Queue {
                 Objects.requireNonNull(settlement.token(), "non-empty settlement must have a lease token"),
                 settlement.items(),
                 clock,
-                this::wakeDeadLetter)) {
+                destination -> wakeDeadLetter(destination.orElse(null)))) {
             byMessage.put(r.id(), r.outcome());
         }
 

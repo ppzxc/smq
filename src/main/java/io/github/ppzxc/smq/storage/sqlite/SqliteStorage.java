@@ -541,14 +541,14 @@ public final class SqliteStorage implements Storage {
             final Duration lease,
             final InstantSource clock,
             final Duration wait,
-            final Consumer<@Nullable String> deadLetter)
+            final Consumer<Optional<String>> deadLetter)
             throws InterruptedException {
         try {
             final Set<String> destinations;
             final PullResult result;
             destinations = new HashSet<>();
             result = pull(queue, max, lease, clock, Deadline.after(wait, lockWaitFloor), destinations);
-            destinations.forEach(deadLetter);
+            destinations.forEach(name -> deadLetter.accept(Optional.of(name)));
             return result;
         } catch (Deadline.Interrupted e) {
             throw e.getCause();
@@ -865,7 +865,7 @@ public final class SqliteStorage implements Storage {
             final LeaseToken token,
             final List<Disposition> items,
             final InstantSource clock,
-            final Consumer<@Nullable String> deadLetter) {
+            final Consumer<Optional<String>> deadLetter) {
         final Set<String> destinations;
         final List<Result> settled;
         destinations = new HashSet<>();
@@ -901,7 +901,7 @@ public final class SqliteStorage implements Storage {
             }
             return results;
         });
-        destinations.forEach(deadLetter);
+        destinations.forEach(name -> deadLetter.accept(Optional.of(name)));
         return settled;
     }
 

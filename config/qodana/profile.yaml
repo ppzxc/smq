@@ -4,6 +4,3 @@ baseProfile: qodana.recommended
 inspections:
   - group: "category:Java/Java language level migration aids"
     enabled: true
-  - inspection: NullableProblems
-    options:
-      REPORT_ANNOTATION_NOT_PROPAGATED_TO_OVERRIDERS: false

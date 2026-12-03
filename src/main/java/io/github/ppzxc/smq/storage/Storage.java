@@ -10,24 +10,31 @@ import java.time.InstantSource;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
-import org.jspecify.annotations.Nullable;
 
 public interface Storage extends AutoCloseable {
 
+    @SuppressWarnings("NullableProblems")
     void declare(String queue, QueueOptions options);
 
+    @SuppressWarnings("NullableProblems")
     boolean exists(String queue);
 
+    @SuppressWarnings("NullableProblems")
     boolean delete(String queue);
 
+    @SuppressWarnings("NullableProblems")
     Optional<QueueOptions> options(String queue);
 
+    @SuppressWarnings("NullableProblems")
     QueueCounts counts(String queue);
 
+    @SuppressWarnings("NullableProblems")
     List<MessageId> publish(String queue, List<NewMessage> batch, InstantSource clock);
 
+    @SuppressWarnings("NullableProblems")
     PullResult pull(String queue, int max, Duration lease, InstantSource clock);
 
+    @SuppressWarnings("NullableProblems")
     default PullResult pull(
             final String queue, final int max, final Duration lease, final InstantSource clock, Duration wait)
             throws InterruptedException {
@@ -40,12 +47,12 @@ public interface Storage extends AutoCloseable {
             final Duration lease,
             final InstantSource clock,
             final Duration wait,
-            final Consumer<@Nullable String> deadLetter)
+            final Consumer<Optional<String>> deadLetter)
             throws InterruptedException {
         final PullResult result;
         result = pull(queue, max, lease, clock, wait);
         if (result.deadLettersMoved()) {
-            deadLetter.accept(null);
+            deadLetter.accept(Optional.empty());
         }
         return result;
     }
@@ -54,28 +61,32 @@ public interface Storage extends AutoCloseable {
         return false;
     }
 
+    @SuppressWarnings("NullableProblems")
     default Optional<Instant> nextReadyAt(String queue, InstantSource clock, Duration wait)
             throws InterruptedException {
         return Optional.empty();
     }
 
+    @SuppressWarnings("NullableProblems")
     List<Result> settle(LeaseToken token, List<Disposition> items, InstantSource clock);
 
     default List<Result> settle(
             final LeaseToken token,
             final List<Disposition> items,
             final InstantSource clock,
-            final Consumer<@Nullable String> deadLetter) {
+            final Consumer<Optional<String>> deadLetter) {
         final List<Result> results;
         results = settle(token, items, clock);
         if (items.stream().anyMatch(item -> item.kind() == Disposition.Kind.REJECT)) {
-            deadLetter.accept(null);
+            deadLetter.accept(Optional.empty());
         }
         return results;
     }
 
+    @SuppressWarnings("NullableProblems")
     Extended extend(LeaseToken token, List<MessageId> ids, Duration d, InstantSource clock);
 
+    @SuppressWarnings("NullableProblems")
     void snapshot(Path target);
 
     default Optional<ChangeHint> changeHint() {

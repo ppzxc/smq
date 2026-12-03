@@ -33,8 +33,6 @@ repositories {
 }
 
 dependencies {
-    pmd(libs.pmd.ant)
-    pmd(libs.pmd.java)
     implementation("org.xerial:sqlite-jdbc:3.54.1.0")
     compileOnlyApi(libs.jspecify)
 

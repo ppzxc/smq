@@ -1,4 +1,4 @@
-name: Mutation
+name: Test / Mutation Weekly
 
 on:
   schedule:

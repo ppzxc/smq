@@ -73,7 +73,7 @@ Run `./gradlew spotbugsMain` to analyze the compiled production classes with Spo
 
 ## STYLE-011 comment policy
 
-`pmdMainComments` and `pmdTestComments` enforce STYLE-011 through the PMD 7 Java rule in `build-logic/pmd-rules`; both tasks and the rule tests run in `check`. Generated source directories are excluded. Javadoc on API declarations is forbidden until a public API documentation policy is agreed; package documentation remains permitted. PMD 7.29 cannot parse both modifiers on the module descriptor’s `requires static transitive` directive, so the comment task analyzes a copy with one modifier blanked while preserving line and column positions. Parsing errors fail the task. Reports identify STYLE-011 and the file and line. Spotless does not configure `toggleOffOn()`, so neither toggle is currently accepted. If enabled, configure the rule's `spotlessToggles` property together with Spotless and use matched pairs.
+`CommentPolicyTest` enforces STYLE-011 from the JUnit `test` task, which is part of `check`. It scans `src/main/java` and `src/test/java` and skips generated sources. JDT parses the original files as Java 25, including `module-info.java`; parse errors fail the test. Violations identify the file and line. Javadoc on API declarations is forbidden until a public API documentation policy is agreed; package documentation remains permitted. The only accepted license comment is the first qualifying legal notice before the first declaration. Spotless does not configure `toggleOffOn()`, so neither toggle is accepted.
 
 Suppression reasons, including Error Prone ones, live in the registry and not in comments, so STYLE-011 has no exception for them.
 

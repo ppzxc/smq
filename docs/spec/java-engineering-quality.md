@@ -3,8 +3,8 @@
 **작성자 강제 정책 (Author-Enforced Engineering Policy)**
 
 > 문서 ID: JAVA-AI-QUALITY-SPEC  
-> 버전: 1.4.0  
-> 작성 기준일: 2026-12-01  
+> 버전: 1.4.1
+> 작성 기준일: 2026-12-03
 > 상태: 작성자가 정의한 강제 품질 정책 (Authoritative Policy; 프로젝트 적합성 평가 후 적용)  
 > 대상: Java 애플리케이션/라이브러리, Gradle 또는 Maven 프로젝트, AI 코드 생성·수정 에이전트 및 CI 파이프라인
 
@@ -12,6 +12,7 @@
 
 | 버전 | 일자 | 주요 변경 |
 |---|---|---|
+| 1.4.1 | 2026-12-03 | STYLE-011 주석 검사를 PMD 사용자 규칙에서 JDT + JUnit으로 이전하고 Java 25 원본 파싱을 강제 |
 | 1.4.0 | 2026-12-01 | 검사 억제 승인 기록을 `@PolicyException` 어노테이션에서 검증되는 레지스트리(`config/policy-exceptions.xml`)로 이전(STYLE-005, 9.4, ADR-0020). `@PolicyException` 폐기, 지역 변수 억제 허용, 만료 검사를 PMD/ArchUnit에서 Gradle task로 정정 |
 | 1.3.3 | 2026-11-25 | 검사 억제 표기 계약(9.4, `@PolicyException`) 신설 및 주석 기반 억제 금지. STYLE-011 PMD 7 API 정정·허용 목록 확정·테스트 코드 포함. 수준 정정(OBJ-004, STYLE-005, SPR-001, MB-001, Fast Gate). 무ID 정책에 TST/AGT/TOOL ID 부여. NUL·DET·LOG 규칙군, SEC-015/016, STYLE-013/014, MB-006, TOOL-006~008 신설. CON-010 이동. SpotBugs 참조를 PMD/Error Prone 내장 검사로 대체 |
 
@@ -170,14 +171,14 @@ AI 에이전트는 이 SPEC을 전달받았을 때 다음 순서를 반드시 �
 | STYLE-008 | SHOULD | 컴파일 경고를 숨기는 Raw Type·검사되지 않은 캐스트를 줄인다 | `javac -Xlint`, Error Prone | Java 컴파일러 |
 | STYLE-009 | MUST | 불변 데이터 전달 객체(DTO)는 `record`를 기본으로 사용하되, 특정 `dto` 패키지명을 일괄 강제하지 않고 **프로젝트의 패키지 구조 및 네이밍 규칙(예: 패키지 경로, 접미사·접두사 컨벤션)에 맞춰 유연하게 적용**한다 (프레임워크·상속·상호운용성 예외는 승인 필요). 프로젝트 규칙에 부합하는 자동 강제 방법론(ArchUnit·PMD Custom Rule 등)을 수립해 적용한다 | 프로젝트 규칙 기반 ArchUnit / PMD Custom Rule | **작성자 강제 정책** |
 | STYLE-010 | MUST | Lombok 의존성, import 및 Annotation의 신규 사용을 금지한다. Lombok 어노테이션은 `SOURCE` 보존이므로 바이트코드 기반 ArchUnit으로 검출하지 않는다 | Gradle: 모든 configuration(`compileOnly`·`annotationProcessor`·`testCompileOnly`·`testAnnotationProcessor` 포함)에서 `org.projectlombok` 해석 시 실패 / PMD: `lombok.` import·완전 한정 어노테이션 검사 / 저장소: `lombok.config` 존재 시 실패 | **작성자 강제 정책** |
-| STYLE-011 | MUST | 일반 구현 주석을 전면 금지한다. 아래 보충 설명의 허용 목록에 해당하는 주석만 예외로 한다. `src/main`과 `src/test`에 모두 적용하며 생성 코드는 제외한다 | PMD 7 Java Custom Rule (`ASTCompilationUnit#getComments()` 순회 + 허용 목록 판정) | **작성자 강제 정책** |
+| STYLE-011 | MUST | 일반 구현 주석을 전면 금지한다. 아래 보충 설명의 허용 목록에 해당하는 주석만 예외로 한다. `src/main`과 `src/test`에 모두 적용하며 생성 코드는 제외한다 | JUnit 테스트에서 JDT Java 25 AST의 전체 주석 목록 검사 | **작성자 강제 정책** |
 | STYLE-012 | - | *(삭제됨 — `SPR-001` Spring 생성자 주입 정책으로 통합)* | - | - |
 | STYLE-013 | MUST | `record`의 컬렉션·맵 컴포넌트는 compact constructor에서 `List.copyOf`·`Set.copyOf`·`Map.copyOf` 등으로 불변 복사한다 (`record`는 얕은 불변) | PMD 커스텀(record 컴포넌트 타입 + compact constructor 재대입 검사), 테스트 | **작성자 강제 정책** |
 | STYLE-014 | MUST | `record` 컴포넌트에 배열 타입을 사용하지 않는다. 자동 생성 `equals`/`hashCode`/`toString`이 참조 기준으로 동작해 OBJ-001·OBJ-002 위험을 만든다. 바이너리는 불변 VO 또는 `List`로 표현한다 | ArchUnit(record 필드 타입) | **작성자 강제 정책** |
 
 > **주석(`STYLE-011`) 및 DTO(`STYLE-009`) 강제 방법론 보충 설명**
-> - **일반 주석 금지 (`STYLE-011`)**: XPath는 주석을 볼 수 없다. PMD 7에서 주석은 AST 노드가 아니라 컴파일 단위에 부속된 토큰이며 `ASTCompilationUnit#getComments()`가 `List<JavaComment>`로 제공한다(Javadoc은 하위 타입 `JavadocComment`). PMD 6의 `SingleLineComment`·`MultiLineComment`·`FormalComment` 클래스는 PMD 7에 없으므로 사용하지 않는다. 규칙은 `AbstractJavaRule#visit(ASTCompilationUnit, Object)`에서 전체 주석을 순회하고, `package-info.java`의 패키지 Javadoc만 허용한다. 세부 API는 고정한 PMD 버전(TOOL-007)의 문서로 확인한다.
->   - **허용**: (1) 파일의 첫 선언 이전에 위치한 라이선스·법률 고지 블록 1개, (2) `package-info.java`의 Javadoc, (3) `// spotless:off`·`// spotless:on` 짝(Spotless `toggleOffOn()` 구성 전제, 짝 불일치는 위반).
+> - **일반 주석 금지 (`STYLE-011`)**: JUnit 테스트가 JDT 파서로 `src/main/java`와 `src/test/java`의 원본 파일을 Java 25 문법으로 파싱하고 `CompilationUnit#getCommentList()`를 순회해 허용 목록을 적용한다. 생성 소스는 제외한다. 파싱 오류도 검사 실패로 처리한다.
+>   - **허용**: (1) 파일의 첫 선언 이전에 위치한 라이선스·법률 고지 블록 1개, (2) `package-info.java`의 Javadoc. 현재 Spotless는 `toggleOffOn()`을 구성하지 않으므로 토글 주석은 허용하지 않는다.
 >   - **금지**: 그 외 모든 주석. 공개 API를 포함한 모든 타입·멤버 선언의 Javadoc, 메서드 본문 안의 `/** */`, TODO/FIXME(이슈 트래커로 이관), 주석 기반 억제(`// NOPMD`, `//noinspection` 등, STYLE-005), 테스트의 given/when/then 구분 주석(`@DisplayName`·메서드명·헬퍼 메서드로 표현)을 명시적으로 포함한다.
 > - **DTO 유연 적용 및 강제 방법론 (`STYLE-009`)**: 모든 프로젝트가 별도의 `dto` 하위 패키지를 두는 것은 아니므로 패키지명 `dto`를 일괄 강제하지 않는다. 대신 프로젝트가 채택한 아키텍처·패키지 구조(`..view..`, `..command..`, `..query..`, `..dto..`, `..api..` 등)와 네이밍 규칙(`*Dto`, `*Request`, `*Response`, `*Command`, `*Query` 등)을 기준으로 DTO 대상 범위를 정의하고, 해당 범위의 불변 데이터 모델이 `record`로 작성되도록 프로젝트 맞춤형 ArchUnit 또는 PMD 커스텀 규칙으로 유연하게 강제한다.
 
@@ -327,8 +328,9 @@ AGENTS.md는 **자동화할 수 없는 맥락과 도구 사용법을 전달**하
 | ArchUnit | 패키지·클래스·계층·순환 의존성, 프로젝트 규칙 기반 DTO `record`·생성자 주입 | 아키텍처 및 구조 테스트 | 업무 의미 판별 한계, `SOURCE` 보존 어노테이션(Lombok, `@SuppressWarnings`) 검출 불가 |
 | Error Prone | Java AST/타입 기반 오류 | 공식 검사 우선 | Java/JDK·플러그인 호환성 확인 |
 | NullAway + JSpecify | Nullness 계약 | 선택적 도입 후 점진 확대 | 적용 패키지와 Annotation 일관성 중요 |
-| PMD 7 | AST/디자인/커스텀 XPath 규칙 | 프로젝트 특화 정책 | XPath로 주석 검사 불가(STYLE-011은 Java 규칙으로 구현), 의미론적 보장 불가 |
-| PMD Custom Rule | 주석 정책(`getComments()` 순회), 억제 짝 검사, Lombok·Nullness import, 로깅 형식, record 복사 등 사용자 정책 | 필요한 규칙만 구현 | 포맷·Import 정렬은 Spotless에 맡김 |
+| PMD 7 | AST/디자인/커스텀 XPath 규칙 | 프로젝트 특화 정책 | 의미론적 보장 불가 |
+| JDT + JUnit | STYLE-011 원본 소스 주석 정책 | `check`에 연결된 테스트 | 일반 JUnit 실패로 파일과 줄을 표시 |
+| PMD Custom Rule | 억제 짝 검사, Lombok·Nullness import, 로깅 형식, record 복사 등 사용자 정책 | 필요한 규칙만 구현 | 포맷·Import 정렬은 Spotless에 맡김 |
 | Spotless | 포맷·Import 정리 | `spotlessCheck`로 CI 검사, `spotlessApply`는 명시적 수정 단계에서만 | 의미적 Lint로 오인하지 않음 |
 | Secret Scanner | 하드코딩된 비밀정보 | 필수 보안 게이트 | 오탐·기밀 로그 노출 방지 |
 | SCA | 의존성 취약점 | 필수 보안 게이트(SEC-015) | 전이 의존성 포함, 예외는 만료 기한 필수 |

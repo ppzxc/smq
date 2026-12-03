@@ -16,5 +16,3 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "smq-build-logic"
-
-include("pmd-rules")

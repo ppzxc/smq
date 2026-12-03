@@ -1,6 +1,6 @@
 # 공개 워크플로. main에서 workflow_dispatch로만 실행하고 Environment release를 쓴다.
 # Portal에 USER_MANAGED로 올린다. Publish는 자동화하지 않는다.
-# 마지막에 사람이 Portal에서 직접 Publish를 누른다. 절차는 docs/release.md를 따른다.
+# 마지막에 사람이 Portal에서 직접 Publish를 누른다.
 name: Release
 
 on:
@@ -160,6 +160,6 @@ jobs:
             echo
             echo "1. https://central.sonatype.com/publishing/deployments 에서 smq $VERSION 배포가 VALIDATED가 될 때까지 기다린 뒤 연다."
             echo "2. **Publish**를 직접 누른다. 되돌릴 수 없다."
-            echo "3. 공개 뒤 태그와 GitHub Release를 만든다(docs/release.md)."
+            echo "3. 공개 뒤 태그와 GitHub Release를 만든다."
           } >> "$GITHUB_STEP_SUMMARY"
           echo "업로드 완료. Portal에서 smq $VERSION 을 직접 Publish한다."

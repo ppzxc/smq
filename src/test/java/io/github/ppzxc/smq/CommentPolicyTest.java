@@ -60,6 +60,14 @@ class CommentPolicyTest {
     }
 
     @Test
+    @DisplayName("Java 25 암시적 클래스 문법을 파싱한다")
+    void parsesJava25ImplicitClass() {
+        final String source;
+        source = "void main() {}";
+        assertTrue(violations(Path.of("Example.java"), source).isEmpty(), "Java 25 implicit class syntax parses");
+    }
+
+    @Test
     @DisplayName("라이선스 고지 하나를 첫 선언 전에 허용한다")
     void allowsOneLegalNoticeBeforeFirstDeclaration() {
         final String source;
@@ -123,7 +131,7 @@ class CommentPolicyTest {
         parser.setSource(source.toCharArray());
         normalizedPath = path.toString().replace('\\', '/');
         parser.setUnitName(normalizedPath.substring(normalizedPath.lastIndexOf('/') + 1));
-        parser.setCompilerOptions(Map.of(JavaCore.COMPILER_SOURCE, "25"));
+        parser.setCompilerOptions(Map.of(JavaCore.COMPILER_SOURCE, JavaCore.VERSION_25));
         unit = (CompilationUnit) parser.createAST(null);
         errors = parseErrors(unit);
         if (!errors.isEmpty()) {

@@ -3,7 +3,7 @@
 **작성자 강제 정책 (Author-Enforced Engineering Policy)**
 
 > 문서 ID: JAVA-AI-QUALITY-SPEC  
-> 버전: 1.4.1
+> 버전: 1.4.2
 > 작성 기준일: 2026-12-03
 > 상태: 작성자가 정의한 강제 품질 정책 (Authoritative Policy; 프로젝트 적합성 평가 후 적용)  
 > 대상: Java 애플리케이션/라이브러리, Gradle 또는 Maven 프로젝트, AI 코드 생성·수정 에이전트 및 CI 파이프라인
@@ -12,6 +12,7 @@
 
 | 버전 | 일자 | 주요 변경 |
 |---|---|---|
+| 1.4.2 | 2026-12-03 | STYLE-011의 Java 25 문법 지원을 보장하는 JDT 버전으로 상향하고 Java 25 암시적 클래스 파싱 검증 추가. 억제 근거 주석의 과거 결정을 ADR-0020 기준으로 정정 |
 | 1.4.1 | 2026-12-03 | STYLE-011 주석 검사를 PMD 사용자 규칙에서 JDT + JUnit으로 이전하고 Java 25 원본 파싱을 강제 |
 | 1.4.0 | 2026-12-01 | 검사 억제 승인 기록을 `@PolicyException` 어노테이션에서 검증되는 레지스트리(`config/policy-exceptions.xml`)로 이전(STYLE-005, 9.4, ADR-0020). `@PolicyException` 폐기, 지역 변수 억제 허용, 만료 검사를 PMD/ArchUnit에서 Gradle task로 정정 |
 | 1.3.3 | 2026-11-25 | 검사 억제 표기 계약(9.4, `@PolicyException`) 신설 및 주석 기반 억제 금지. STYLE-011 PMD 7 API 정정·허용 목록 확정·테스트 코드 포함. 수준 정정(OBJ-004, STYLE-005, SPR-001, MB-001, Fast Gate). 무ID 정책에 TST/AGT/TOOL ID 부여. NUL·DET·LOG 규칙군, SEC-015/016, STYLE-013/014, MB-006, TOOL-006~008 신설. CON-010 이동. SpotBugs 참조를 PMD/Error Prone 내장 검사로 대체 |
@@ -574,4 +575,4 @@ SCA는 PR 외에 정기 실행으로 신규 공개 취약점을 추적한다. �
 ---
 
 **최종 원칙:** 이 SPEC은 업계 표준을 수동적으로 요약한 문서가 아니라, 작성자가 더 엄격한 개발 품질을 확보하기 위해 정의한 **강제 정책**이다. AI는 이를 임의로 완화하지 말고, 잘못된 코드가 작성·병합되기 어려운 구조와 검증 시스템으로 실현해야 한다.
-> smq 적용 결정 (#236): ADR 0011 및 저장소 AGENTS.md가 요구하는 Error Prone 억제의 인접 근거가 STYLE-011 허용 목록 및 STYLE-005/9.4와 충돌한다. 상위 저장소 지침을 따라 필요한 기존 억제의 인접 근거만 구체적인 검사 ID와 문구로 허용한다. 이 주석은 억제를 수행하지 않으며 `NOPMD` 등 주석 기반 억제는 계속 금지한다. 세부 목록과 변경 절차는 `docs/agents/java-quality-checks.md`를 따른다.
+> smq 적용 결정 (#236, #292): 초기에는 ADR-0011에 따라 Error Prone 억제의 인접 주석을 허용했으나, ADR-0020과 9.4에 따라 억제 사유를 검증되는 레지스트리로 이전했다. 현재는 억제 사유 주석과 `NOPMD` 등 주석 기반 억제를 금지한다. 세부 목록과 변경 절차는 `docs/agents/java-quality-checks.md`를 따른다.

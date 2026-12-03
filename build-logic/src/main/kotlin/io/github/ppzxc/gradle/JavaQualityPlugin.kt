@@ -174,8 +174,6 @@ class JavaQualityPlugin : Plugin<Project> {
         project.tasks.named("check").configure { dependsOn(spotbugsMain, spotbugsTest) }
     }
 
-    // PMD exposes setConsoleOutput without a getter, so Kotlin property syntax cannot compile.
-    @Suppress("UsePropertyAccessSyntax")
     private fun configurePmd(project: Project) {
         val mustRules = project.rootProject.file("config/pmd/must.xml")
         val shouldRules = project.rootProject.file("config/pmd/should.xml")
@@ -201,6 +199,8 @@ class JavaQualityPlugin : Plugin<Project> {
                 ruleSetFiles = project.files(shouldRules)
                 ruleSets = emptyList()
                 rulesMinimumPriority.set(5)
+                // PMD exposes setConsoleOutput without a getter, so Kotlin property syntax cannot compile.
+                @Suppress("UsePropertyAccessSyntax")
                 setConsoleOutput(true)
                 reports {
                     xml.required.set(true)

@@ -1,5 +1,13 @@
 # smq
 
+## Java changes
+
+- Run `./gradlew spotlessApply check` before handoff. See the [Java quality checks](docs/agents/java-quality-checks.md) when investigating failures.
+- Keep main code under the JSpecify nullness default. Mark only supported nullable type uses in the public API and retain runtime null checks.
+- Scope each suppression to the narrowest element. Record its reason, approver, and review date exclusively in the [exception registry](config/policy/policy-exceptions.xml). [ADR 0020](docs/adr/0020-policy-exceptions-live-in-a-checked-registry.md)
+
+---
+
 ## Agent skills
 
 ### Issue tracker
@@ -13,9 +21,3 @@ Default five-role vocabulary (needs-triage, needs-info, ready-for-agent, ready-f
 ### Domain docs
 
 Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
-
-### Static analysis
-
-For Java changes, apply the configured formatter before handing off. Keep main code under the JSpecify nullness default; mark only supported nullable type uses in the public API and retain runtime null checks. Place any suppression on the narrowest applicable element and record it in `config/policy/policy-exceptions.xml` with a reason, approver, and review date (ADR 0020); do not explain it in a comment.
-
-Run `./gradlew spotlessApply` to format Java sources. `./gradlew check` runs Spotless, PMD, SpotBugs, Error Prone, and NullAway. Compiler warnings fail main and test compilation.

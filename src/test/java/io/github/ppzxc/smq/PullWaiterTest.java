@@ -12,6 +12,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -108,6 +109,83 @@ class PullWaiterTest {
         waiter = new PullWaiter(hint, true);
         waiter.close();
         assertEquals(1L, hint.version, "Closing should wake the waiters once.");
+    }
+
+    @Test
+    @DisplayName("남은 대기 시간에 맞춰 폴링 간격을 줄인다")
+    void pollingIntervalIsCappedByRemainingWaitWithoutSleeping() throws Exception {
+        final AtomicLong now;
+        final List<Duration> awaits;
+        final ChangeHint hint;
+        final PullWaiter waiter;
+        final AtomicInteger attempts;
+        final String result;
+        now = new AtomicLong();
+        awaits = new ArrayList<>();
+        hint = new ChangeHint() {
+            @Override
+            public long version() {
+                return 0;
+            }
+
+            @Override
+            public void await(final long seen, final Duration timeout) {
+                awaits.add(timeout);
+                now.addAndGet(Duration.ofNanos(500_000).toNanos());
+            }
+
+            @Override
+            public void wake() {}
+        };
+        waiter = new PullWaiter(hint, true, false, RecordingHint::new, now::get);
+        attempts = new AtomicInteger();
+
+        result = waiter.await(
+                Duration.ofMillis(1),
+                () -> attempts.incrementAndGet() == 3 ? Attempt.found("found") : Attempt.empty(),
+                () -> "empty");
+
+        assertEquals(
+                List.of(List.of(Duration.ofMillis(1), Duration.ofNanos(500_000)), 3, "found"),
+                List.of(awaits, attempts.get(), result),
+                "Polling should use each remaining interval and stop after the result is found.");
+    }
+
+    @Test
+    @DisplayName("기한에 정확히 도달하면 추가 꺼내기 없이 빈 결과를 돌려준다")
+    void exactDeadlineReturnsEmptyWithoutRetrying() throws Exception {
+        final AtomicLong now;
+        final ChangeHint hint;
+        final PullWaiter waiter;
+        final AtomicInteger attempts;
+        final String result;
+        now = new AtomicLong();
+        hint = new ChangeHint() {
+            @Override
+            public long version() {
+                return 0;
+            }
+
+            @Override
+            public void await(final long seen, final Duration timeout) {
+                now.addAndGet(timeout.toNanos());
+            }
+
+            @Override
+            public void wake() {}
+        };
+        waiter = new PullWaiter(hint, true, false, RecordingHint::new, now::get);
+        attempts = new AtomicInteger();
+
+        result = waiter.await(
+                Duration.ofMillis(1),
+                () -> attempts.incrementAndGet() == 3 ? Attempt.found("found") : Attempt.empty(),
+                () -> "empty");
+
+        assertEquals(
+                List.of("empty", 2),
+                List.of(result, attempts.get()),
+                "The pull should stop at its deadline without another attempt.");
     }
 
     @Test

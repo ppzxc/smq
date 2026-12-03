@@ -391,6 +391,31 @@ class SqliteSnapshotTest {
     }
 
     @Test
+    @DisplayName("대상 경로의 부모가 파일이면 I/O 실패를 저장소 예외로 변환한다")
+    void ifTheTargetParentIsAFileTheIoFailureBecomesAStorageException() throws Exception {
+        final Path parent;
+        parent = this.dir.resolve("parent-file");
+        Files.writeString(parent, "not a directory");
+        try (Smq smq = this.open()) {
+            final Throwable failure;
+            failure = captureThrowable(() -> smq.snapshot(parent.resolve("snap.db")));
+            Assertions.assertInstanceOf(
+                    SmqStorageException.class, failure, "Snapshot should wrap the filesystem failure.");
+        }
+    }
+
+    @Test
+    @DisplayName("루트 디렉터리는 스냅샷 파일 경로로 거부한다")
+    void rootDirectoryIsRejectedAsASnapshotFilePath() {
+        try (Smq smq = this.open()) {
+            Assertions.assertThrows(
+                    IllegalArgumentException.class,
+                    () -> smq.snapshot(this.dir.getRoot()),
+                    "A directory root cannot name a snapshot file.");
+        }
+    }
+
+    @Test
     @DisplayName("임시 파일을 만든 뒤 연결에 실패하면 임시 파일을 남기지 않는다 — check 1")
     void ifTheConnectionFailsAfterCreatingATemporaryFileTheTemporaryFileIsNotLeftBehindCheck1() throws Exception {
         final Path dangling;

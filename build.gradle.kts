@@ -13,6 +13,7 @@ plugins {
     id("org.cyclonedx.bom") version "3.6.1"
     id("org.jetbrains.qodana") version "2026.3.1"
     id("info.solidsoft.pitest") version "1.19.0"
+    id("me.champeau.gradle.japicmp") version "0.4.6"
 }
 
 group = "io.github.ppzxc"
@@ -56,7 +57,7 @@ tasks.jar {
 }
 
 val minimumLineCoverage = "0.96".toBigDecimal()
-val minimumBranchCoverage = "0.90".toBigDecimal()
+val minimumBranchCoverage = "0.91".toBigDecimal()
 
 jacoco {
     toolVersion = libs.versions.jacoco.get()
@@ -110,7 +111,32 @@ val verifyPublishedJarBoundary = tasks.register("verifyPublishedJarBoundary") {
         }
     }
 }
-tasks.check { dependsOn(verifyPublishedJarBoundary, tasks.jacocoTestCoverageVerification, tasks.javadoc) }
+val apiBaselineVersion = providers.gradleProperty("apiBaselineVersion").orElse("0.0.1").get()
+val apiBaselineJar = layout.buildDirectory.file("api-baseline/smq-$apiBaselineVersion.jar")
+val downloadApiBaseline = tasks.register("downloadApiBaseline") {
+    outputs.file(apiBaselineJar)
+    doLast {
+        val target = apiBaselineJar.get().asFile
+        target.parentFile.mkdirs()
+        uri("https://repo.maven.apache.org/maven2/io/github/ppzxc/smq/$apiBaselineVersion/smq-$apiBaselineVersion.jar")
+            .toURL().openStream().use { input -> target.outputStream().use(input::copyTo) }
+    }
+}
+val apiCompatibility = tasks.register<me.champeau.gradle.japicmp.JapicmpTask>("apiCompatibility") {
+    dependsOn(downloadApiBaseline)
+    oldClasspath.from(apiBaselineJar)
+    oldArchives.from(apiBaselineJar)
+    newClasspath.from(tasks.jar)
+    newArchives.from(tasks.jar)
+    packageIncludes = listOf("io.github.ppzxc.smq.*")
+    failOnSourceIncompatibility = true
+    ignoreMissingClasses = true
+    txtOutputFile = layout.buildDirectory.file("reports/api-compatibility.txt").get().asFile
+}
+
+tasks.check {
+    dependsOn(verifyPublishedJarBoundary, tasks.jacocoTestCoverageVerification, tasks.javadoc)
+}
 
 tasks.check {
     dependsOn(gradle.includedBuild("build-logic").task(":test"))

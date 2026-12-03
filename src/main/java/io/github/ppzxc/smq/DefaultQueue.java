@@ -96,7 +96,7 @@ final class DefaultQueue implements Queue {
             throw new IllegalArgumentException("wait must not be negative: " + wait);
         }
         Validation.positive(leaseDuration, "leaseDuration");
-        deadline = System.nanoTime() + Validation.saturatedWaitNanos(wait);
+        deadline = waiter.nanoTime() + Validation.saturatedWaitNanos(wait);
         return waiter.await(
                 name,
                 deadline,
@@ -104,7 +104,7 @@ final class DefaultQueue implements Queue {
                     final Duration remaining;
                     final PullResult r;
                     final long nanos;
-                    remaining = Duration.ofNanos(Math.max(0, deadline - System.nanoTime()));
+                    remaining = Duration.ofNanos(Math.max(0, deadline - waiter.nanoTime()));
                     r = storage.pull(name, max, leaseDuration, clock, remaining, this::wakeDeadLetter);
                     if (!r.messages().isEmpty()) {
                         return PullWaiter.Attempt.found(new Chunk(
@@ -118,7 +118,7 @@ final class DefaultQueue implements Queue {
                     if (r.deadLettersRemain()) {
                         return PullWaiter.Attempt.retryNow();
                     }
-                    nanos = deadline - System.nanoTime();
+                    nanos = deadline - waiter.nanoTime();
                     if (nanos <= 0) {
                         return PullWaiter.Attempt.empty();
                     }

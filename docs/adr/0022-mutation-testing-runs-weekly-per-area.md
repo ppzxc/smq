@@ -1,4 +1,4 @@
-# 변이 테스트는 PIT로 영역별로 주 1회 돌리고 `check`에는 묶지 않는다
+# 변이 테스트는 PIT로 영역별로 매일 돌리고 `check`에는 묶지 않는다
 
 스펙 VER-007은 핵심 로직의 테스트가 결함을 잡는지 PIT로 평가하도록 정한다(SHOULD). 지금까지 변이 검증은 `LeaseCounterexampleTest`의 손 변이 한 군데뿐이었다. 라인·브랜치 커버리지 0.90은 테스트가 값을 단정하는지 보지 않는다.
 
@@ -14,7 +14,7 @@
 | `queue` | `DefaultQueue`, `PullWaiter` | `DefaultQueueTest`, `PullWaiterTest`, `InMemorySmqTest`, `SmqConformanceTest` | 65건, 98%, 약 1분(2026-12-03) |
 
 - 영역별 `mutationThreshold`는 `memory` 95, `sqlite` 80, `queue` 88이다. 측정값보다 3~4점 낮아서 점수가 떨어지면 실패하고, 올리는 것은 사람이 한다. 처음 도입할 때(임계값 70, 기준선 77~78%)는 임계값을 90으로 바꿔 돌려 `Mutation score of 78 is below threshold of 90`으로 실패하는 것을 확인했다.
-- `check`에는 연결하지 않는다. `.github/workflows/test-mutation-weekly.yml`이 월요일 04:00 UTC에 영역별 매트릭스로 돌리고 `workflow_dispatch`로도 실행한다. 리포트는 아티팩트로 올린다.
+- `check`에는 연결하지 않는다. `.github/workflows/test-mutation-daily.yml`이 매일 04:00 UTC에 영역별 매트릭스로 돌리고 `workflow_dispatch`로도 실행한다. 리포트는 아티팩트로 올린다.
 - PIT를 돌릴 때만 `junit.jupiter.extensions.autodetection.enabled=false`를 준다. 자동 등록되는 확장은 `StopAfterTimeout` 하나이고, 시간 제한이 한 번 나면 남은 테스트를 건너뛴다. 무한 반복 변이체가 뒤 변이체의 판정을 가리지 않게 하려는 것이다.
 - `SqliteSigkillTest`는 어느 영역의 테스트에도 넣지 않았다. 프로세스를 죽이는 테스트라 변이 판정에 맞지 않다고 보았고, 넣어서 측정해 보지는 않았다.
 
@@ -48,5 +48,5 @@
 
 - 변이 점수는 정확성을 보증하지 않는다. 살아남은 변이체 중에는 동치 변이체가 있고, 사람이 하나씩 판단해야 한다.
 - 영역을 늘리거나 테스트를 바꾸면 기준선과 임계값을 다시 재야 한다.
-- 점수는 주 1회만 갱신된다. PR에서는 회귀가 보이지 않는다.
+- 점수는 하루에 한 번 갱신된다. PR에서는 회귀가 보이지 않는다.
 - `DefaultSmq`, `Validation` 등 나머지 main 클래스는 아직 변이 대상이 아니다.

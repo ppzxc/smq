@@ -49,7 +49,7 @@ object PolicyVerifier {
         }
         val foundKeys = found.map { Triple(it.path, it.member, it.rule) }.toSet()
         entryKeys.filter { it !in foundKeys }
-            .forEach { problems += "orphan entry ${it.first} ${it.second} ${it.third}: no matching @SuppressWarnings" }
+            .forEach { problems += "orphan entry ${it.first} ${it.second} ${it.third}: no matching suppression" }
         return problems
     }
 

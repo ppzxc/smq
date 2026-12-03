@@ -35,12 +35,9 @@ final class PullWaiter {
 
     private final AtomicBoolean closed = new AtomicBoolean();
 
-    PullWaiter(final @Nullable ChangeHint hint, final boolean storageHint, final boolean scoped) {
-        this(
-                hint == null ? new ConditionChangeHint() : hint,
-                hint != null && storageHint,
-                scoped,
-                ConditionChangeHint::new);
+    static PullWaiter forStorage(final @Nullable ChangeHint hint, final boolean scoped) {
+        return new PullWaiter(
+                hint == null ? new ConditionChangeHint() : hint, hint != null, scoped, ConditionChangeHint::new);
     }
 
     PullWaiter(final ChangeHint hint, final boolean storageHint) {

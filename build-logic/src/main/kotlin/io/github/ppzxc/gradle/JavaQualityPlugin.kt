@@ -24,7 +24,6 @@ import javax.xml.transform.TransformerFactory
 import javax.xml.transform.stream.StreamResult
 import javax.xml.transform.stream.StreamSource
 
-// Gradle instantiates this class from the generated plugin descriptor.
 @Suppress("unused")
 class JavaQualityPlugin : Plugin<Project> {
     override fun apply(project: Project) {
@@ -115,12 +114,13 @@ class JavaQualityPlugin : Plugin<Project> {
 
         val verify = project.tasks.register("verifyPolicyExceptions", VerifyPolicyExceptions::class.java) {
             group = "verification"
-            description = "Checks that every @SuppressWarnings matches an approved, unexpired policy exception."
+            description = "Checks that Java and Kotlin suppressions match approved, unexpired policy exceptions."
             this.registry.set(registry)
             rootDir.set(project.rootProject.layout.projectDirectory)
             spotbugsFilter.set(project.rootProject.layout.projectDirectory.file(SPOTBUGS_FILTER))
             spotbugsTestFilter.set(project.rootProject.layout.projectDirectory.file(SPOTBUGS_TEST_FILTER))
             sources.from(project.provider { sourceSets.map { it.allJava } })
+            kotlinSources.from(project.fileTree("build-logic/src") { include("**/*.kt") })
             sourceSetNames.set(project.provider { sourceSets.names.toList() })
             sourceSetOfFile.set(project.provider {
                 val root = project.rootProject.projectDir.toPath()
@@ -199,7 +199,6 @@ class JavaQualityPlugin : Plugin<Project> {
                 ruleSetFiles = project.files(shouldRules)
                 ruleSets = emptyList()
                 rulesMinimumPriority.set(5)
-                // PMD exposes setConsoleOutput without a getter, so Kotlin property syntax cannot compile.
                 @Suppress("UsePropertyAccessSyntax")
                 setConsoleOutput(true)
                 reports {

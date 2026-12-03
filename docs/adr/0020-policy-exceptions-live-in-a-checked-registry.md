@@ -10,6 +10,7 @@
   - `scoped`: 소스 세트 전체에서 PMD 규칙을 제외한다. 반복되는 테스트 패턴용이며 `smq.java-quality`가 소스 세트별 PMD 규칙 파일을 생성해 적용한다. 같은 소스 세트에서 이 규칙을 `@SuppressWarnings`로 또 억제하면 실패한다.
 - 모든 항목은 `rule`, 사유(요소 본문), `approvedBy`, `reviewBy`를 가진다. `reviewBy`는 ISO-8601 날짜이고 지났거나 오늘부터 1년을 넘으면 실패한다.
 - `verifyPolicyExceptions`(Gradle, `check`에 연결)가 javac Tree API로 모든 소스 세트의 `@SuppressWarnings` 값을 수집해 레지스트리와 대조한다. 레지스트리에 없는 억제, 코드에 없는 항목(고아), 중복, 만료, 형식 오류, `@SuppressWarnings("PMD")` 같은 포괄 억제가 모두 빌드 실패다. PMD 규칙이 아니라 별도 task인 이유는 PMD가 파일 단위이고 증분 분석 때 고아를 판정할 수 없기 때문이다. 오늘 날짜가 task 입력이라 날짜가 바뀌면 다시 실행된다.
+- 같은 task가 `build-logic/src`의 Kotlin `@Suppress`를 Kotlin 파서로 읽고 `entry`와 대조한다. 표현식 억제는 감싸는 선언 뒤에 `@표현식`을 붙여 선언 전체의 억제와 구분한다.
 - Error Prone·javac 억제도 같은 레지스트리로 옮기고 인접 주석과 `CommentPolicyRule`의 허용 목록을 삭제한다. 이것이 ADR-0011의 "인접 주석으로 설명" 규정을 대체한다.
 - 승인 증거는 레지스트리에 그 줄을 추가한 PR의 승인이다. `approvedBy`는 이 PR 승인자를 적는 문자열이며 도구가 신원을 증명하지 않는다.
 

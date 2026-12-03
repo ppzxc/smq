@@ -42,7 +42,7 @@ The model does not cover:
 
 ## Coverage and sync
 
-Last confirmed in sync at commit **0422173**.
+Last confirmed in sync at commit **9297a74**.
 
 | Code (`src/main/java/io/github/ppzxc/smq/storage/sqlite/`) | Model operator |
 |---|---|

@@ -15,11 +15,10 @@ final class DefaultSmq implements Smq {
     private final Object session = new Object();
 
     DefaultSmq(final Storage storage, final InstantSource clock, final Duration leaseDuration) {
-        final var storageHint = storage.changeHint();
         this.storage = storage;
         this.clock = clock;
         this.leaseDuration = leaseDuration;
-        this.waiter = new PullWaiter(storageHint.orElse(null), storageHint.isPresent(), storage.supportsQueueWakeups());
+        this.waiter = PullWaiter.forStorage(storage.changeHint().orElse(null), storage.supportsQueueWakeups());
     }
 
     @Override

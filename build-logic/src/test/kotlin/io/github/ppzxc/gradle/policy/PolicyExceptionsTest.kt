@@ -83,6 +83,35 @@ class PolicyExceptionsTest {
     }
 
     @Test
+    fun kotlinScannerDistinguishesExpressionAndDeclarationSuppressions() {
+        val path = "build-logic/src/main/kotlin/A.kt"
+        val file = File.createTempFile("policy", ".kt").apply {
+            writeText(
+                """
+                import kotlin.Suppress as Ignore
+
+                @Suppress("unused")
+                class A {
+                    @Ignore("unused")
+                    fun f(value: Boolean) {
+                        val result = run {
+                            @kotlin.Suppress("UsePropertyAccessSyntax")
+                            setEnabled(value)
+                        }
+                    }
+                }
+                """.trimIndent(),
+            )
+        }
+        val scan = KotlinSuppressionScanner.scan(mapOf(path to file))
+        assertEquals(emptyList(), scan.problems)
+        assertEquals(
+            setOf("A" to "unused", "A#f(Boolean)" to "unused", "A#f(Boolean)@setEnabled(value)" to "UsePropertyAccessSyntax"),
+            scan.found.map { it.member to it.rule }.toSet(),
+        )
+    }
+
+    @Test
     fun verifierAcceptsMatchingRegistry() {
         val registry = Registry(
             listOf(Entry("src/main/java/A.java", "A#m", approval("PMD.X"))),

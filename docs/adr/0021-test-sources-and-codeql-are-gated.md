@@ -9,7 +9,8 @@ ADR-0011은 테스트를 NullAway 대상에서 제외하고 CodeQL을 비차단�
 - PMD 테스트 범위 예외 중 `AvoidThrowingRawExceptionTypes`를 풀고 `IllegalStateException`으로 바꾼다. `CloseResource`(183건), `AvoidCatchingGenericException`(44건), `CognitiveComplexity`(14건)는 범위 예외를 유지한다. 고치려면 테스트 구조를 다시 짜야 하고 얻는 것이 작다.
 - CodeQL 작업 이름을 `codeql`로 바꾸고, 이 변경이 병합된 뒤 ruleset "Protect main"의 필수 체크에 넣는다. ADR-0011의 "CodeQL은 비차단" 부분은 이 결정이 대체한다.
 - Trivy는 `--ignore-unfixed`를 쓰지 않는다. 수정판이 없는 HIGH/CRITICAL도 PR과 주간 스캔을 실패시키며, 의도적으로 막는 정책이다. 받아들일 취약점은 `.trivyignore.yaml`에 id, 만료일, 사유, 승인자를 적어 예외로 둔다(파일 머리 주석의 형식). 플래그를 뺀 SBOM 스캔은 2026-12-02에 0건이었다.
-- Qodana는 야간 리포트로 유지한다. 테스트 소스를 검사하려면 recommended 프로파일을 복제한 약 190줄 프로파일이 필요하고, 게이트로 올릴 근거(고유 지적, 5분 이내 웜 실행)는 아직 없다. Gradle 검사가 이미 테스트를 덮는다.
+- Qodana PR 게이트는 기준선 이후의 새 지적을 차단한다. 기준선은 Qodana 2026.3.1의 기존 60건이며, 야간 전체 스캔은 계속 실행해 누적 지적을 확인한다. 기준선 갱신은 별도 검토를 거친다.
+- Qodana의 `qodana.recommended` 프로파일은 테스트 소스를 제외한다. 테스트는 NullAway, SpotBugs, PMD, Error Prone을 포함한 Gradle 검사로 덮는다.
 
 ## 측정 (2026-12-02)
 
@@ -25,3 +26,5 @@ ADR-0011은 테스트를 NullAway 대상에서 제외하고 CodeQL을 비차단�
 - 테스트의 새 `CloseResource`, `AvoidCatchingGenericException`, `CognitiveComplexity` 위반은 계속 잡히지 않는다(ADR-0020이 받아들인 비용).
 - CodeQL이 필수가 되어 CodeQL 장애가 PR 병합을 막는다.
 - 수정판이 없는 취약점이 새로 공개되면 모든 PR이 실패하고, 예외를 등록하기 전까지 병합이 멈춘다.
+- Qodana 기준선의 기존 지적은 그대로 허용된다. 기준선을 갱신하면 새 지적까지 수용될 수 있으므로 PR에서 SARIF 변경을 검토한다.
+- Qodana PR 스캔은 Gradle import가 콜드일 때 5분을 넘길 수 있다. 웜 캐시를 복원하고 PR 잡에서는 캐시를 저장하지 않는다.

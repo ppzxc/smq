@@ -247,7 +247,12 @@ tasks.named<org.jetbrains.qodana.tasks.QodanaScanTask>("qodanaScan") {
     projectDir = qodanaProject.get().asFile
     resultsDir = layout.buildDirectory.dir("qodana/results").get().asFile
     cacheDir = layout.buildDirectory.dir("qodana/cache").get().asFile
-    arguments.set(listOf("--config", "config/qodana/qodana.yaml"))
+    arguments.set(buildList {
+        addAll(listOf("--config", "config/qodana/qodana.yaml"))
+        providers.gradleProperty("qodanaFailThreshold").orNull?.let { threshold ->
+            addAll(listOf("--baseline", "config/qodana/baseline.sarif.json", "--fail-threshold", threshold))
+        }
+    })
 }
 
 // PIT는 check에 묶지 않는다(ADR-0022). 영역마다 따로 돌려 시간을 나눈다: ./gradlew pitest -PpitArea=sqlite

@@ -265,7 +265,7 @@ public final class MemoryStorage implements Storage {
                 if (!isReady(e, now)) {
                     continue;
                 }
-                if (isExhausted(e, options, moves)) {
+                if (isExhausted(e, options)) {
                     deadLettersRemain |= !addExhausted(exhausted, e);
                 } else if (!blocked && picked.size() < max) {
                     picked.add(e);
@@ -278,8 +278,8 @@ public final class MemoryStorage implements Storage {
             return picked.size() == max && !moves;
         }
 
-        private static boolean isExhausted(final Entry entry, final QueueOptions options, final boolean moves) {
-            return moves && entry.deliveryCount >= options.maxDeliveries().getAsInt();
+        private static boolean isExhausted(final Entry entry, final QueueOptions options) {
+            return options.maxDeliveries().stream().anyMatch(limit -> entry.deliveryCount >= limit);
         }
 
         private static boolean addExhausted(final List<Entry> exhausted, final Entry entry) {

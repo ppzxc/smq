@@ -2,7 +2,7 @@
 # 시간 측정 POC(#287)에서 시작했다. PR 차단 검사는 scan-qodana-pr.yml에서 실행한다.
 # schedule과 workflow_dispatch는 파일이 기본 브랜치에 있어야 돈다.
 # 캐시 저장 전에 같은 키를 지운다. 이전 키의 캐시는 GitHub의 캐시 만료 정책에 따른다.
-name: Scan / Qodana Nightly
+name: Scan / Qodana Daily
 
 on:
   schedule:
@@ -88,7 +88,7 @@ jobs:
         run: |
           sarif=build/qodana/results/qodana.sarif.json
           {
-            echo '## Qodana 야간 전체 스캔'
+            echo '## Qodana 일일 전체 스캔'
             echo
             if [ "$USE_CACHE" != true ]; then cache="사용 안 함"
             elif [ -z "$CACHE_MATCHED" ]; then cache=miss

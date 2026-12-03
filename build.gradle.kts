@@ -31,13 +31,14 @@ repositories {
 
 dependencies {
     pmd(libs.pmd.ant)
-    pmd("io.github.ppzxc:pmd-rules")
+    pmd(libs.pmd.java)
     implementation("org.xerial:sqlite-jdbc:3.54.1.0")
     compileOnlyApi(libs.jspecify)
 
     testCompileOnly(libs.jspecify)
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
+    testImplementation("org.eclipse.jdt:org.eclipse.jdt.core:3.44.0")
     testImplementation("net.jqwik:jqwik:1.10.2")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
@@ -111,61 +112,16 @@ val verifyPublishedJarBoundary = tasks.register("verifyPublishedJarBoundary") {
 }
 tasks.check { dependsOn(verifyPublishedJarBoundary, tasks.jacocoTestCoverageVerification, tasks.javadoc) }
 
-val commentRules = layout.projectDirectory.file("config/pmd/comments.xml")
-// PMD 7.29 cannot parse both requires modifiers. Keep the line length for comment locations.
-val moduleCommentSource = tasks.register("prepareModuleCommentSource") {
-    val module = layout.projectDirectory.file("src/main/java/module-info.java")
-    val output = layout.buildDirectory.file("pmd-module/module-info.java")
-    inputs.file(module)
-    outputs.file(output)
-    doLast {
-        val target = output.get().asFile
-        target.parentFile.mkdirs()
-        val trivia = "(?:\\s|/\\*[\\s\\S]*?\\*/|//[^\\r\\n]*(?:\\r?\\n|$))+"
-        val modifiers = Regex("\\brequires${trivia}(?:static${trivia}(transitive)|(transitive)${trivia}static)\\b")
-        target.writeText(module.asFile.readText().replace(modifiers) { match ->
-            val transitive = match.groups[1] ?: match.groups[2]!!
-            val start = transitive.range.first - match.range.first
-            match.value.replaceRange(start, start + transitive.value.length, " ".repeat(transitive.value.length))
-        })
-    }
-}
-listOf("main", "test").forEach { sourceName ->
-    val sourceSet = sourceSets[sourceName]
-    val task = tasks.register<org.gradle.api.plugins.quality.Pmd>("pmd${sourceName.replaceFirstChar(Char::uppercase)}Comments") {
-        group = "verification"
-        if (sourceName == "main") {
-            source(sourceSet.allJava.matching { exclude("**/module-info.java") })
-            source(moduleCommentSource)
-        } else {
-            source(sourceSet.allJava)
-        }
-        exclude("**/generated/**", "**/generated-sources/**")
-        classpath = files(sourceSet.output, sourceSet.compileClasspath)
-        ruleSetFiles = files(commentRules)
-        ruleSets = emptyList()
-        ignoreFailures = false
-        reports.xml.required.set(true)
-        doLast {
-            val report = reports.xml.outputLocation.get().asFile
-            val factory = javax.xml.parsers.DocumentBuilderFactory.newInstance()
-            factory.isNamespaceAware = true
-            val document = factory.newDocumentBuilder().parse(report)
-            check(document.getElementsByTagNameNS("*", "error").length == 0) {
-                "PMD could not parse a source file; see $report"
-            }
-        }
-    }
-    tasks.check { dependsOn(task) }
-}
 tasks.check {
-    dependsOn(gradle.includedBuild("build-logic").task(":pmd-rules:test"))
     dependsOn(gradle.includedBuild("build-logic").task(":test"))
 }
 
 tasks.test {
     useJUnitPlatform()
     jvmArgs("--enable-native-access=ALL-UNNAMED")
+    inputs.files(sourceSets["main"].allJava, sourceSets["test"].allJava)
+        .withPropertyName("javaSourcesCheckedByCommentPolicy")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 // 스키마 견본을 다시 만드는 수동 작업. 평소 빌드와 테스트는 이 작업을 돌리지 않는다.

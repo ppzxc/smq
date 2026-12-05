@@ -16,7 +16,7 @@
 # `Rationale: ...; Approved by: @maintainer`). Remove or renew an exception before it expires.
 # Do not add an exception without a named maintainer approval.
 #
-# The exception file currently contains no accepted vulnerabilities.
+# Create `.trivyignore.yaml` only when an approved exception exists. The scan uses it when present.
 name: Scan / Dependencies
 
 on:
@@ -55,11 +55,9 @@ jobs:
           version: ${{ steps.trivy.outputs.version }}
 
       - name: Scan direct and transitive dependencies
-        run: >-
-          trivy sbom
-          --scanners vuln
-          --severity HIGH,CRITICAL
-          --quiet
-          --exit-code 1
-          --ignorefile .trivyignore.yaml
-          build/reports/cyclonedx/bom.json
+        run: |
+          args=(sbom --scanners vuln --severity HIGH,CRITICAL --quiet --exit-code 1)
+          if [[ -f .trivyignore.yaml ]]; then
+            args+=(--ignorefile .trivyignore.yaml)
+          fi
+          trivy "${args[@]}" build/reports/cyclonedx/bom.json

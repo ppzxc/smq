@@ -14,6 +14,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -148,7 +149,7 @@ class QueueListenerTest {
             errors = new AtomicInteger();
             options = options(Duration.ofMillis(100), new ListenerObserver() {
                 @Override
-                public void onError(final Throwable error) {
+                public void onError(final @NonNull Throwable error) {
                     errors.incrementAndGet();
                 }
             });
@@ -225,7 +226,7 @@ class QueueListenerTest {
             staleSettlement = new CountDownLatch(1);
             options = options(Duration.ofMillis(100), new ListenerObserver() {
                 @Override
-                public void onError(final Throwable error) {
+                public void onError(final @NonNull Throwable error) {
                     final String message;
                     message = String.valueOf(error.getMessage());
                     if (message.startsWith("listener lease extension is stale")) {
@@ -277,7 +278,7 @@ class QueueListenerTest {
             handled = new CountDownLatch(1);
             options = options(Duration.ofMillis(50), new ListenerObserver() {
                 @Override
-                public void onOutcomes(final Outcomes outcomes) {
+                public void onOutcomes(final @NonNull Outcomes outcomes) {
                     if (!outcomes.allOk()) {
                         stale.countDown();
                     }
@@ -320,7 +321,7 @@ class QueueListenerTest {
         failed = new CountDownLatch(1);
         options = options(Duration.ofSeconds(30), new ListenerObserver() {
             @Override
-            public void onError(final Throwable error) {
+            public void onError(final @NonNull Throwable error) {
                 failed.countDown();
             }
         });
@@ -397,7 +398,7 @@ class QueueListenerTest {
                 });
         options = options(Duration.ofSeconds(30), new ListenerObserver() {
             @Override
-            public void onError(final Throwable error) {
+            public void onError(final @NonNull Throwable error) {
                 failed.countDown();
             }
         });
@@ -532,7 +533,7 @@ class QueueListenerTest {
             calls = new AtomicInteger();
             options = options(Duration.ofSeconds(30), new ListenerObserver() {
                 @Override
-                public void onError(final Throwable error) {
+                public void onError(final @NonNull Throwable error) {
                     failed.countDown();
                 }
             });
@@ -605,7 +606,7 @@ class QueueListenerTest {
             extended = new CountDownLatch(1);
             options = options(Duration.ofMillis(100), new ListenerObserver() {
                 @Override
-                public void onOutcomes(final Outcomes outcomes) {
+                public void onOutcomes(final @NonNull Outcomes outcomes) {
                     if (outcomes.allOk()) {
                         extended.countDown();
                     }
@@ -644,7 +645,7 @@ class QueueListenerTest {
             calls = new AtomicInteger();
             options = new ListenerOptions(1, 1, Duration.ofMillis(200), Duration.ofSeconds(30), new ListenerObserver() {
                 @Override
-                public void onError(final Throwable error) {
+                public void onError(final @NonNull Throwable error) {
                     failed.countDown();
                 }
             });
@@ -683,7 +684,7 @@ class QueueListenerTest {
             listener = queue.listen(
                     options(Duration.ofSeconds(30), new ListenerObserver() {
                         @Override
-                        public void onError(final Throwable error) {
+                        public void onError(final @NonNull Throwable error) {
                             failedTwice.countDown();
                         }
                     }),
@@ -720,7 +721,7 @@ class QueueListenerTest {
             calls = new AtomicInteger();
             options = options(Duration.ofMillis(50), new ListenerObserver() {
                 @Override
-                public void onError(final Throwable error) {
+                public void onError(final @NonNull Throwable error) {
                     failed.countDown();
                 }
             });
@@ -756,7 +757,7 @@ class QueueListenerTest {
             handled = new CountDownLatch(1);
             options = options(Duration.ofMillis(50), new ListenerObserver() {
                 @Override
-                public void onOutcomes(final Outcomes outcomes) {
+                public void onOutcomes(final @NonNull Outcomes outcomes) {
                     if (!outcomes.allOk()) {
                         stale.countDown();
                     }

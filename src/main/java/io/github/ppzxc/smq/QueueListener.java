@@ -219,7 +219,9 @@ public final class QueueListener implements AutoCloseable {
         workers.shutdown();
         while (!workers.isTerminated()) {
             try {
-                workers.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS);
+                if (workers.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS)) {
+                    break;
+                }
             } catch (final InterruptedException e) {
                 interrupted = true;
             }
@@ -227,7 +229,9 @@ public final class QueueListener implements AutoCloseable {
         extensions.shutdown();
         while (!extensions.isTerminated()) {
             try {
-                extensions.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS);
+                if (extensions.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS)) {
+                    break;
+                }
             } catch (final InterruptedException e) {
                 interrupted = true;
             }

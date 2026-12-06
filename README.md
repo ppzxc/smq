@@ -41,4 +41,16 @@ void main() throws InterruptedException {
 - **SQLite 파일**은 Linux 또는 Windows의 로컬 파일시스템에 두고 JVM 하나에서 한 번만 연다. 이미 열린 파일을 다시 열면 `StorageLockedException`이 발생한다. [ADR 0012](docs/adr/0012-single-jvm-only-enforced-by-lock-file-and-exclusive-mode.md)
 - **내구성** 기본값 `PROCESS_CRASH`는 프로세스가 죽어도 성공한 발행과 정산을 보존한다. 전원 또는 OS 장애까지 견뎌야 하면 fsync를 지키는 저장 장치에서 `.durability(Durability.POWER_LOSS)`를 지정한다. [ADR 0014](docs/adr/0014-default-durability-survives-process-crash.md)
 
+## 리스너
+
+동기 단건 리스너는 정상 반환 때 ACK하고 예외 때 지정한 지연으로 NACK한다. 청크 리스너는 콜백에서 반환한 `Settlement`만 적용한다. 비동기 단건 리스너는 `CompletionStage` 완료 뒤 정산하고 작업 중 리스를 연장한다.
+
+```java
+try (var listener = queue.listen(ListenerOptions.defaults(), message -> process(message))) {
+    // 애플리케이션이 종료될 때 close가 진행 중인 처리와 정산을 기다린다.
+}
+```
+
+`ListenerOptions`에서 동시 처리 수, 청크 상한, 재시도 지연, 리스 길이와 결과 관찰자를 지정한다. 처리가 리스보다 오래 걸리면 리스너가 연장하지만, 연장에 실패하거나 다른 컨슈머가 먼저 가져간 메시지는 `STALE`이 될 수 있다. 전달은 at-least-once이므로 핸들러는 멱등하게 만든다.
+
 소스 검증은 `./gradlew check`로 실행한다. 설계 결정은 [ADR](docs/adr/)에 있다. [MIT 라이선스](LICENSE)

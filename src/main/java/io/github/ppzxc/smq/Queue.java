@@ -22,4 +22,16 @@ public interface Queue {
     Outcomes settle(Settlement settlement);
 
     Extension extend(Chunk chunk, Duration leaseDuration);
+
+    default QueueListener listen(final ListenerOptions options, final MessageHandler handler) {
+        return QueueListener.start(this, options, handler);
+    }
+
+    default QueueListener listenChunks(final ListenerOptions options, final ChunkHandler handler) {
+        return QueueListener.start(this, options, handler);
+    }
+
+    default QueueListener listenAsync(final ListenerOptions options, final AsyncMessageHandler handler) {
+        return QueueListener.start(this, options, handler);
+    }
 }

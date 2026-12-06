@@ -108,30 +108,52 @@ public final class QueueListener implements AutoCloseable {
     }
 
     private void processAsync(final Chunk chunk, final AsyncMessageHandler handler) {
+        final Object leaseLock;
+        final AtomicBoolean settled;
         final CompletionStage<Void> completion;
         final long period;
         final ScheduledFuture<?> extension;
+        leaseLock = new Object();
+        settled = new AtomicBoolean();
         completion = CompletableFuture.supplyAsync(
                         () -> Objects.requireNonNull(
                                 handler.handle(chunk.messages().getFirst()), "handler completion stage"),
                         Runnable::run)
                 .thenCompose(Function.identity())
                 .handle((ignored, failure) -> {
-                    if (failure == null) {
-                        settle(chunk.ackAll());
-                    } else {
-                        notifyError(unwrap(failure));
-                        settle(chunk.nackAll(options.retryDelay()));
+                    synchronized (leaseLock) {
+                        if (settled.compareAndSet(false, true)) {
+                            if (failure == null) {
+                                settle(chunk.ackAll());
+                            } else {
+                                notifyError(unwrap(failure));
+                                settle(chunk.nackAll(options.retryDelay()));
+                            }
+                        }
                     }
                     return (Void) null;
                 });
         period = Math.max(1L, options.leaseDuration().toMillis() / 2L);
-        extension = extensions.scheduleAtFixedRate(() -> extend(chunk), period, period, TimeUnit.MILLISECONDS);
+        extension = extensions.scheduleAtFixedRate(
+                () -> {
+                    synchronized (leaseLock) {
+                        if (!settled.get()) {
+                            extend(chunk);
+                        }
+                    }
+                },
+                period,
+                period,
+                TimeUnit.MILLISECONDS);
         try {
             completion.toCompletableFuture().get();
         } catch (final InterruptedException e) {
             Thread.currentThread().interrupt();
-            settle(chunk.nackAll(Duration.ZERO));
+            synchronized (leaseLock) {
+                if (settled.compareAndSet(false, true)) {
+                    settle(chunk.nackAll(Duration.ZERO));
+                }
+            }
         } catch (final ExecutionException e) {
             notifyError(unwrap(e));
         } finally {

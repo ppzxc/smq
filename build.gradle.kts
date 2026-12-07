@@ -293,6 +293,11 @@ val pitAreas = mapOf(
         ),
         88,
     ),
+    "listener" to PitArea(
+        setOf("io.github.ppzxc.smq.QueueListener"),
+        setOf("io.github.ppzxc.smq.QueueListenerTest"),
+        74,
+    ),
 )
 val pitArea = pitAreas.getValue(providers.gradleProperty("pitArea").orElse("memory").get())
 

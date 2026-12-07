@@ -12,8 +12,9 @@
 | `memory` | `storage.memory.*` | `StorageContractMemoryTest`, `InMemorySmqTest`, `SmqConformanceTest` | 118건, 98%, 약 3분 30초 |
 | `sqlite` | `storage.sqlite.*` | `StorageContractSqliteTest`, `storage.sqlite.*`, `SqliteSnapshotTest`, `SqliteSingleProcessLockTest` | 406건, 84%, 약 25분 |
 | `queue` | `DefaultQueue`, `PullWaiter` | `DefaultQueueTest`, `PullWaiterTest`, `InMemorySmqTest`, `SmqConformanceTest` | 65건, 98%, 약 1분(2026-12-03) |
+| `listener` | `QueueListener` | `QueueListenerTest` | 63건, 78%, 8분 32초(2026-12-07) |
 
-- 영역별 `mutationThreshold`는 `memory` 95, `sqlite` 80, `queue` 88이다. 측정값보다 3~4점 낮아서 점수가 떨어지면 실패하고, 올리는 것은 사람이 한다. 처음 도입할 때(임계값 70, 기준선 77~78%)는 임계값을 90으로 바꿔 돌려 `Mutation score of 78 is below threshold of 90`으로 실패하는 것을 확인했다.
+- 영역별 `mutationThreshold`는 `memory` 95, `sqlite` 80, `queue` 88, `listener` 74다. 임계값은 측정 기준선보다 낮게 두고 사람이 조정한다. 처음 도입할 때(임계값 70, 기준선 77~78%)는 임계값을 90으로 바꿔 돌려 `Mutation score of 78 is below threshold of 90`으로 실패하는 것을 확인했다.
 - `check`에는 연결하지 않는다. `.github/workflows/test-mutation-daily.yml`이 매일 04:00 UTC에 영역별 매트릭스로 돌리고 `workflow_dispatch`로도 실행한다. 리포트는 아티팩트로 올린다.
 - PIT를 돌릴 때만 `junit.jupiter.extensions.autodetection.enabled=false`를 준다. 자동 등록되는 확장은 `StopAfterTimeout` 하나이고, 시간 제한이 한 번 나면 남은 테스트를 건너뛴다. 무한 반복 변이체가 뒤 변이체의 판정을 가리지 않게 하려는 것이다.
 - `SqliteSigkillTest`는 어느 영역의 테스트에도 넣지 않았다. 프로세스를 죽이는 테스트라 변이 판정에 맞지 않다고 보았고, 넣어서 측정해 보지는 않았다.
@@ -30,6 +31,7 @@
 - 남은 `memory` 생존 변이 2건(`delete`의 상수 반환)은 동치 변이체다. 원래 반환값과 같은 값으로 바꾸기 때문이다.
 - 남은 `queue` 생존 변이 6건은 `nanoTime` 경계(`<=`, `<`)와 폴링 간격 계산이라 시간에 기대지 않고는 단정할 수 없다.
 - `sqlite`에 `SqliteSnapshotTest`와 `SqliteSingleProcessLockTest`를 더해 78%에서 84%로 올렸고, 시간은 7분 47초에서 약 25분으로 늘었다. `SqliteSmqTest`와 `SqliteSampleConformanceTest`까지 더하면 25분 제한에 걸려 결과가 나오지 않았다. 워크플로 제한을 60분으로 늘렸다. 남은 생존 변이 약 65건은 로깅 호출, 자원 닫기, 경계 비교, 파라미터 바인딩이며 분류하지 않았다.
+- `listener` 변이 63건 중 10건은 테스트 실패, 39건은 시간 제한으로 검출됐다. 8건은 생존했고 6건은 테스트가 해당 코드를 실행하지 않았다.
 - 당시 JaCoCo 게이트는 라인 0.90에서 0.96으로 올렸고 분기는 0.90을 유지했다(측정 97.26%, 90.98%). 놓친 분기 55개는 대부분 I/O 실패와 닫기 경로의 로깅이라 테스트로 만들기 어렵다.
 
 ## 대기 시계 주입 (#306)

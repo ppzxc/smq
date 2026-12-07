@@ -9,7 +9,7 @@ ADR-0012로 smq가 열려 있는 동안은 `locking_mode=EXCLUSIVE` 때문에 �
 - 대상과 같은 디렉터리에 임시 파일을 만들어 `VACUUM INTO`를 하고, `Files.createLink(target, temp)`로 연결한 뒤 임시 파일을 지운다. 연결 전에 실패하면 임시 파일을 지우고 대상은 만들지 않는다. 성공하면 대상이 완전한 파일이다. 임시 파일은 지우지만 지우지 못해도 실패로 보지 않는다(대상이 이미 있는데 호출이 실패하면 안 된다). `link(2)`는 대상이 있으면 원자적으로 `EEXIST`로 실패하므로 검사와 생성 사이에 다른 프로세스가 대상을 만들어도 덮어쓰지 않는다. 하드 링크를 지원하지 않는 파일시스템에서는 예외로 실패하고 폴백은 없다.
 - 디스크 여유 공간은 미리 검사하지 않는다. 필요한 공간은 javadoc에 적는다.
 - `VACUUM INTO`는 문장이 실행 중이면 거부하는데, 저장소가 붙들어 두는 준비 문장(`executeUpdate`를 마친 것)이 그렇게 센다. 실행 전에 붙들어 둔 문장을 해제하고, 다음 연산에서 다시 준비한다.
-- 인메모리 저장소와 테스트용 저장소는 `UnsupportedOperationException`이다.
+- 인메모리 저장소와 테스트용 저장소는 `UnsupportedOperationException`이다. `Smq.snapshot(Path)`의 기본 구현도 대상 경로가 null인지 검사한 뒤 `UnsupportedOperationException`을 던진다.
 
 ## 검토한 대안
 

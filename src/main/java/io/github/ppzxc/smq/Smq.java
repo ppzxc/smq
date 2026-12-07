@@ -24,7 +24,10 @@ public interface Smq extends AutoCloseable {
 
     boolean delete(String name);
 
-    void snapshot(Path target);
+    default void snapshot(final Path target) {
+        Objects.requireNonNull(target, "target");
+        throw new UnsupportedOperationException();
+    }
 
     @Override
     void close();
@@ -76,7 +79,7 @@ public interface Smq extends AutoCloseable {
             return durability;
         }
 
-        SqliteBuilder lockWaitFloor(final Duration lockWaitFloor) {
+        public SqliteBuilder lockWaitFloor(final Duration lockWaitFloor) {
             Objects.requireNonNull(lockWaitFloor, "lockWaitFloor");
             if (lockWaitFloor.isNegative()) {
                 throw new IllegalArgumentException("lockWaitFloor must not be negative: " + lockWaitFloor);

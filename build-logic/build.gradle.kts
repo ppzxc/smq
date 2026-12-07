@@ -12,6 +12,7 @@ dependencies {
     implementation("net.ltgt.gradle:gradle-errorprone-plugin:5.2.0")
     implementation("com.diffplug.spotless:spotless-plugin-gradle:8.12.0")
     implementation(kotlin("compiler-embeddable", embeddedKotlinVersion))
+    implementation(libs.pmd.java)
 
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")

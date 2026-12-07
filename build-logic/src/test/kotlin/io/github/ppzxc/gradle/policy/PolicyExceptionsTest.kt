@@ -6,6 +6,8 @@ import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.gradle.testfixtures.ProjectBuilder
+import org.junit.jupiter.api.io.TempDir
 
 class PolicyExceptionsTest {
     private val today = LocalDate.of(2026, 12, 1)
@@ -19,6 +21,41 @@ class PolicyExceptionsTest {
 
     private fun approval(rule: String, review: String = "2027-06-01", by: String = "owner", reason: String = "why") =
         Approval(rule, reason, by, review)
+
+    @Test
+    fun generatedRulesetsExcludeScopedRulesOnlyWhenTheBaseContainsThem(@TempDir dir: File) {
+        val project = ProjectBuilder.builder().withProjectDir(dir).build()
+        val task = project.tasks.register("generateRules", GeneratePolicyRuleSets::class.java).get()
+        val errorProne = "category/java/errorprone.xml"
+        val rule = "CloseResource"
+        fun base(name: String, ref: String) = File(dir, "$name.xml").apply {
+            writeText("""
+                <ruleset name="$name" xmlns="http://pmd.sourceforge.net/ruleset/2.0.0">
+                    <description>$name</description>
+                    <rule ref="$ref" />
+                </ruleset>
+            """.trimIndent())
+        }
+        task.registry.set(File(dir, "policy.xml").apply {
+            writeText("""
+                <policyExceptions>
+                    <scoped sourceSet="test" rule="PMD.$rule" approvedBy="owner" reviewBy="2027-06-01">fixture</scoped>
+                </policyExceptions>
+            """.trimIndent())
+        })
+        task.must.set(base("must", "$errorProne/AvoidDecimalLiteralsInBigDecimalConstructor"))
+        task.should.set(base("should", "$errorProne/$rule"))
+        task.all.set(base("all", errorProne))
+        task.sourceSets.set(listOf("main", "test"))
+        val generated = File(dir, "generated")
+        task.outputDir.set(generated)
+
+        task.generate()
+
+        val exclusion = "<exclude name=\"$rule\""
+        val excluding = generated.listFiles().orEmpty().filter { exclusion in it.readText() }.map { it.name }.toSet()
+        assertEquals(setOf("test-should.xml", "test-all.xml"), excluding)
+    }
 
     @Test
     fun scannerKeysMembersByEnclosingDeclaration() {

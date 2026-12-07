@@ -27,8 +27,24 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      - name: ./gradlew check
-        run: ./gradlew check --continue --no-daemon --stacktrace
+      - name: ./gradlew check apiCompatibility
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          baseline_version=$(.github/scripts/api-baseline-version.sh)
+          ./gradlew check apiCompatibility -PapiBaselineVersion="$baseline_version" --continue --no-daemon --stacktrace
+
+      - name: 공개 API 호환성 리포트 업로드
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-api-compatibility-report
+          path: |
+            build/reports/api-compatibility.txt
+            build/reports/rich-report.html
+          if-no-files-found: ignore
 
       - name: PMD 리포트 업로드
         if: always()
@@ -43,7 +59,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: linux-spotbugs-report
-          path: build/reports/spotbugs/main.html
+          path: build/reports/spotbugs/*.html
 
       - name: 테스트 리포트 업로드
         if: failure()

@@ -93,25 +93,32 @@ tasks.jacocoTestCoverageVerification {
     }
 }
 
-// The application artifact must not include the standalone test harness or its test dependencies.
+// Published artifacts contain only main outputs and keep dependencies external.
 val verifyPublishedJarBoundary = tasks.register("verifyPublishedJarBoundary") {
     group = "verification"
     val jars = tasks.jar.get().archiveFile
     val sources = tasks.named<Jar>("sourcesJar").get().archiveFile
-    dependsOn(tasks.jar, tasks.named("sourcesJar"))
+    val testSources = sourceSets["test"].allSource
+    val testOutput = sourceSets["test"].output.asFileTree
+    dependsOn(tasks.jar, tasks.named("sourcesJar"), tasks.testClasses)
     doLast {
         val exports = ModuleFinder.of(jars.get().asFile.toPath()).findAll().single().descriptor().exports()
         check(exports.filterNot { it.isQualified }.map { it.source() }.toSet() == setOf(PublicApiClassFilter.PACKAGE)) {
             "모듈의 공개 패키지와 API 호환성 검사의 대상 패키지가 다르다: $exports"
         }
+        val testEntries = buildSet {
+            (testSources + testOutput).visit { if (!isDirectory) add(relativePath.pathString) }
+        }
+        val dependencyPrefixes = listOf("org/junit/", "org/xerial/", "org/sqlite/")
+        val versionPrefix = Regex("^META-INF/versions/\\d+/")
         listOf(jars.get().asFile, sources.get().asFile).forEach { jar ->
             val entries = ZipFile(jar).use { z -> z.entries().toList().map { it.name } }
             check(entries.any { it.endsWith("smq/Smq.class") || it.endsWith("smq/Smq.java") }) { "${jar.name}에 main 항목이 없다" }
             val bad = entries.filter {
-                it.startsWith("org/junit/")
-                        || it.startsWith("org/xerial/")
+                val entry = it.replaceFirst(versionPrefix, "")
+                entry in testEntries || dependencyPrefixes.any { prefix -> entry.startsWith(prefix) }
             }
-            check(bad.isEmpty()) { "${jar.name}에 harness 또는 test 항목이 들어 있다: $bad" }
+            check(bad.isEmpty()) { "${jar.name}에 테스트 또는 의존성 항목이 들어 있다: $bad" }
         }
     }
 }
@@ -285,6 +292,11 @@ val pitAreas = mapOf(
             "io.github.ppzxc.smq.SmqConformanceTest",
         ),
         88,
+    ),
+    "listener" to PitArea(
+        setOf("io.github.ppzxc.smq.QueueListener"),
+        setOf("io.github.ppzxc.smq.QueueListenerTest"),
+        74,
     ),
 )
 val pitArea = pitAreas.getValue(providers.gradleProperty("pitArea").orElse("memory").get())

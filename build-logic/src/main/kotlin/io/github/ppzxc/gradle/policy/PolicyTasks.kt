@@ -1,6 +1,7 @@
 package io.github.ppzxc.gradle.policy
 
 import java.time.LocalDate
+import net.sourceforge.pmd.lang.rule.RuleSetLoader
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.ConfigurableFileCollection
@@ -114,11 +115,17 @@ abstract class GeneratePolicyRuleSets : DefaultTask() {
         val scoped = PolicyRegistryParser.parse(registry.get().asFile).scoped
         val dir = outputDir.get().asFile.apply { mkdirs() }
         val bases = mapOf("must" to must, "should" to should, "all" to all)
+            .mapValues { (_, base) -> base.get().asFile.absolutePath }
+        val loader = RuleSetLoader().warnDeprecated(false)
+        val activeRules = bases.mapValues { (_, ref) ->
+            loader.loadFromResource(ref).rules.map { it.name }.toSet()
+        }
         for (sourceSet in sourceSets.get()) {
-            val excludes = scoped.filter { it.sourceSet == sourceSet && it.approval.rule.startsWith("PMD.") }
-                .joinToString("") { "        <exclude name=\"${it.approval.rule.removePrefix("PMD.")}\" />\n" }
-            for ((kind, base) in bases) {
-                val ref = base.get().asFile.absolutePath
+            val scopedRules = scoped.filter { it.sourceSet == sourceSet && it.approval.rule.startsWith("PMD.") }
+                .map { it.approval.rule.removePrefix("PMD.") }
+            for ((kind, ref) in bases) {
+                val excludes = scopedRules.filter { it in activeRules.getValue(kind) }
+                    .joinToString("") { "        <exclude name=\"$it\" />\n" }
                 java.io.File(dir, "$sourceSet-$kind.xml").writeText(
                     """
                     |<?xml version="1.0"?>

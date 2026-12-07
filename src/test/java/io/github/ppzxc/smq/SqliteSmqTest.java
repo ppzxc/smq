@@ -1211,26 +1211,23 @@ class SqliteSmqTest extends SmqConformanceTest {
     }
 
     @Test
-    @DisplayName("SQLite 빌더의 공개 옵션에 lock 대기 하한이 없다 — check 1")
-    void thereIsNoLowerLimitForLockWaitTimeInThePublicOptionsOfTheSQLiteBuilderCheck1() {
+    @DisplayName("SQLite 빌더의 공개 메서드에 lock 대기 하한 설정이 있다")
+    void sqliteBuilderExposesExpectedPublicMethods() {
         final Set<String> publicMethods;
         final Set<String> assertionValue1Argument1;
         publicMethods = Arrays.stream(SqliteBuilder.class.getMethods())
                 .filter(method -> method.getDeclaringClass() == SqliteBuilder.class)
                 .map(Method::getName)
                 .collect(Collectors.toSet());
-        assertionValue1Argument1 = Set.of("durability", "clock", "leaseDuration", "autoVacuum", "open");
+        assertionValue1Argument1 =
+                Set.of("durability", "lockWaitFloor", "clock", "leaseDuration", "autoVacuum", "open");
         Assertions.assertEquals(
                 assertionValue1Argument1, publicMethods, "Public methods should match the expected value.");
     }
 
     @Test
-    @DisplayName("SQLite 빌더의 공개 옵션에 lock 대기 하한이 없다 — check 2")
-    void thereIsNoLowerLimitForLockWaitTimeInThePublicOptionsOfTheSQLiteBuilderCheck2() {
-        evaluate(Arrays.stream(SqliteBuilder.class.getMethods())
-                .filter(method -> method.getDeclaringClass() == SqliteBuilder.class)
-                .map(Method::getName)
-                .collect(Collectors.toSet()));
+    @DisplayName("SQLite 빌더에는 공개 필드가 없다")
+    void sqliteBuilderHasNoPublicFields() {
         Assertions.assertEquals(0, SqliteBuilder.class.getFields().length, "Length should match the expected value.");
     }
 

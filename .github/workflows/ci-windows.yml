@@ -45,7 +45,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: windows-spotbugs-report
-          path: build/reports/spotbugs/main.html
+          path: build/reports/spotbugs/*.html
 
       - name: 테스트 수 요약
         if: always()

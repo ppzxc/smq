@@ -28,6 +28,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NavigableMap;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
@@ -70,7 +71,7 @@ public final class MemoryStorage implements Storage {
 
     private final ReentrantLock lock = new ReentrantLock();
     private final ConditionChangeHint hint = new ConditionChangeHint();
-    private final Map<String, TreeMap<Long, Entry>> queues = new HashMap<>();
+    private final Map<String, NavigableMap<Long, Entry>> queues = new HashMap<>();
     private final Map<String, QueueOptions> optionsByQueue = new LinkedHashMap<>();
     private long nextMessageId = 1;
     private long nextLeaseToken = 1;
@@ -170,7 +171,7 @@ public final class MemoryStorage implements Storage {
         lock.lock();
         try {
             final Instant now;
-            final TreeMap<Long, Entry> messages;
+            final NavigableMap<Long, Entry> messages;
             final List<Entry> entries;
             long next;
             final List<MessageId> ids;
@@ -200,7 +201,7 @@ public final class MemoryStorage implements Storage {
         lock.lock();
         try {
             final Instant now;
-            final TreeMap<Long, Entry> entries;
+            final NavigableMap<Long, Entry> entries;
             final QueueOptions options;
             final List<Entry> picked;
             final List<Entry> exhausted;
@@ -305,7 +306,7 @@ public final class MemoryStorage implements Storage {
             final String queue,
             final Instant now,
             final List<Entry> exhausted) {
-        final TreeMap<Long, Entry> dlq;
+        final NavigableMap<Long, Entry> dlq;
         if (exhausted.isEmpty()) {
             return;
         }
@@ -408,10 +409,10 @@ public final class MemoryStorage implements Storage {
         return Outcome.OK;
     }
 
-    private record Located(String queue, TreeMap<Long, Entry> messages, Entry entry) {}
+    private record Located(String queue, NavigableMap<Long, Entry> messages, Entry entry) {}
 
     private @Nullable Located locate(final MessageId id) {
-        for (final Map.Entry<String, TreeMap<Long, Entry>> q : queues.entrySet()) {
+        for (final Map.Entry<String, NavigableMap<Long, Entry>> q : queues.entrySet()) {
             final Entry e;
             e = q.getValue().get(id.value());
             if (e != null) {
@@ -444,7 +445,7 @@ public final class MemoryStorage implements Storage {
             for (final MessageId id : ids) {
                 Outcome outcome;
                 outcome = Outcome.STALE;
-                for (final Map.Entry<String, TreeMap<Long, Entry>> queue : queues.entrySet()) {
+                for (final Map.Entry<String, NavigableMap<Long, Entry>> queue : queues.entrySet()) {
                     final Entry e;
                     e = queue.getValue().get(id.value());
                     if (e != null) {
@@ -479,9 +480,8 @@ public final class MemoryStorage implements Storage {
         return e.availableAt != null && e.availableAt.isAfter(now);
     }
 
-    @SuppressWarnings("NonApiType")
-    private TreeMap<Long, Entry> require(final String queue) {
-        final TreeMap<Long, Entry> messages;
+    private NavigableMap<Long, Entry> require(final String queue) {
+        final NavigableMap<Long, Entry> messages;
         messages = queues.get(queue);
         if (messages == null) {
             throw new QueueNotFoundException(queue);

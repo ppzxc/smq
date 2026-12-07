@@ -1420,17 +1420,25 @@ class SqliteStorageTest {
         try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("bad.db"), Durability.POWER_LOSS)) {
             s.declare("q", QueueOptions.defaults());
             s.publish("q", List.of(message()), InstantSource.fixed(Instant.EPOCH));
-            s.inTransaction(c -> {
-                try (Statement st = c.createStatement()) {
-                    st.execute("UPDATE message SET headers = X'000000017fffffff'");
-                }
-                return Boolean.TRUE;
-            });
-            Assertions.assertThrows(
-                    SmqStorageException.class,
-                    () -> s.pull("q", 1, Duration.ofSeconds(1L), InstantSource.fixed(Instant.EPOCH)),
-                    "Pull should throw SmqStorageException.");
+            Assertions.assertAll(List.<Executable>of(
+                    () -> exerciseMalformedHeaders(s, "000000017fffffff"),
+                    () -> exerciseMalformedHeaders(s, "ffffffff"),
+                    () -> exerciseMalformedHeaders(s, "00000001ffffffff0000000000000000"),
+                    () -> exerciseMalformedHeaders(s, "000000017fffffff0000000000000000")));
         }
+    }
+
+    private static void exerciseMalformedHeaders(final SqliteStorage storage, final String headers) {
+        storage.inTransaction(c -> {
+            try (Statement statement = c.createStatement()) {
+                statement.execute("UPDATE message SET headers = X'" + headers + "'");
+            }
+            return Boolean.TRUE;
+        });
+        Assertions.assertThrows(
+                SmqStorageException.class,
+                () -> storage.pull("q", 1, Duration.ofSeconds(1L), InstantSource.fixed(Instant.EPOCH)),
+                "Pull should reject malformed message headers.");
     }
 
     @Test

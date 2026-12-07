@@ -33,8 +33,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          baseline_tag=$(gh release view --repo "$REPO" --json tagName --jq .tagName)
-          baseline_version="${baseline_tag#v}"
+          baseline_version=$(.github/scripts/api-baseline-version.sh)
           ./gradlew check apiCompatibility -PapiBaselineVersion="$baseline_version" --continue --no-daemon --stacktrace
 
       - name: 공개 API 호환성 리포트 업로드

@@ -46,6 +46,7 @@ class SqliteSigkillTest {
                 assertTrue(System.nanoTime() - deadline < 0, "자식이 제때 발행하지 못했다");
                 Thread.sleep(5);
             }
+            assertTrue(child.isAlive(), "자식이 강제 종료 전에 끝났다");
         } finally {
             child.destroyForcibly();
             assertTrue(child.waitFor(30, TimeUnit.SECONDS), "The child process should exit before the timeout.");

@@ -11,6 +11,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Stream;
 import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.core.dom.AST;
@@ -19,7 +20,6 @@ import org.eclipse.jdt.core.dom.AbstractTypeDeclaration;
 import org.eclipse.jdt.core.dom.Comment;
 import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jdt.core.dom.ImportDeclaration;
-import org.eclipse.jdt.core.dom.Javadoc;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -85,6 +85,17 @@ class CommentPolicyTest {
     }
 
     @Test
+    @DisplayName("애너테이션이 있는 package-info의 패키지 문서를 허용한다")
+    void allowsAnnotatedPackageDocumentation() {
+        assertTrue(
+                violations(
+                                Path.of("package-info.java"),
+                                "/** Package docs */ @org.jspecify.annotations.NullMarked package sample;")
+                        .isEmpty(),
+                "Annotated package documentation is allowed");
+    }
+
+    @Test
     @DisplayName("두 번째 라이선스 주석은 금지한다")
     void rejectsAdditionalLegalNotice() {
         final String source;
@@ -131,7 +142,9 @@ class CommentPolicyTest {
         parser.setSource(source.toCharArray());
         normalizedPath = path.toString().replace('\\', '/');
         parser.setUnitName(normalizedPath.substring(normalizedPath.lastIndexOf('/') + 1));
-        parser.setCompilerOptions(Map.of(JavaCore.COMPILER_SOURCE, JavaCore.VERSION_25));
+        parser.setCompilerOptions(Map.of(
+                JavaCore.COMPILER_SOURCE, JavaCore.VERSION_25,
+                JavaCore.COMPILER_DOC_COMMENT_SUPPORT, JavaCore.ENABLED));
         unit = (CompilationUnit) parser.createAST(null);
         errors = parseErrors(unit);
         if (!errors.isEmpty()) {
@@ -167,9 +180,7 @@ class CommentPolicyTest {
             lower = text.toLowerCase(Locale.ROOT);
             if (isLicenseComment(comment, lower, firstDeclaration, licenseSeen)) {
                 licenseSeen = true;
-            } else if (lower.contains("todo")
-                    || lower.contains("fixme")
-                    || !isPackageJavadoc(path, source, unit, comment)) {
+            } else if (lower.contains("todo") || lower.contains("fixme") || !isPackageJavadoc(path, unit, comment)) {
                 violations.add(path + ":" + unit.getLineNumber(comment.getStartPosition())
                         + ": STYLE-011 implementation comment is forbidden");
             }
@@ -202,18 +213,12 @@ class CommentPolicyTest {
         return first;
     }
 
-    private static boolean isPackageJavadoc(
-            final Path path, final String source, final CompilationUnit unit, final Comment comment) {
+    private static boolean isPackageJavadoc(final Path path, final CompilationUnit unit, final Comment comment) {
         final String normalizedPath;
-        final int commentEnd;
         normalizedPath = path.toString().replace('\\', '/');
-        if (!(normalizedPath.equals("package-info.java") || normalizedPath.endsWith("/package-info.java"))
-                || !(comment instanceof Javadoc)
-                || unit.getPackage() == null) return false;
-        commentEnd = comment.getStartPosition() + comment.getLength();
-        return commentEnd <= unit.getPackage().getStartPosition()
-                && source.substring(commentEnd, unit.getPackage().getStartPosition())
-                        .isBlank();
+        return (normalizedPath.equals("package-info.java") || normalizedPath.endsWith("/package-info.java"))
+                && unit.getPackage() != null
+                && Objects.equals(unit.getPackage().getJavadoc(), comment);
     }
 
     private static boolean isGenerated(final Path path) {

@@ -1214,15 +1214,14 @@ class SqliteSmqTest extends SmqConformanceTest {
     @DisplayName("SQLite 빌더의 공개 메서드에 lock 대기 하한 설정이 있다")
     void sqliteBuilderExposesExpectedPublicMethods() {
         final Set<String> publicMethods;
-        final Set<String> assertionValue1Argument1;
+        final Set<String> expectedPublicMethods;
         publicMethods = Arrays.stream(SqliteBuilder.class.getMethods())
                 .filter(method -> method.getDeclaringClass() == SqliteBuilder.class)
                 .map(Method::getName)
                 .collect(Collectors.toSet());
-        assertionValue1Argument1 =
-                Set.of("durability", "lockWaitFloor", "clock", "leaseDuration", "autoVacuum", "open");
+        expectedPublicMethods = Set.of("durability", "lockWaitFloor", "clock", "leaseDuration", "autoVacuum", "open");
         Assertions.assertEquals(
-                assertionValue1Argument1, publicMethods, "Public methods should match the expected value.");
+                expectedPublicMethods, publicMethods, "Public methods should match the expected value.");
     }
 
     @Test

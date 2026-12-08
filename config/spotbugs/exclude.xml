@@ -11,11 +11,6 @@
         <Bug pattern="SE_BAD_FIELD"/>
     </Match>
     <Match>
-        <Class name="io.github.ppzxc.smq.storage.sqlite.TransactionExecutor"/>
-        <Method name="acquire"/>
-        <Bug pattern="UL_UNRELEASED_LOCK"/>
-    </Match>
-    <Match>
         <Class name="io.github.ppzxc.smq.PullWaiter"/>
         <Method name="attemptUnlessClosed"/>
         <Bug pattern="THROWS_METHOD_THROWS_RUNTIMEEXCEPTION"/>

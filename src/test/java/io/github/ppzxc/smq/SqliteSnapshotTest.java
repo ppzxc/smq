@@ -1033,20 +1033,17 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷 도중 다른 스레드가 close를 불러도 스냅샷은 완전한 파일로 끝난다 — check 1")
-    @SuppressWarnings("PMD.UseTryWithResources")
     void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFile() throws Exception {
         boolean observed;
         final int rows;
         final byte[] big;
         final Path target;
         final AtomicReference<Throwable> failure;
-        final Smq smq;
         rows = 4000;
         big = new byte[16_384];
         target = this.dir.resolve("snap.db");
         failure = new AtomicReference<>();
-        smq = this.open();
-        try {
+        try (Smq smq = this.open()) {
             final List<OutgoingMessage> bulk;
             final Thread snapshotter;
             final long deadline;
@@ -1076,8 +1073,6 @@ class SqliteSnapshotTest {
             snapshotter.join(Duration.ofSeconds(30L));
             final var assertionValue7Argument1 = snapshotter.isAlive();
             Assertions.assertFalse(assertionValue7Argument1, "스냅샷이 끝나지 않았다");
-        } finally {
-            smq.close();
         }
         if (observed) {
             final var assertionValue6Argument1 = failure.get();
@@ -1108,20 +1103,17 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷 도중 다른 스레드가 close를 불러도 스냅샷은 완전한 파일로 끝난다 — check 2")
-    @SuppressWarnings("PMD.UseTryWithResources")
     void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFileCheck2() throws Exception {
         boolean observed;
         final int rows;
         final byte[] big;
         final Path target;
         final AtomicReference<Throwable> failure;
-        final Smq smq;
         rows = 4000;
         big = new byte[16_384];
         target = this.dir.resolve("snap.db");
         failure = new AtomicReference<>();
-        smq = this.open();
-        try {
+        try (Smq smq = this.open()) {
             final List<OutgoingMessage> bulk;
             final Thread snapshotter;
             final long deadline;
@@ -1151,8 +1143,6 @@ class SqliteSnapshotTest {
             snapshotter.join(Duration.ofSeconds(30L));
             final var assertionValue7Argument1 = snapshotter.isAlive();
             evaluatePmdArgument(assertionValue7Argument1);
-        } finally {
-            smq.close();
         }
         if (observed) {
             final var assertionValue6Argument1 = failure.get();
@@ -1183,20 +1173,17 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷 도중 다른 스레드가 close를 불러도 스냅샷은 완전한 파일로 끝난다 — check 3")
-    @SuppressWarnings("PMD.UseTryWithResources")
     void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFileCheck3() throws Exception {
         boolean observed;
         final int rows;
         final byte[] big;
         final Path target;
         final AtomicReference<Throwable> failure;
-        final Smq smq;
         rows = 4000;
         big = new byte[16_384];
         target = this.dir.resolve("snap.db");
         failure = new AtomicReference<>();
-        smq = this.open();
-        try {
+        try (Smq smq = this.open()) {
             final List<OutgoingMessage> bulk;
             final Thread snapshotter;
             final long deadline;
@@ -1226,8 +1213,6 @@ class SqliteSnapshotTest {
             snapshotter.join(Duration.ofSeconds(30L));
             final var assertionValue7Argument1 = snapshotter.isAlive();
             evaluatePmdArgument(assertionValue7Argument1);
-        } finally {
-            smq.close();
         }
         if (observed) {
             final var assertionValue6Argument1 = failure.get();
@@ -1258,20 +1243,17 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷 도중 다른 스레드가 close를 불러도 스냅샷은 완전한 파일로 끝난다 — check 4")
-    @SuppressWarnings("PMD.UseTryWithResources")
     void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFileCheck4() throws Exception {
         boolean observed;
         final int rows;
         final byte[] big;
         final Path target;
         final AtomicReference<Throwable> failure;
-        final Smq smq;
         rows = 4000;
         big = new byte[16_384];
         target = this.dir.resolve("snap.db");
         failure = new AtomicReference<>();
-        smq = this.open();
-        try {
+        try (Smq smq = this.open()) {
             final List<OutgoingMessage> bulk;
             final Thread snapshotter;
             final long deadline;
@@ -1301,8 +1283,6 @@ class SqliteSnapshotTest {
             snapshotter.join(Duration.ofSeconds(30L));
             final var assertionValue7Argument1 = snapshotter.isAlive();
             evaluatePmdArgument(assertionValue7Argument1);
-        } finally {
-            smq.close();
         }
         if (observed) {
             final var assertionValue6Argument1 = failure.get();
@@ -1333,20 +1313,17 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷 도중 다른 스레드가 close를 불러도 스냅샷은 완전한 파일로 끝난다 — check 5")
-    @SuppressWarnings("PMD.UseTryWithResources")
     void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFileCheck5() throws Exception {
         boolean observed;
         final int rows;
         final byte[] big;
         final Path target;
         final AtomicReference<Throwable> failure;
-        final Smq smq;
         rows = 4000;
         big = new byte[16_384];
         target = this.dir.resolve("snap.db");
         failure = new AtomicReference<>();
-        smq = this.open();
-        try {
+        try (Smq smq = this.open()) {
             final List<OutgoingMessage> bulk;
             final Thread snapshotter;
             final long deadline;
@@ -1376,8 +1353,6 @@ class SqliteSnapshotTest {
             snapshotter.join(Duration.ofSeconds(30L));
             final var assertionValue7Argument1 = snapshotter.isAlive();
             evaluatePmdArgument(assertionValue7Argument1);
-        } finally {
-            smq.close();
         }
         if (observed) {
             final var assertionValue6Argument1 = failure.get();
@@ -1408,20 +1383,17 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷 도중 다른 스레드가 close를 불러도 스냅샷은 완전한 파일로 끝난다 — check 6")
-    @SuppressWarnings("PMD.UseTryWithResources")
     void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFileCheck6() throws Exception {
         boolean observed;
         final int rows;
         final byte[] big;
         final Path target;
         final AtomicReference<Throwable> failure;
-        final Smq smq;
         rows = 4000;
         big = new byte[16_384];
         target = this.dir.resolve("snap.db");
         failure = new AtomicReference<>();
-        smq = this.open();
-        try {
+        try (Smq smq = this.open()) {
             final List<OutgoingMessage> bulk;
             final Thread snapshotter;
             final long deadline;
@@ -1451,8 +1423,6 @@ class SqliteSnapshotTest {
             snapshotter.join(Duration.ofSeconds(30L));
             final var assertionValue7Argument1 = snapshotter.isAlive();
             evaluatePmdArgument(assertionValue7Argument1);
-        } finally {
-            smq.close();
         }
         if (observed) {
             final var assertionValue6Argument1 = failure.get();
@@ -1483,20 +1453,17 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷 도중 다른 스레드가 close를 불러도 스냅샷은 완전한 파일로 끝난다 — check 7")
-    @SuppressWarnings("PMD.UseTryWithResources")
     void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFileCheck7() throws Exception {
         boolean observed;
         final int rows;
         final byte[] big;
         final Path target;
         final AtomicReference<Throwable> failure;
-        final Smq smq;
         rows = 4000;
         big = new byte[16_384];
         target = this.dir.resolve("snap.db");
         failure = new AtomicReference<>();
-        smq = this.open();
-        try {
+        try (Smq smq = this.open()) {
             final List<OutgoingMessage> bulk;
             final Thread snapshotter;
             final long deadline;
@@ -1526,8 +1493,6 @@ class SqliteSnapshotTest {
             snapshotter.join(Duration.ofSeconds(30L));
             final var assertionValue7Argument1 = snapshotter.isAlive();
             evaluatePmdArgument(assertionValue7Argument1);
-        } finally {
-            smq.close();
         }
         if (observed) {
             final var assertionValue6Argument1 = failure.get();

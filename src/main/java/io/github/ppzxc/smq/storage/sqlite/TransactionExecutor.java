@@ -95,14 +95,13 @@ final class TransactionExecutor {
     }
 
     <T> T read(final TxBody<T> probe, final Deadline deadline) {
-        acquire(deadline);
         try {
-            checkFailure();
-            return probe.apply(connection);
+            return withLock(deadline, c -> {
+                checkFailure();
+                return probe.apply(c);
+            });
         } catch (SQLException e) {
             throw new SmqStorageException("sqlite operation failed", e);
-        } finally {
-            lock.unlock();
         }
     }
 
@@ -325,28 +324,32 @@ final class TransactionExecutor {
     }
 
     private <T> T runLocked(final SqlAction<T> action, final Deadline deadline) {
-        acquire(deadline);
         try {
-            checkFailure();
-            return action.run(connection);
+            return withLock(deadline, c -> {
+                checkFailure();
+                return action.run(c);
+            });
         } catch (SQLException e) {
             throw new SmqStorageException("sqlite operation failed", e);
-        } finally {
-            lock.unlock();
         }
     }
 
-    private void acquire(final Deadline deadline) {
+    private <T> T withLock(final Deadline deadline, final SqlAction<T> action) throws SQLException {
         if (!deadline.bounded()) {
             lock.lock();
-            return;
+        } else {
+            try {
+                if (!lock.tryLock(deadline.lockWaitNanos(), TimeUnit.NANOSECONDS)) {
+                    throw new Deadline.Expired();
+                }
+            } catch (InterruptedException e) {
+                throw new Deadline.Interrupted(e);
+            }
         }
         try {
-            if (!lock.tryLock(deadline.lockWaitNanos(), TimeUnit.NANOSECONDS)) {
-                throw new Deadline.Expired();
-            }
-        } catch (InterruptedException e) {
-            throw new Deadline.Interrupted(e);
+            return action.run(connection);
+        } finally {
+            lock.unlock();
         }
     }
 

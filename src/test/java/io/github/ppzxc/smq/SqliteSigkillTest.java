@@ -22,7 +22,6 @@ class SqliteSigkillTest {
 
     @Test
     @Timeout(120)
-    @SuppressWarnings("PMD.UnitTestContainsTooManyAsserts")
     @DisplayName("쓰기 도중 SIGKILL 뒤 다시 열면 락이 풀려 있고 응답받은 발행이 남고 wal이 복구되며 shm이 없다")
     void recoversAcknowledgedPublishesAfterSigkill() throws Exception {
         final Path db;
@@ -30,14 +29,25 @@ class SqliteSigkillTest {
         final Path shm;
         final Path out;
         final LineCounter counter;
-        final Process child;
         final long received;
         db = dir.resolve("smq.db");
         wal = Path.of(db + "-wal");
         shm = Path.of(db + "-shm");
         out = dir.resolve("child.out");
         counter = new LineCounter(out);
-        child = startWriter(db, out);
+        received = awaitAcknowledgedWritesThenKill(startWriter(db, out), counter);
+        assertRecoveryState(received, db, wal, shm);
+    }
+
+    private static void assertRecoveryState(final long received, final Path db, final Path wal, final Path shm)
+            throws Exception {
+        assertTrue(received >= RECEIVED_BEFORE_KILL, "Received should be at least RECEIVED_BEFORE_KILL.");
+        assertWalSurvivedCrash(wal, shm);
+        assertRecoveredMessages(db, shm, received);
+    }
+
+    private static long awaitAcknowledgedWritesThenKill(final Process child, final LineCounter counter)
+            throws Exception {
         try {
             final long deadline;
             deadline = System.nanoTime() + Duration.ofSeconds(60).toNanos();
@@ -51,11 +61,15 @@ class SqliteSigkillTest {
             child.destroyForcibly();
             assertTrue(child.waitFor(30, TimeUnit.SECONDS), "The child process should exit before the timeout.");
         }
+        return counter.count() - 1;
+    }
 
-        received = counter.count() - 1;
-        assertTrue(received >= RECEIVED_BEFORE_KILL, "Received should be at least RECEIVED_BEFORE_KILL.");
+    private static void assertWalSurvivedCrash(final Path wal, final Path shm) throws Exception {
         assertTrue(Files.exists(wal) && Files.size(wal) > 0, "죽은 뒤 복구할 -wal이 남아 있어야 이 테스트가 복구를 본다");
         assertFalse(Files.exists(shm), "처음부터 -shm 없이 열었으므로 죽은 뒤에도 없다");
+    }
+
+    private static void assertRecoveredMessages(final Path db, final Path shm, final long received) {
         try (Smq reopened = Smq.sqlite(db).open()) {
             final long remaining;
             final String counts;

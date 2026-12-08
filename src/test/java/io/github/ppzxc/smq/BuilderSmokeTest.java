@@ -144,4 +144,26 @@ class BuilderSmokeTest {
                     "sqlite " + bad);
         }
     }
+
+    @Test
+    @DisplayName("SQLite Smq를 닫으면 같은 파일을 다시 열 수 있다")
+    void closingSqliteSmqReleasesTheFileForReopening() throws InterruptedException {
+        final Path db;
+        final MessageId published;
+        db = dir.resolve("reopen.db");
+        try (Smq first = Smq.sqlite(db).open()) {
+            published = first.declare("q", QueueOptions.defaults())
+                    .publish(OutgoingMessage.of("a".getBytes(StandardCharsets.UTF_8)));
+        }
+        try (Smq second = Smq.sqlite(db).open()) {
+            assertEquals(
+                    published,
+                    second.queue("q")
+                            .pull(1, Duration.ZERO)
+                            .messages()
+                            .getFirst()
+                            .id(),
+                    "Reopening after close should succeed and see the published message.");
+        }
+    }
 }

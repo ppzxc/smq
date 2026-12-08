@@ -428,6 +428,112 @@ class SqliteStorageCountersTest {
         }
     }
 
+    @Test
+    @DisplayName("한 번도 발행하지 않은 빈 큐를 닫고 다시 열어도 카운터가 0이다")
+    void reopeningAnEmptyQueueLoadsZeroCounts() {
+        final Path db;
+        db = this.dir.resolve("empty-reopen.db");
+        try (SqliteStorage s = SqliteStorage.open(db, Durability.PROCESS_CRASH)) {
+            s.declare("q", QueueOptions.defaults());
+        }
+        try (SqliteStorage s = SqliteStorage.open(db, Durability.PROCESS_CRASH)) {
+            Assertions.assertEquals(
+                    new QueueCounts(0L, 0L, 0L), s.counts("q"), "Reopening an empty queue should load zero counts.");
+        }
+    }
+
+    @Test
+    @DisplayName("발행 후 전부 ACK로 비워진 큐를 닫고 다시 열어도 카운터가 0이다")
+    void reopeningADrainedQueueLoadsZeroCounts() {
+        final Path db;
+        db = this.dir.resolve("drained-reopen.db");
+        try (SqliteStorage s = SqliteStorage.open(db, Durability.PROCESS_CRASH)) {
+            final PullResult pulled;
+            final List<Disposition> acks;
+            s.declare("q", QueueOptions.defaults());
+            s.publish("q", List.of(message(1, Duration.ZERO), message(2, Duration.ZERO)), InstantSource.fixed(T0));
+            pulled = s.pull("q", 2, LEASE, InstantSource.fixed(T0));
+            acks = pulled.messages().stream()
+                    .map(m -> new Disposition(m.id(), Kind.ACK))
+                    .toList();
+            s.settle(requireNonNull(pulled.token()), acks, InstantSource.fixed(T0));
+        }
+        try (SqliteStorage s = SqliteStorage.open(db, Durability.PROCESS_CRASH)) {
+            Assertions.assertEquals(
+                    new QueueCounts(0L, 0L, 0L), s.counts("q"), "Reopening a drained queue should load zero counts.");
+        }
+    }
+
+    @Test
+    @DisplayName("빈 큐와 혼합 큐를 함께 다시 열어도 초기 카운터와 이후 전환 정합성이 유지된다")
+    void reopeningEmptyAndPopulatedQueuesPreservesCountsAcrossSubsequentTransitions() {
+        final Path db;
+        final List<String> failures;
+        db = this.dir.resolve("mixed-reopen.db");
+        failures = new ArrayList<>();
+        try (SqliteStorage s = SqliteStorage.open(db, Durability.PROCESS_CRASH)) {
+            final PullResult drainedPull;
+            s.declare("empty", QueueOptions.defaults());
+            s.declare("drained", QueueOptions.defaults());
+            s.publish("drained", List.of(message(1, Duration.ZERO)), InstantSource.fixed(T0));
+            drainedPull = s.pull("drained", 1, LEASE, InstantSource.fixed(T0));
+            s.settle(
+                    requireNonNull(drainedPull.token()),
+                    List.of(new Disposition(drainedPull.messages().getFirst().id(), Kind.ACK)),
+                    InstantSource.fixed(T0));
+            s.declare("mixed", QueueOptions.defaults());
+            s.publish(
+                    "mixed",
+                    List.of(message(1, Duration.ZERO), message(2, Duration.ZERO), message(3, Duration.ofSeconds(5L))),
+                    InstantSource.fixed(T0));
+            s.pull("mixed", 1, LEASE, InstantSource.fixed(T0));
+        }
+        try (SqliteStorage s = SqliteStorage.open(db, Durability.PROCESS_CRASH)) {
+            final PullResult emptyPull;
+            recordMismatch(failures, "reopen empty", new QueueCounts(0L, 0L, 0L), s.counts("empty"));
+            recordStoredMismatch(failures, "reopen empty", s, "empty");
+            recordMismatch(failures, "reopen drained", new QueueCounts(0L, 0L, 0L), s.counts("drained"));
+            recordStoredMismatch(failures, "reopen drained", s, "drained");
+            recordMismatch(failures, "reopen mixed", new QueueCounts(1L, 1L, 1L), s.counts("mixed"));
+            recordStoredMismatch(failures, "reopen mixed", s, "mixed");
+
+            s.publish("empty", List.of(message(4, Duration.ZERO)), InstantSource.fixed(T0));
+            recordMismatch(failures, "after publish empty", new QueueCounts(1L, 0L, 0L), s.counts("empty"));
+            recordStoredMismatch(failures, "after publish empty", s, "empty");
+
+            emptyPull = s.pull("empty", 1, LEASE, InstantSource.fixed(T0));
+            recordMismatch(failures, "after pull empty", new QueueCounts(0L, 1L, 0L), s.counts("empty"));
+            recordStoredMismatch(failures, "after pull empty", s, "empty");
+
+            s.settle(
+                    requireNonNull(emptyPull.token()),
+                    List.of(new Disposition(emptyPull.messages().getFirst().id(), Kind.ACK)),
+                    InstantSource.fixed(T0));
+            recordMismatch(failures, "after ack empty", new QueueCounts(0L, 0L, 0L), s.counts("empty"));
+            recordStoredMismatch(failures, "after ack empty", s, "empty");
+
+            s.publish("mixed", List.of(message(5, Duration.ZERO)), InstantSource.fixed(T0));
+            s.pull("mixed", 1, LEASE, InstantSource.fixed(T0));
+            recordMismatch(failures, "after mixed transition", new QueueCounts(1L, 2L, 1L), s.counts("mixed"));
+            recordStoredMismatch(failures, "after mixed transition", s, "mixed");
+        }
+        Assertions.assertTrue(failures.isEmpty(), String.join("; ", failures));
+    }
+
+    private static void recordMismatch(
+            final List<String> failures, final String label, final QueueCounts expected, final QueueCounts actual) {
+        if (!expected.equals(actual)) {
+            failures.add(label + ": expected " + expected + " but was " + actual);
+        }
+    }
+
+    private static void recordStoredMismatch(
+            final List<String> failures, final String label, final SqliteStorage s, final String queue) {
+        if (!matchesStored(s, queue)) {
+            failures.add(label + ": stored counts differ for " + queue);
+        }
+    }
+
     private static Throwable captureThrowable(final Executable action) {
         return Assertions.assertThrows(Throwable.class, action);
     }

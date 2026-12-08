@@ -264,6 +264,32 @@ tasks.named<org.jetbrains.qodana.tasks.QodanaScanTask>("qodanaScan") {
 data class PitArea(val classes: Set<String>, val tests: Set<String>, val threshold: Int)
 
 val pitAreas = mapOf(
+    "core" to PitArea(
+        setOf(
+            "io.github.ppzxc.smq.DefaultSmq", "io.github.ppzxc.smq.BuilderSettings",
+            "io.github.ppzxc.smq.Smq*", "io.github.ppzxc.smq.Validation",
+            "io.github.ppzxc.smq.Message*", "io.github.ppzxc.smq.OutgoingMessage",
+            "io.github.ppzxc.smq.QueueOptions*", "io.github.ppzxc.smq.QueueCounts",
+            "io.github.ppzxc.smq.Outcome*", "io.github.ppzxc.smq.Settlement*",
+            "io.github.ppzxc.smq.Chunk*", "io.github.ppzxc.smq.Extension",
+            "io.github.ppzxc.smq.ListenerOptions*", "io.github.ppzxc.smq.Durability",
+            "io.github.ppzxc.smq.*Exception",
+            "io.github.ppzxc.smq.Queue", "io.github.ppzxc.smq.ListenerObserver*",
+            "io.github.ppzxc.smq.MessageHandler", "io.github.ppzxc.smq.AsyncMessageHandler",
+            "io.github.ppzxc.smq.storage.ChangeHint", "io.github.ppzxc.smq.storage.ConditionChangeHint",
+            "io.github.ppzxc.smq.storage.DeadLetters*", "io.github.ppzxc.smq.storage.Disposition*",
+            "io.github.ppzxc.smq.storage.Extended", "io.github.ppzxc.smq.storage.LeaseToken",
+            "io.github.ppzxc.smq.storage.NewMessage", "io.github.ppzxc.smq.storage.PullResult*",
+            "io.github.ppzxc.smq.storage.Result*", "io.github.ppzxc.smq.storage.Storage",
+        ),
+        setOf(
+            "io.github.ppzxc.smq.ArgumentChecksTest", "io.github.ppzxc.smq.BuilderSmokeTest",
+            "io.github.ppzxc.smq.InMemorySmqTest", "io.github.ppzxc.smq.OutgoingMessagePropertiesTest",
+            "io.github.ppzxc.smq.storage.StorageContractMemoryTest",
+            "io.github.ppzxc.smq.storage.PullResultTest",
+        ),
+        85,
+    ),
     "memory" to PitArea(
         setOf("io.github.ppzxc.smq.storage.memory.*"),
         setOf(

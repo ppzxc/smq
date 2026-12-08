@@ -13,8 +13,9 @@
 | `sqlite` | `storage.sqlite.*` | `StorageContractSqliteTest`, `storage.sqlite.*`, `SqliteSnapshotTest`, `SqliteSingleProcessLockTest` | 406건, 84%, 약 25분 |
 | `queue` | `DefaultQueue`, `PullWaiter` | `DefaultQueueTest`, `PullWaiterTest`, `InMemorySmqTest`, `SmqConformanceTest` | 65건, 98%, 약 1분(2026-12-03) |
 | `listener` | `QueueListener` | `QueueListenerTest` | 63건, 78%, 8분 32초(2026-12-07) |
+| `core` | `DefaultSmq`, `Smq*`, `Validation` 등 나머지 main 클래스와 `storage` 공통 타입 | `ArgumentChecksTest`, `BuilderSmokeTest`, `InMemorySmqTest`, `OutgoingMessagePropertiesTest`, `StorageContractMemoryTest`, `PullResultTest` | 110건, 89%, 3분 3초(2026-12-08) |
 
-- 영역별 `mutationThreshold`는 `memory` 95, `sqlite` 80, `queue` 88, `listener` 74다. 임계값은 측정 기준선보다 낮게 두고 사람이 조정한다. 처음 도입할 때(임계값 70, 기준선 77~78%)는 임계값을 90으로 바꿔 돌려 `Mutation score of 78 is below threshold of 90`으로 실패하는 것을 확인했다.
+- 영역별 `mutationThreshold`는 `memory` 95, `sqlite` 80, `queue` 88, `listener` 74, `core` 85다. 임계값은 측정 기준선보다 낮게 두고 사람이 조정한다. 처음 도입할 때(임계값 70, 기준선 77~78%)는 임계값을 90으로 바꿔 돌려 `Mutation score of 78 is below threshold of 90`으로 실패하는 것을 확인했다.
 - `check`에는 연결하지 않는다. `.github/workflows/test-mutation-daily.yml`이 매일 04:00 UTC에 영역별 매트릭스로 돌리고 `workflow_dispatch`로도 실행한다. 리포트는 아티팩트로 올린다.
 - PIT를 돌릴 때만 `junit.jupiter.extensions.autodetection.enabled=false`를 준다. 자동 등록되는 확장은 `StopAfterTimeout` 하나이고, 시간 제한이 한 번 나면 남은 테스트를 건너뛴다. 무한 반복 변이체가 뒤 변이체의 판정을 가리지 않게 하려는 것이다.
 - `SqliteSigkillTest`는 어느 영역의 테스트에도 넣지 않았다. 프로세스를 죽이는 테스트라 변이 판정에 맞지 않다고 보았고, 넣어서 측정해 보지는 않았다.
@@ -46,9 +47,14 @@
 - 전체 테스트 분기율은 90.98%(555/610)에서 91.15%(556/610)로 올랐다. 게이트를 0.90에서 0.91로 올렸고, 실측치보다 0.15%p 낮다.
 - 93% 목표는 아직 못 채웠다. 나머지 분기 중 일부는 SQLite/JDBC 또는 파일 채널의 close·lock 해제 실패 로그 경로다. 파일 채널을 직접 여는 현재 구현에는 이를 결정적으로 주입할 seam이 없다. 그 seam 추가는 별도 설계가 필요하다.
 
+## 나머지 main 클래스 확장 (#310)
+
+- `DefaultSmq`, `Smq`와 중첩 빌더, `BuilderSettings`, `Validation`, 메시지·옵션·결과·예외 타입, `storage` 공통 타입을 `core` 영역으로 묶어 `pitAreas`와 `.github/workflows/test-mutation-daily.yml` 매트릭스에 추가했다.
+- `SqliteSmqTest`와 `storage.*Test` 전체를 포함하면 18분 11초가 걸렸고, `QueueListenerTest`를 포함하면 스레드·대기 테스트 반복으로 무관한 변이까지 `TIMED_OUT`이 발생해 9분 16초가 걸렸다. SQLite 닫기 후 재열기 검증을 `BuilderSmokeTest`에, `ListenerOptions` 한도·재시도 지연 경계 검증을 `ArgumentChecksTest`에 추가해 두 느린 테스트 클래스를 제외했다.
+- 로컬 기준선은 110건 중 98건 검출(89%, `KILLED` 96건·`TIMED_OUT` 2건, 생존 11건·미커버 1건), 3분 3초다. 임계값은 기준선보다 4%p 낮은 85로 정했다.
+
 ## 비용
 
 - 변이 점수는 정확성을 보증하지 않는다. 살아남은 변이체 중에는 동치 변이체가 있고, 사람이 하나씩 판단해야 한다.
 - 영역을 늘리거나 테스트를 바꾸면 기준선과 임계값을 다시 재야 한다.
 - 점수는 하루에 한 번 갱신된다. PR에서는 회귀가 보이지 않는다.
-- `DefaultSmq`, `Validation` 등 나머지 main 클래스는 아직 변이 대상이 아니다.

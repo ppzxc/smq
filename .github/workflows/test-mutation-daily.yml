@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        area: [memory, sqlite, queue, listener]
+        area: [memory, sqlite, queue, listener, core]
     steps:
       - uses: actions/checkout@v7
 

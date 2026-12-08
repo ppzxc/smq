@@ -1,6 +1,7 @@
 package io.github.ppzxc.smq;
 
 import static io.github.ppzxc.smq.Nulls.nullValue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.nio.file.Path;
@@ -47,5 +48,59 @@ class ArgumentChecksTest {
                 IllegalArgumentException.class,
                 () -> builder.lockWaitFloor(Duration.ofMillis(-1)),
                 "A negative lock wait floor must be rejected.");
+    }
+
+    @Test
+    @DisplayName("리스너 옵션은 최소 한도와 0 재시도 지연을 허용한다")
+    void listenerOptionsAcceptMinimumLimits() {
+        assertEquals(
+                1,
+                new ListenerOptions(1, 1, Duration.ZERO).concurrency(),
+                "Minimum concurrency, chunk size, and zero retry delay must be accepted.");
+    }
+
+    @Test
+    @DisplayName("리스너 옵션은 최대 재시도 지연을 허용한다")
+    void listenerOptionsAcceptMaximumRetryDelay() {
+        assertEquals(
+                Validation.MAX_DELAY_OR_LEASE,
+                new ListenerOptions(1, 1, Validation.MAX_DELAY_OR_LEASE).retryDelay(),
+                "Maximum allowed retry delay must be accepted.");
+    }
+
+    @Test
+    @DisplayName("리스너 동시성이 1 미만이면 거부한다")
+    void listenerOptionsRejectZeroConcurrency() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new ListenerOptions(0, 1, Duration.ZERO),
+                "Zero concurrency must be rejected.");
+    }
+
+    @Test
+    @DisplayName("리스너 청크 크기가 1 미만이면 거부한다")
+    void listenerOptionsRejectZeroChunkSize() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new ListenerOptions(1, 0, Duration.ZERO),
+                "Zero chunk size must be rejected.");
+    }
+
+    @Test
+    @DisplayName("리스너 재시도 지연이 음수면 거부한다")
+    void listenerOptionsRejectNegativeRetryDelay() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new ListenerOptions(1, 1, Duration.ofNanos(-1)),
+                "Negative retry delay must be rejected.");
+    }
+
+    @Test
+    @DisplayName("리스너 재시도 지연이 최대치를 넘으면 거부한다")
+    void listenerOptionsRejectRetryDelayAboveMaximum() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new ListenerOptions(1, 1, Validation.MAX_DELAY_OR_LEASE.plusNanos(1)),
+                "Retry delay above the maximum must be rejected.");
     }
 }

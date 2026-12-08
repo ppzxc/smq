@@ -307,7 +307,7 @@ val pitAreas = mapOf(
             "io.github.ppzxc.smq.SqliteSnapshotTest",
             "io.github.ppzxc.smq.SqliteSingleProcessLockTest",
         ),
-        80,
+        89,
     ),
     "queue" to PitArea(
         setOf("io.github.ppzxc.smq.DefaultQueue", "io.github.ppzxc.smq.PullWaiter"),

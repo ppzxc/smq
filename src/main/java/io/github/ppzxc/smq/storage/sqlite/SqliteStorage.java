@@ -10,6 +10,7 @@ import io.github.ppzxc.smq.QueueDeclarationConflictException;
 import io.github.ppzxc.smq.QueueInUseException;
 import io.github.ppzxc.smq.QueueNotFoundException;
 import io.github.ppzxc.smq.QueueOptions;
+import io.github.ppzxc.smq.SmqException;
 import io.github.ppzxc.smq.SmqStorageException;
 import io.github.ppzxc.smq.storage.DeadLetters;
 import io.github.ppzxc.smq.storage.Disposition;
@@ -134,7 +135,7 @@ public final class SqliteStorage implements Storage {
         return open(path, durability, lockWaitFloor, connector, true);
     }
 
-    @SuppressWarnings({"PMD.UseTryWithResources", "PMD.AvoidCatchingGenericException", "PMD.CloseResource"})
+    @SuppressWarnings({"PMD.UseTryWithResources", "PMD.CloseResource"})
     private static SqliteStorage open(
             final Path path,
             final Durability durability,
@@ -178,7 +179,7 @@ public final class SqliteStorage implements Storage {
             storage = new SqliteStorage(path, executor, lockWaitFloor, storageLock, counters);
             success = true;
             return storage;
-        } catch (SQLException | RuntimeException e) {
+        } catch (SQLException e) {
             throw openFailure(path, e);
         } finally {
             if (!success) {
@@ -191,15 +192,12 @@ public final class SqliteStorage implements Storage {
         }
     }
 
-    private static RuntimeException openFailure(final Path path, final Exception e) {
+    private static SmqException openFailure(final Path path, final SQLException e) {
         if (isNotADatabase(e)) {
             throw SCHEMA.notSmq("not a SQLite file");
         }
         if (isBusyCause(e)) {
             throw StorageLock.locked(path, StorageLock.lockPathOf(path), e);
-        }
-        if (e instanceof RuntimeException re) {
-            throw re;
         }
         return new SmqStorageException("cannot open " + path, e);
     }
@@ -1103,13 +1101,10 @@ public final class SqliteStorage implements Storage {
     }
 
     @Override
-    @SuppressWarnings("PMD.UseTryWithResources")
     public void close() {
         closed = true;
-        try {
+        try (storageLock) {
             executor.close();
-        } finally {
-            storageLock.close();
         }
     }
 
@@ -1157,25 +1152,28 @@ public final class SqliteStorage implements Storage {
         }
     }
 
-    @SuppressWarnings("PMD.ExceptionAsFlowControl")
     private static Map<String, String> decodeHeaders(final byte[] raw) {
         try {
-            final DataInputStream in;
-            final int n;
-            final Map<String, String> headers;
-            in = new DataInputStream(new ByteArrayInputStream(raw));
-            n = in.readInt();
-            if (n < 0 || n > in.available() / 8) {
-                throw new IOException("invalid header count");
-            }
-            headers = new LinkedHashMap<>();
-            for (int i = 0; i < n; i++) {
-                headers.put(readString(in), readString(in));
-            }
-            return headers;
+            return decodeHeadersChecked(raw);
         } catch (IOException e) {
             throw new SmqStorageException("invalid message headers", e);
         }
+    }
+
+    private static Map<String, String> decodeHeadersChecked(final byte[] raw) throws IOException {
+        final DataInputStream in;
+        final int n;
+        final Map<String, String> headers;
+        in = new DataInputStream(new ByteArrayInputStream(raw));
+        n = in.readInt();
+        if (n < 0 || n > in.available() / 8) {
+            throw new IOException("invalid header count");
+        }
+        headers = new LinkedHashMap<>();
+        for (int i = 0; i < n; i++) {
+            headers.put(readString(in), readString(in));
+        }
+        return headers;
     }
 
     private static void writeString(final DataOutputStream out, final String s) throws IOException {

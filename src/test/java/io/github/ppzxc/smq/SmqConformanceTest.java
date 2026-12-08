@@ -8685,14 +8685,12 @@ abstract class SmqConformanceTest {
 
     @Test
     @DisplayName("여러 스레드가 동시에 꺼내도 같은 메시지가 두 리스에 묶이지 않는다")
-    @SuppressWarnings("PMD.SystemPrintln")
     void evenIfMultipleThreadsRetrieveMessagesSimultaneouslyTheSameMessageWillNotBeBoundToTwoLeases() throws Exception {
         final Smq smq;
         final ConcurrentPullResult result;
         smq = this.open(Duration.ofMinutes(10L));
         result = collectConcurrentPullResult(smq);
         Assertions.assertTrue(result.failures().isEmpty(), "동시 꺼내기 계약 위반: " + String.join("; ", result.failures()));
-        System.out.println("동시 꺼내기 300라운드 중 메시지가 남았는데 빈 청크가 나온 라운드: " + result.roundsWithEmptyChunk());
     }
 
     record ConcurrentPullResult(int roundsWithEmptyChunk, List<String> failures) {}

@@ -10,7 +10,7 @@
 | 영역 | 변이 대상 | 테스트 | 기준선(2026-12-02) |
 |---|---|---|---|
 | `memory` | `storage.memory.*` | `StorageContractMemoryTest`, `InMemorySmqTest`, `SmqConformanceTest` | 118건, 98%, 약 3분 30초 |
-| `sqlite` | `storage.sqlite.*` | `StorageContractSqliteTest`, `storage.sqlite.*`, `SqliteSnapshotTest`, `SqliteSingleProcessLockTest` | 406건, 84%, 약 25분 |
+| `sqlite` | `storage.sqlite.*` | `StorageContractSqliteTest`, `storage.sqlite.*`, `SqliteSnapshotTest`, `SqliteSingleProcessLockTest` | 400건, 83%, 7분 41초(2026-12-08) |
 | `queue` | `DefaultQueue`, `PullWaiter` | `DefaultQueueTest`, `PullWaiterTest`, `InMemorySmqTest`, `SmqConformanceTest` | 65건, 98%, 약 1분(2026-12-03) |
 | `listener` | `QueueListener` | `QueueListenerTest` | 63건, 78%, 8분 32초(2026-12-07) |
 | `core` | `DefaultSmq`, `Smq*`, `Validation` 등 나머지 main 클래스와 `storage` 공통 타입 | `ArgumentChecksTest`, `BuilderSmokeTest`, `InMemorySmqTest`, `OutgoingMessagePropertiesTest`, `StorageContractMemoryTest`, `PullResultTest` | 110건, 89%, 3분 3초(2026-12-08) |
@@ -52,6 +52,28 @@
 - `DefaultSmq`, `Smq`와 중첩 빌더, `BuilderSettings`, `Validation`, 메시지·옵션·결과·예외 타입, `storage` 공통 타입을 `core` 영역으로 묶어 `pitAreas`와 `.github/workflows/test-mutation-daily.yml` 매트릭스에 추가했다.
 - `SqliteSmqTest`와 `storage.*Test` 전체를 포함하면 18분 11초가 걸렸고, `QueueListenerTest`를 포함하면 스레드·대기 테스트 반복으로 무관한 변이까지 `TIMED_OUT`이 발생해 9분 16초가 걸렸다. SQLite 닫기 후 재열기 검증을 `BuilderSmokeTest`에, `ListenerOptions` 한도·재시도 지연 경계 검증을 `ArgumentChecksTest`에 추가해 두 느린 테스트 클래스를 제외했다.
 - 로컬 기준선은 110건 중 98건 검출(89%, `KILLED` 96건·`TIMED_OUT` 2건, 생존 11건·미커버 1건), 3분 3초다. 임계값은 기준선보다 4%p 낮은 85로 정했다.
+
+## sqlite 실행 시간 단축 (#308)
+
+`c720e1c` 기준선에서 4코어 로컬 `sqlite` PIT는 22분 48초(Gradle 23분 20초)가 걸렸고 400건 중 338건(85%, `KILLED` 326·`TIMED_OUT` 12·`SURVIVED` 45·`NO_COVERAGE` 17)이었다. 같은 커밋의 CI 실행(`47993082374`)은 331/400(83%, 7분 13초)으로, 로컬 `TIMED_OUT` 12건 중 5건은 `Deadline` 시간 초과였고 7건은 느린 테스트가 무관한 변이에서 시간 제한을 넘겨 생긴 거짓 타임아웃이었다.
+
+| 테스트 클래스 | 기준 시간(초) | 테스트 수 | 기준 PIT 킬 | 변경 후 시간(초) | 변경 후 킬 |
+|---|---:|---:|---:|---:|---:|
+| `SqliteSnapshotTest` | 22.020 | 40 | 14 | 0.664 | 14 |
+| `StorageContractSqliteTest` | 11.814 | 242 | 50 | 9.432 | 49 |
+| `TransactionExecutorTest` | 9.933 | 49 | 42 | 9.777 | 42 |
+| `SqliteSingleProcessLockTest` | 5.358 | 19 | 7 | 0.272 | 8 |
+| `SqliteStorageTest` | 1.678 | 71 | 173 | 1.415 | 170 |
+| `SqliteStorageCountersTest` | 0.596 | 17 | 13 | 0.584 | 15 |
+| `SqliteSchemaModuleTest` | 0.318 | 23 | 19 | 0.265 | 19 |
+| `TransactionExecutorReadTest` | 0.196 | 11 | 8 | 0.172 | 7 |
+| `DeadlineTest` | - | - | - | 0.005 | 7 |
+| 합계 | 51.913 | 472 | 326 | 22.586 | 331 |
+
+- `SqliteSnapshotTest`의 동시성 스트레스 테스트 13건(기준 PIT 0킬)을 `SqliteSnapshotConcurrencyTest`로 분리했다.
+- `SqliteSingleProcessLockTest`의 자식 JVM 테스트 3건(기준 PIT 0킬)을 `SqliteCrossProcessLockTest`로 분리하고, 외부 연결 읽기 거부 테스트에 `PRAGMA busy_timeout = 0`을 설정해 3초 기본 대기를 없앴다. 분리한 두 테스트 클래스는 `check`에서 그대로 실행한다.
+- `DeadlineTest`를 추가하고 `TransactionExecutorReadTest`에 다른 스레드 락 해제 검증을 추가해 `TIMED_OUT` 12건을 0건으로 줄였다.
+- 변경 뒤 로컬 4코어 PIT는 7분 41초(Gradle 7분 55초)로 줄었고, 400건 중 331건(`KILLED` 331, `TIMED_OUT` 0, `SURVIVED` 51, `NO_COVERAGE` 18)으로 83%를 유지했다. 10분 목표를 충족했으므로 `StorageContractSqliteTest`의 `Durability` 이중 실행은 나누지 않았다.
 
 ## 비용
 

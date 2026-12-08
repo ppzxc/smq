@@ -144,6 +144,18 @@ class TransactionExecutorReadTest {
         Assertions.assertEquals(1, assertionValue2Argument2, "Calls should match the expected value.");
     }
 
+    @Test
+    void executeReleasesLockForOtherThreads() throws Exception {
+        this.executor.execute(c -> 1);
+        try (ExecutorService threads = Executors.newSingleThreadExecutor()) {
+            final Integer next;
+            next = threads.submit(
+                            () -> this.executor.execute(c -> 2, Deadline.after(Duration.ofMillis(100L), Duration.ZERO)))
+                    .get(2L, TimeUnit.SECONDS);
+            Assertions.assertEquals(2, next, "Second thread should acquire the executor lock.");
+        }
+    }
+
     private static Throwable captureThrowable(final Executable action) {
         return Assertions.assertThrows(Throwable.class, action);
     }

@@ -281,11 +281,18 @@ public final class SqliteStorage implements Storage {
         try (Statement s = c.createStatement();
                 ResultSet rs = s.executeQuery("""
                         SELECT q.id, q.name,
-                               COALESCE(SUM(m.lease_token IS NULL AND m.available_at IS NULL), 0),
-                               COALESCE(SUM(m.lease_token IS NOT NULL), 0),
-                               COALESCE(SUM(m.lease_token IS NULL AND m.available_at IS NOT NULL), 0)
-                        FROM queue q LEFT JOIN message m ON m.queue_id = q.id
-                        GROUP BY q.id, q.name""")) {
+                               COALESCE(m.ready, 0),
+                               COALESCE(m.leased, 0),
+                               COALESCE(m.delayed, 0)
+                        FROM queue q
+                        LEFT JOIN (
+                            SELECT queue_id,
+                                   SUM(lease_token IS NULL AND available_at IS NULL) AS ready,
+                                   SUM(lease_token IS NOT NULL) AS leased,
+                                   SUM(lease_token IS NULL AND available_at IS NOT NULL) AS delayed
+                            FROM message
+                            GROUP BY queue_id
+                        ) m ON m.queue_id = q.id""")) {
             while (rs.next()) {
                 counters.register(
                         rs.getString(2), rs.getLong(1), new QueueCounts(rs.getLong(3), rs.getLong(4), rs.getLong(5)));

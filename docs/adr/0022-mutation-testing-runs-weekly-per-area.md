@@ -10,12 +10,12 @@
 | 영역 | 변이 대상 | 테스트 | 기준선(2026-12-02) |
 |---|---|---|---|
 | `memory` | `storage.memory.*` | `StorageContractMemoryTest`, `InMemorySmqTest`, `SmqConformanceTest` | 118건, 98%, 약 3분 30초 |
-| `sqlite` | `storage.sqlite.*` | `StorageContractSqliteTest`, `storage.sqlite.*`, `SqliteSnapshotTest`, `SqliteSingleProcessLockTest` | 400건, 83%, 7분 41초(2026-12-08) |
+| `sqlite` | `storage.sqlite.*` | `StorageContractSqliteTest`, `storage.sqlite.*`, `SqliteSnapshotTest`, `SqliteSingleProcessLockTest` | 400건, 93%, 5분 53초(2026-12-08) |
 | `queue` | `DefaultQueue`, `PullWaiter` | `DefaultQueueTest`, `PullWaiterTest`, `InMemorySmqTest`, `SmqConformanceTest` | 65건, 98%, 약 1분(2026-12-03) |
 | `listener` | `QueueListener` | `QueueListenerTest` | 63건, 78%, 8분 32초(2026-12-07) |
 | `core` | `DefaultSmq`, `Smq*`, `Validation` 등 나머지 main 클래스와 `storage` 공통 타입 | `ArgumentChecksTest`, `BuilderSmokeTest`, `InMemorySmqTest`, `OutgoingMessagePropertiesTest`, `StorageContractMemoryTest`, `PullResultTest` | 110건, 89%, 3분 3초(2026-12-08) |
 
-- 영역별 `mutationThreshold`는 `memory` 95, `sqlite` 80, `queue` 88, `listener` 74, `core` 85다. 임계값은 측정 기준선보다 낮게 두고 사람이 조정한다. 처음 도입할 때(임계값 70, 기준선 77~78%)는 임계값을 90으로 바꿔 돌려 `Mutation score of 78 is below threshold of 90`으로 실패하는 것을 확인했다.
+- 영역별 `mutationThreshold`는 `memory` 95, `sqlite` 89, `queue` 88, `listener` 74, `core` 85다. 임계값은 측정 기준선보다 낮게 두고 사람이 조정한다. 처음 도입할 때(임계값 70, 기준선 77~78%)는 임계값을 90으로 바꿔 돌려 `Mutation score of 78 is below threshold of 90`으로 실패하는 것을 확인했다.
 - `check`에는 연결하지 않는다. `.github/workflows/test-mutation-daily.yml`이 매일 04:00 UTC에 영역별 매트릭스로 돌리고 `workflow_dispatch`로도 실행한다. 리포트는 아티팩트로 올린다.
 - PIT를 돌릴 때만 `junit.jupiter.extensions.autodetection.enabled=false`를 준다. 자동 등록되는 확장은 `StopAfterTimeout` 하나이고, 시간 제한이 한 번 나면 남은 테스트를 건너뛴다. 무한 반복 변이체가 뒤 변이체의 판정을 가리지 않게 하려는 것이다.
 - `SqliteSigkillTest`는 어느 영역의 테스트에도 넣지 않았다. 프로세스를 죽이는 테스트라 변이 판정에 맞지 않다고 보았고, 넣어서 측정해 보지는 않았다.
@@ -74,6 +74,17 @@
 - `SqliteSingleProcessLockTest`의 자식 JVM 테스트 3건(기준 PIT 0킬)을 `SqliteCrossProcessLockTest`로 분리하고, 외부 연결 읽기 거부 테스트에 `PRAGMA busy_timeout = 0`을 설정해 3초 기본 대기를 없앴다. 분리한 두 테스트 클래스는 `check`에서 그대로 실행한다.
 - `DeadlineTest`를 추가하고 `TransactionExecutorReadTest`에 다른 스레드 락 해제 검증을 추가해 `TIMED_OUT` 12건을 0건으로 줄였다.
 - 변경 뒤 로컬 4코어 PIT는 7분 41초(Gradle 7분 55초)로 줄었고, 400건 중 331건(`KILLED` 331, `TIMED_OUT` 0, `SURVIVED` 51, `NO_COVERAGE` 18)으로 83%를 유지했다. 10분 목표를 충족했으므로 `StorageContractSqliteTest`의 `Durability` 이중 실행은 나누지 않았다.
+
+## sqlite 생존 변이 분류와 보강 (#309)
+
+`#308` 이후 `sqlite` 기준선(400건 중 331건 살해, 83%, `SURVIVED` 51·`NO_COVERAGE` 18)의 미살해 변이 69건을 전수 분류하고, 죽일 수 있는 40건을 새 단위·프록시 테스트 4개(`QueueCountersTest`, `StatementCachingConnectionTest`, `TransactionExecutorEdgeTest`, `SqliteStorageMutationTest`, 합계 36건·0.457초)로 살해했다. 로컬 4코어 PIT 점수는 371/400(93%, 테스트 강도 94%, 5분 53초)으로 올랐고 `mutationThreshold`를 80에서 89(실측 대비 -4%p)로 올렸다.
+
+| 분류 | 건수 | 대상과 근거 |
+|---|---:|---|
+| 살해 가능 (보강 완료) | 40 | `QueueCounters$Tx` 미등록 큐 로그(1건), `StatementCachingConnection` 파라미터 초기화·캐시 분기·닫기 경고(4건), `TransactionExecutor` 닫기·락 해제·롤백 억제 예외·커밋 후 훅 경고·체크포인트 임계/재시도/경고 분기(9건), `StorageLock.locked` 원인 보존(1건), `SqliteStorage` 정리 경로·재선언·삭제·`anyReady`·`supportsQueueWakeups`·지연 장벽·정렬·정산 반환값·리스 연장·헤더 디코딩(25건) |
+| 동치 변이 | 16 | 반환값이 무시되는 람다(`SqliteStorage` 165·171·177·312·316·1059, 6건), 이미 `0`을 반환하는 분기(`SqliteStorage` 920·942·978, 3건), `picked == 0`만 검사하는 `total++`/`total--`(`SqliteStorage` 752), `commits % 8`의 부호 반전(`TransactionExecutor` 164), 경계에서 값이 같은 비교(`Deadline` 48 `>=`, `SqliteSchema` 46 `<=`), `clearParameters()`와 SQLite 기본 NULL로 결과가 같은 `setNull`(`SqliteStorage` 334·339), 뒷단 `readString`에서 동일하게 `SmqStorageException`으로 실패하는 헤더 개수 가드(`SqliteStorage` 1176) |
+| 도달 불가 `javac` 바이트코드 | 2 | `SqliteStorage.open` 189행의 정상 종료 `finally` 복사본 내 `if (!success)` 경로(`success`가 항상 `true`) |
+| 주입 seam 없음 / OS 락·FD 정리 | 11 | `connect` 내 `requireExclusive` 응답 변조(`SqliteStorage` 217), `snapshot` 링크 실패 뒤 임시 파일 삭제 I/O 오류(`SqliteStorage` 1067·1075), `StorageLock`의 `FileChannel` I/O 오류·단독 FD 닫기·`lock.release()` 실패 경고(`StorageLock` 43·48·51·66·68·70·75·77, `#307`에 기록한 것처럼 `FileChannel` seam 없이 결정적 주입 불가) |
 
 ## 비용
 

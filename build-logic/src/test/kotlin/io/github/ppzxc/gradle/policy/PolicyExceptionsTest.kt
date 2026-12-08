@@ -149,6 +149,30 @@ class PolicyExceptionsTest {
     }
 
     @Test
+    fun kotlinScannerScansGradleKtsScripts(@TempDir dir: File) {
+        val path = "build-logic/src/main/kotlin/smq.sample.gradle.kts"
+        val file = File(dir, "smq.sample.gradle.kts").apply {
+            writeText(
+                """
+                @Suppress("unused")
+                fun helper(value: Boolean) {
+                    run {
+                        @Suppress("UsePropertyAccessSyntax")
+                        setEnabled(value)
+                    }
+                }
+                """.trimIndent(),
+            )
+        }
+        val scan = KotlinSuppressionScanner.scan(mapOf(path to file))
+        assertEquals(emptyList(), scan.problems)
+        assertEquals(
+            setOf("helper(Boolean)" to "unused", "helper(Boolean)@setEnabled(value)" to "UsePropertyAccessSyntax"),
+            scan.found.map { it.member to it.rule }.toSet(),
+        )
+    }
+
+    @Test
     fun verifierAcceptsMatchingRegistry() {
         val registry = Registry(
             listOf(Entry("src/main/java/A.java", "A#m", approval("PMD.X"))),

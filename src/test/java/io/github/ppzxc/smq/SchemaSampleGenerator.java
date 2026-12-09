@@ -3,6 +3,8 @@ package io.github.ppzxc.smq;
 import static java.util.Objects.requireNonNull;
 
 import io.github.ppzxc.smq.storage.sqlite.SqliteStorage;
+import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,13 +16,16 @@ public final class SchemaSampleGenerator {
 
     private SchemaSampleGenerator() {}
 
-    @SuppressWarnings("PMD.SystemPrintln")
-    public static void main(final String[] args) throws Exception {
+    public static void main(final String[] args) throws IOException, InterruptedException {
         final Path out;
         out = Path.of(
                 args.length > 0
                         ? args[0]
                         : "src/test/resources/schema-samples/schema-v" + SqliteStorage.SCHEMA_VERSION + ".db");
+        run(out, System.out);
+    }
+
+    static void run(final Path out, final OutputStream reportOut) throws IOException, InterruptedException {
         Files.createDirectories(requireNonNull(out.toAbsolutePath().getParent()));
         Files.deleteIfExists(out);
         generate(out);
@@ -29,10 +34,10 @@ public final class SchemaSampleGenerator {
                 throw new IllegalStateException("견본 옆에 " + suffix + " 파일이 남았다: " + out);
             }
         }
-        System.out.println("wrote " + out.toAbsolutePath() + " (" + Files.size(out) + " bytes)");
+        ProcessOutput.writeLine(reportOut, "wrote " + out.toAbsolutePath() + " (" + Files.size(out) + " bytes)");
     }
 
-    static void generate(final Path out) throws Exception {
+    static void generate(final Path out) throws InterruptedException {
         final MutableClock clock;
         clock = new MutableClock(SchemaV1SampleTest.T0);
         try (Smq smq =

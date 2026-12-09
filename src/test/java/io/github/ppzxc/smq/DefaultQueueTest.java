@@ -1,5 +1,6 @@
 package io.github.ppzxc.smq;
 
+import static io.github.ppzxc.smq.nullboundary.Nulls.nullOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -158,7 +159,7 @@ class DefaultQueueTest {
         queue = memoryQueue(new CountingHint());
         assertThrows(
                 IllegalArgumentException.class,
-                () -> queue.pull(1, Nulls.nullValue()),
+                () -> queue.pull(1, nullOf(Duration.class)),
                 "A null wait must be rejected.");
     }
 

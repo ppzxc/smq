@@ -1,6 +1,6 @@
 package io.github.ppzxc.smq;
 
-import static io.github.ppzxc.smq.Nulls.nullValue;
+import static io.github.ppzxc.smq.nullboundary.Nulls.nullOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -195,7 +195,7 @@ class ProcessOutputTest {
     void writeLineRejectsNullStream() {
         assertThrows(
                 NullPointerException.class,
-                () -> ProcessOutput.writeLine(nullValue(), "READY"),
+                () -> ProcessOutput.writeLine(nullOf(OutputStream.class), "READY"),
                 "writeLine should reject a null output stream.");
     }
 
@@ -205,7 +205,7 @@ class ProcessOutputTest {
         try (RecordingOutputStream out = new RecordingOutputStream()) {
             assertThrows(
                     NullPointerException.class,
-                    () -> ProcessOutput.writeLine(out, nullValue()),
+                    () -> ProcessOutput.writeLine(out, nullOf(String.class)),
                     "writeLine should reject a null line.");
         }
     }

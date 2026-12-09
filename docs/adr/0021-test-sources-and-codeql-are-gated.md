@@ -4,7 +4,7 @@ ADR-0011은 테스트를 NullAway 대상에서 제외하고 CodeQL을 비차단�
 
 ## 결정
 
-- NullAway를 테스트에도 error로 강제한다. `HandleTestAssertionLibraries`를 켠다. 명시적 null 표시 요구(`requireExplicitNullMarking`)는 main에만 둔다. 의도적으로 `null`을 넘기는 테스트는 `Nulls.nullValue()`를 쓰고, 이 헬퍼의 억제 하나만 레지스트리에 둔다.
+- NullAway를 테스트에도 error로 강제한다. `HandleTestAssertionLibraries`를 켠다. 명시적 null 표시 요구(`requireExplicitNullMarking`)는 main에만 둔다. 의도적으로 `null`을 넘기는 테스트는 `@NullMarked`가 없는 테스트 전용 경계 패키지 `io.github.ppzxc.smq.nullboundary`의 `Nulls.nullOf(Class<T>)`를 사용한다(#334). 기존 `io.github.ppzxc.smq.Nulls#nullValue()`에 있던 `NullAway`·`TypeParameterUnusedInFormals` 억제 2건은 경계 패키지 분리로 대체해 `config/policy/policy-exceptions.xml`에서 제거했다.
 - SpotBugs를 `spotbugsTest`로 테스트 클래스에도 돌린다. 필터 `config/spotbugs/exclude-test.xml`은 테스트에서 잡음인 패턴만 뺀다: `throws Exception` 선언, 결과를 쓰지 않는 단정, 픽스처 캐스트, 픽스처 SQL. 필터 항목은 레지스트리에 기록하고 `verifyPolicyExceptions`가 두 필터를 모두 대조한다. 이는 ADR-0020의 SpotBugs 필터 규칙을 넓힌다. 레지스트리의 `<spotbugs>` 항목에 `sourceSet` 속성(기본 `main`)을 두고, 검증기가 필터 파일별로 항목을 대조한다. `class="~.*"` 같은 와일드카드 클래스는 `sourceSet="test"`에서만 허용하고 `main`이면 빌드가 실패한다.
 - PMD 테스트 범위 예외 중 `AvoidThrowingRawExceptionTypes`를 풀고 `IllegalStateException`으로 바꾼다. `CloseResource`(183건), `AvoidCatchingGenericException`(44건), `CognitiveComplexity`(14건)는 범위 예외를 유지한다. 고치려면 테스트 구조를 다시 짜야 하고 얻는 것이 작다.
 - CodeQL 작업 이름을 `codeql`로 바꾸고, 이 변경이 병합된 뒤 ruleset "Protect main"의 필수 체크에 넣는다. ADR-0011의 "CodeQL은 비차단" 부분은 이 결정이 대체한다.
@@ -22,6 +22,7 @@ ADR-0011은 테스트를 NullAway 대상에서 제외하고 CodeQL을 비차단�
 
 ## 비용
 
+- `io.github.ppzxc.smq.nullboundary`는 `@NullMarked` 없는 테스트 전용 경계 패키지로 두므로 이 패키지 내부에는 NullAway 검사가 적용되지 않는다. `@NullMarked`가 적용된 나머지 테스트 패키지(`io.github.ppzxc.smq`, `storage`, `storage.sqlite`)는 계속 NullAway가 검사한다.
 - `evaluate`와 `evaluatePmdArgument` 싱크는 `null`을 받는 `@Nullable Object` 매개변수다. 단정 값이 null인지 보는 테스트가 있어서다.
 - 테스트의 새 `CloseResource`, `AvoidCatchingGenericException`, `CognitiveComplexity` 위반은 계속 잡히지 않는다(ADR-0020이 받아들인 비용).
 - CodeQL이 필수가 되어 CodeQL 장애가 PR 병합을 막는다.

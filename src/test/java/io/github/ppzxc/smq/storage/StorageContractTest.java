@@ -1,6 +1,6 @@
 package io.github.ppzxc.smq.storage;
 
-import static io.github.ppzxc.smq.Nulls.nullValue;
+import static io.github.ppzxc.smq.nullboundary.Nulls.nullOf;
 import static java.util.Objects.requireNonNull;
 
 import io.github.ppzxc.smq.Message;
@@ -1805,7 +1805,7 @@ abstract class StorageContractTest {
         final Throwable assertionValue1;
         this.storage.declare("q", QueueOptions.defaults());
         ok = message(1);
-        bad = new NewMessage(nullValue(), Map.of());
+        bad = new NewMessage(nullOf(byte[].class), Map.of());
         assertionValue1 = captureThrowable(() -> this.storage.publish("q", List.of(ok, bad), InstantSource.fixed(T0)));
         Assertions.assertInstanceOf(RuntimeException.class, assertionValue1, "Publish should throw RuntimeException.");
     }
@@ -1818,7 +1818,7 @@ abstract class StorageContractTest {
         final long assertionValue2Argument2;
         this.storage.declare("q", QueueOptions.defaults());
         ok = message(1);
-        bad = new NewMessage(nullValue(), Map.of());
+        bad = new NewMessage(nullOf(byte[].class), Map.of());
         evaluate(captureThrowable(() -> this.storage.publish("q", List.of(ok, bad), InstantSource.fixed(T0))));
         assertionValue2Argument2 = this.storage.counts("q").ready();
         Assertions.assertEquals(0L, assertionValue2Argument2, "Ready should match the expected value.");

@@ -17,35 +17,23 @@ spotbugs {
     excludeFilter = rootProject.layout.projectDirectory.file(SPOTBUGS_FILTER)
 }
 
-val spotbugsMain = tasks.register<SpotBugsTask>("spotbugsMain") {
-    val main = sourceSets.main
-    excludeFilter = rootProject.layout.projectDirectory.file(SPOTBUGS_FILTER)
-    sourceDirs.from(main.map { it.allJava.sourceDirectories })
-    classDirs.from(main.map { it.output.classesDirs })
-    auxClassPaths.from(main.map { it.compileClasspath })
-    ignoreFailures = false
-    reports {
-        create("html") {
-            required = true
-            outputLocation = layout.buildDirectory.file("reports/spotbugs/main.html")
+fun registerSpotBugs(name: String, sourceSet: Provider<SourceSet>, filterPath: String, reportPath: String) =
+    tasks.register<SpotBugsTask>(name) {
+        excludeFilter = rootProject.layout.projectDirectory.file(filterPath)
+        sourceDirs.from(sourceSet.map { it.allJava.sourceDirectories })
+        classDirs.from(sourceSet.map { it.output.classesDirs })
+        auxClassPaths.from(sourceSet.map { it.compileClasspath })
+        ignoreFailures = false
+        reports {
+            create("html") {
+                required = true
+                outputLocation = layout.buildDirectory.file(reportPath)
+            }
         }
     }
-}
 
-val spotbugsTest = tasks.register<SpotBugsTask>("spotbugsTest") {
-    val test = sourceSets.test
-    excludeFilter = rootProject.layout.projectDirectory.file(SPOTBUGS_TEST_FILTER)
-    sourceDirs.from(test.map { it.allJava.sourceDirectories })
-    classDirs.from(test.map { it.output.classesDirs })
-    auxClassPaths.from(test.map { it.compileClasspath })
-    ignoreFailures = false
-    reports {
-        create("html") {
-            required = true
-            outputLocation = layout.buildDirectory.file("reports/spotbugs/test.html")
-        }
-    }
-}
+val spotbugsMain = registerSpotBugs("spotbugsMain", sourceSets.main, SPOTBUGS_FILTER, "reports/spotbugs/main.html")
+val spotbugsTest = registerSpotBugs("spotbugsTest", sourceSets.test, SPOTBUGS_TEST_FILTER, "reports/spotbugs/test.html")
 
 tasks.check {
     dependsOn(spotbugsMain, spotbugsTest)

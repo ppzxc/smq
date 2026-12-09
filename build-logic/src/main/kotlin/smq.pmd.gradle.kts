@@ -1,3 +1,4 @@
+import io.github.ppzxc.gradle.PmdTier
 import io.github.ppzxc.gradle.catalogLibrary
 import io.github.ppzxc.gradle.catalogVersion
 import javax.xml.transform.TransformerFactory
@@ -10,10 +11,11 @@ plugins {
 }
 
 val pmdSourceSets = setOf("main", "test")
+val mustTaskNames = pmdSourceSets.map(PmdTier.MUST::taskName).toSet()
 
 tasks.withType<Pmd>().configureEach {
-    if (!name.endsWith("Comments")) exclude("**/module-info.java")
-    if (name in setOf("pmdMain", "pmdTest")) {
+    exclude("**/module-info.java")
+    if (name in mustTaskNames) {
         incrementalAnalysis = false
     }
 }
@@ -23,55 +25,55 @@ dependencies {
     pmd(catalogLibrary("pmd-java"))
 }
 
-val mustRules = rootProject.file("config/pmd/must.xml")
-val shouldRules = rootProject.file("config/pmd/should.xml")
-
 pmd {
     toolVersion = catalogVersion("pmd")
-    ruleSetFiles = files(mustRules)
+    ruleSetFiles = files(rootProject.file(PmdTier.MUST.baseRuleSetPath))
     ruleSets = emptyList()
     rulesMinimumPriority = 5
+}
+
+private fun registerPmdTask(
+    sourceSet: SourceSet,
+    tier: PmdTier,
+    taskDescription: String,
+    configure: Pmd.() -> Unit,
+) = tasks.register<Pmd>(tier.taskName(sourceSet.name)) {
+    group = "verification"
+    description = taskDescription
+    source(sourceSet.allJava)
+    classpath = files(sourceSet.output, sourceSet.compileClasspath)
+    ruleSetFiles = files(rootProject.file(tier.baseRuleSetPath))
+    ruleSets = emptyList()
+    rulesMinimumPriority = 5
+    reports.xml.required = true
+    configure()
 }
 
 sourceSets.configureEach {
     if (name !in pmdSourceSets) return@configureEach
 
-    val sourceSet = this
-    val capitalized = name.replaceFirstChar(Char::uppercase)
-    val shouldTask = tasks.register<Pmd>("pmd${capitalized}Should") {
-        group = "verification"
-        description = "Reports PMD SHOULD violations in the ${sourceSet.name} Java sources."
-        source(sourceSet.allJava)
-        classpath = files(sourceSet.output, sourceSet.compileClasspath)
-        ruleSetFiles = files(shouldRules)
-        ruleSets = emptyList()
-        rulesMinimumPriority = 5
+    val shouldTask = registerPmdTask(
+        this,
+        PmdTier.SHOULD,
+        "Reports PMD SHOULD violations in the $name Java sources.",
+    ) {
         isConsoleOutput = true
-        reports {
-            xml.required = true
-            html.required = true
-        }
     }
     tasks.check { dependsOn(shouldTask) }
 
-    tasks.register<Pmd>("pmd${capitalized}All") {
-        group = "verification"
-        description = "Reports all PMD Java categories in the ${sourceSet.name} sources."
-        source(sourceSet.allJava)
-        classpath = files(sourceSet.output, sourceSet.compileClasspath)
-        ruleSetFiles = files(rootProject.file("config/pmd/all.xml"))
-        ruleSets = emptyList()
-        rulesMinimumPriority = 5
+    registerPmdTask(
+        this,
+        PmdTier.ALL,
+        "Reports all PMD Java categories in the $name sources.",
+    ) {
         maxFailures = Int.MAX_VALUE
-        reports.xml.required = true
-        reports.html.required = true
     }
 }
 
 afterEvaluate {
     for (sourceSet in pmdSourceSets) {
-        for (suffix in listOf("", "Should", "All")) {
-            val taskName = "pmd${sourceSet.replaceFirstChar(Char::uppercase)}$suffix"
+        for (tier in PmdTier.entries) {
+            val taskName = tier.taskName(sourceSet)
             val pmdTask = tasks.named<Pmd>(taskName)
             val htmlTask = tasks.register("${taskName}HtmlReport") {
                 group = "verification"

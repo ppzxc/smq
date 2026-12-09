@@ -3,3 +3,7 @@ linter: qodana-jvm-community
 projectJDK: 25
 profile:
   path: profile.yaml
+exclude:
+  - name: All
+    paths:
+      - build-logic/build/generated-sources

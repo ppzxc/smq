@@ -35,12 +35,10 @@ tasks.withType<JavaCompile>().configureEach {
         errorproneArgs.addAll(nullAwayFlags)
         if (isMainCompilation) {
             check("RequireExplicitNullMarking", CheckSeverity.ERROR)
+            check("InterruptedExceptionSwallowed", CheckSeverity.ERROR)
         } else {
             option("NullAway:HandleTestAssertionLibraries", true)
+            warn("UnicodeInCode")
         }
-        if (isMainCompilation || name == "compileBenchmarkJava") {
-            check("InterruptedExceptionSwallowed", CheckSeverity.ERROR)
-        }
-        if (!isMainCompilation) warn("UnicodeInCode")
     }
 }

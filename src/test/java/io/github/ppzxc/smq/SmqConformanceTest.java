@@ -1,6 +1,6 @@
 package io.github.ppzxc.smq;
 
-import static io.github.ppzxc.smq.Nulls.nullValue;
+import static io.github.ppzxc.smq.nullboundary.Nulls.nullOf;
 import static java.util.Objects.requireNonNull;
 
 import io.github.ppzxc.smq.storage.Disposition;
@@ -3464,7 +3464,7 @@ abstract class SmqConformanceTest {
         c = q.pull(1, Duration.ZERO);
         Assertions.assertThrows(
                 IllegalArgumentException.class,
-                () -> q.extend(c, nullValue()),
+                () -> q.extend(c, nullOf(Duration.class)),
                 "Extend should throw IllegalArgumentException.");
     }
 
@@ -3478,7 +3478,7 @@ abstract class SmqConformanceTest {
         q.pull(1, Duration.ZERO);
         Assertions.assertThrows(
                 NullPointerException.class,
-                () -> q.extend(nullValue(), Duration.ofSeconds(1L)),
+                () -> q.extend(nullOf(Chunk.class), Duration.ofSeconds(1L)),
                 "Extend should throw NullPointerException.");
     }
 
@@ -4571,7 +4571,7 @@ abstract class SmqConformanceTest {
             evaluate(captureThrowable(() -> new BuilderSettings().leaseDuration(bad)));
         }
         evaluate(captureThrowable(() -> msg("a").withDelay(Duration.ZERO)));
-        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullValue())));
+        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullOf(Duration.class))));
         evaluate(new QueueCounts(0L, 1L, 0L));
     }
 
@@ -4596,7 +4596,7 @@ abstract class SmqConformanceTest {
             evaluate(captureThrowable(() -> new BuilderSettings().leaseDuration(bad)));
         }
         evaluate(captureThrowable(() -> msg("a").withDelay(Duration.ZERO)));
-        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullValue())));
+        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullOf(Duration.class))));
         evaluate(new QueueCounts(0L, 1L, 0L));
     }
 
@@ -4621,7 +4621,7 @@ abstract class SmqConformanceTest {
             evaluate(captureThrowable(() -> new BuilderSettings().leaseDuration(bad)));
         }
         evaluate(captureThrowable(() -> msg("a").withDelay(Duration.ZERO)));
-        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullValue())));
+        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullOf(Duration.class))));
         evaluate(new QueueCounts(0L, 1L, 0L));
     }
 
@@ -4646,7 +4646,7 @@ abstract class SmqConformanceTest {
             evaluate(captureThrowable(() -> new BuilderSettings().leaseDuration(bad)));
         }
         evaluate(captureThrowable(() -> msg("a").withDelay(Duration.ZERO)));
-        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullValue())));
+        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullOf(Duration.class))));
         evaluate(new QueueCounts(0L, 1L, 0L));
     }
 
@@ -4671,7 +4671,7 @@ abstract class SmqConformanceTest {
             evaluate(captureThrowable(() -> new BuilderSettings().leaseDuration(bad)));
         }
         evaluate(captureThrowable(() -> msg("a").withDelay(Duration.ZERO)));
-        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullValue())));
+        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullOf(Duration.class))));
         evaluate(new QueueCounts(0L, 1L, 0L));
     }
 
@@ -4696,7 +4696,7 @@ abstract class SmqConformanceTest {
             evaluate(captureThrowable(() -> new BuilderSettings().leaseDuration(bad)));
         }
         evaluate(captureThrowable(() -> msg("a").withDelay(Duration.ZERO)));
-        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullValue())));
+        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullOf(Duration.class))));
         evaluate(new QueueCounts(0L, 1L, 0L));
     }
 
@@ -4721,7 +4721,7 @@ abstract class SmqConformanceTest {
             Assertions.assertInstanceOf(IllegalArgumentException.class, assertionValue7, String.valueOf(bad));
         }
         evaluate(captureThrowable(() -> msg("a").withDelay(Duration.ZERO)));
-        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullValue())));
+        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullOf(Duration.class))));
         evaluate(new QueueCounts(0L, 1L, 0L));
     }
 
@@ -4747,7 +4747,7 @@ abstract class SmqConformanceTest {
         assertionValue8 = captureThrowable(() -> msg("a").withDelay(Duration.ZERO));
         Assertions.assertInstanceOf(
                 IllegalArgumentException.class, assertionValue8, "With delay should throw IllegalArgumentException.");
-        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullValue())));
+        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullOf(Duration.class))));
         evaluate(new QueueCounts(0L, 1L, 0L));
     }
 
@@ -4771,7 +4771,7 @@ abstract class SmqConformanceTest {
             evaluate(captureThrowable(() -> new BuilderSettings().leaseDuration(bad)));
         }
         evaluate(captureThrowable(() -> msg("a").withDelay(Duration.ZERO)));
-        assertionValue9 = captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullValue()));
+        assertionValue9 = captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullOf(Duration.class)));
         Assertions.assertInstanceOf(
                 IllegalArgumentException.class, assertionValue9, "Construction should throw IllegalArgumentException.");
         evaluate(new QueueCounts(0L, 1L, 0L));
@@ -4798,7 +4798,7 @@ abstract class SmqConformanceTest {
             evaluate(captureThrowable(() -> new BuilderSettings().leaseDuration(bad)));
         }
         evaluate(captureThrowable(() -> msg("a").withDelay(Duration.ZERO)));
-        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullValue())));
+        evaluate(captureThrowable(() -> new OutgoingMessage(new byte[0], Map.of(), nullOf(Duration.class))));
         assertionValue10Argument1 = new QueueCounts(0L, 1L, 0L);
         assertionValue10Argument2 = q.counts();
         Assertions.assertEquals(

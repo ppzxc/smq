@@ -1,6 +1,6 @@
 package io.github.ppzxc.smq;
 
-import static io.github.ppzxc.smq.Nulls.nullValue;
+import static io.github.ppzxc.smq.nullboundary.Nulls.nullOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -26,7 +26,7 @@ class ArgumentChecksTest {
     void aNullDelayIsRejected() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> new OutgoingMessage(new byte[] {1}, Map.of(), nullValue()),
+                () -> new OutgoingMessage(new byte[] {1}, Map.of(), nullOf(Duration.class)),
                 "A null delay must be rejected.");
     }
 
@@ -35,7 +35,7 @@ class ArgumentChecksTest {
     void aNullQueueNameIsRejected() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> Validation.queueName(nullValue()),
+                () -> Validation.queueName(nullOf(String.class)),
                 "A null queue name must be rejected.");
     }
 

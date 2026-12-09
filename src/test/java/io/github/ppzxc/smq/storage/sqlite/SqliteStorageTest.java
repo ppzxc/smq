@@ -1,6 +1,6 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
-import static io.github.ppzxc.smq.Nulls.nullValue;
+import static io.github.ppzxc.smq.nullboundary.Nulls.nullOf;
 
 import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.IncompatibleStorageException;
@@ -692,7 +692,7 @@ class SqliteStorageTest {
             final Throwable assertionValue1;
             s.declare("q", QueueOptions.defaults());
             ok = new NewMessage(new byte[] {1}, Map.of());
-            bad = new NewMessage(nullValue(), Map.of());
+            bad = new NewMessage(nullOf(byte[].class), Map.of());
             assertionValue1 =
                     captureThrowable(() -> s.publish("q", List.of(ok, bad), InstantSource.fixed(Instant.EPOCH)));
             Assertions.assertInstanceOf(
@@ -709,7 +709,7 @@ class SqliteStorageTest {
             final long assertionValue2Argument2;
             s.declare("q", QueueOptions.defaults());
             ok = new NewMessage(new byte[] {1}, Map.of());
-            bad = new NewMessage(nullValue(), Map.of());
+            bad = new NewMessage(nullOf(byte[].class), Map.of());
             evaluate(captureThrowable(() -> s.publish("q", List.of(ok, bad), InstantSource.fixed(Instant.EPOCH))));
             assertionValue2Argument2 = s.counts("q").ready();
             Assertions.assertEquals(0L, assertionValue2Argument2, "Ready should match the expected value.");

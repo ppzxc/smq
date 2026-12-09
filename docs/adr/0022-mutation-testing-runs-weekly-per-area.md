@@ -5,7 +5,7 @@
 ## 결정
 
 - `info.solidsoft.pitest` 1.19.0, pitest 1.30.2, `pitest-junit5-plugin` 1.2.3을 쓴다. Java 25와 JUnit 6에서 동작하는 것을 확인했다.
-- `./gradlew pitest -PpitArea=<영역>`으로 영역을 고른다. 영역은 `build.gradle.kts`의 `pitAreas`에 정의한다.
+- `./gradlew pitest -PpitArea=<영역>`으로 영역을 고른다. 영역은 `build-logic/src/main/kotlin/smq.pitest.gradle.kts`의 `pitAreas`에 정의한다.
 
 | 영역 | 변이 대상 | 테스트 | 기준선(2026-12-02) |
 |---|---|---|---|

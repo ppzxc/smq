@@ -6,7 +6,7 @@ ADR-0011은 테스트를 NullAway 대상에서 제외하고 CodeQL을 비차단�
 
 - NullAway를 테스트에도 error로 강제한다. `HandleTestAssertionLibraries`를 켠다. 명시적 null 표시 요구(`requireExplicitNullMarking`)는 main에만 둔다. 의도적으로 `null`을 넘기는 테스트는 `@NullMarked`가 없는 테스트 전용 경계 패키지 `io.github.ppzxc.smq.nullboundary`의 `Nulls.nullOf(Class<T>)`를 사용한다(#334). 기존 `io.github.ppzxc.smq.Nulls#nullValue()`에 있던 `NullAway`·`TypeParameterUnusedInFormals` 억제 2건은 경계 패키지 분리로 대체해 `config/policy/policy-exceptions.xml`에서 제거했다.
 - SpotBugs를 `spotbugsTest`로 테스트 클래스에도 돌린다. 필터 `config/spotbugs/exclude-test.xml`은 테스트에서 잡음인 패턴만 뺀다: `throws Exception` 선언, 결과를 쓰지 않는 단정, 픽스처 캐스트, 픽스처 SQL. 필터 항목은 레지스트리에 기록하고 `verifyPolicyExceptions`가 두 필터를 모두 대조한다. 이는 ADR-0020의 SpotBugs 필터 규칙을 넓힌다. 레지스트리의 `<spotbugs>` 항목에 `sourceSet` 속성(기본 `main`)을 두고, 검증기가 필터 파일별로 항목을 대조한다. `class="~.*"` 같은 와일드카드 클래스는 `sourceSet="test"`에서만 허용하고 `main`이면 빌드가 실패한다.
-- PMD 테스트 범위 예외 중 `AvoidThrowingRawExceptionTypes`를 풀고 `IllegalStateException`으로 바꾼다. `CloseResource`(183건), `AvoidCatchingGenericException`(44건), `CognitiveComplexity`(14건)는 범위 예외를 유지한다. 고치려면 테스트 구조를 다시 짜야 하고 얻는 것이 작다.
+- PMD 테스트 범위 예외 중 `AvoidThrowingRawExceptionTypes`를 풀고 `IllegalStateException`으로 바꾼다. `CognitiveComplexity`(14건)와 `SqliteStorageCountersTest` 시드 카운터 메서드의 `CyclomaticComplexity`(1건)도 헬퍼 분해로 해소해 테스트 범위 예외와 메서드 억제를 제거했다(#326). `CloseResource`(183건), `AvoidCatchingGenericException`(44건)는 범위 예외를 유지한다. 고치려면 테스트 구조를 다시 짜야 하고 얻는 것이 작다.
 - CodeQL 작업 이름을 `codeql`로 바꾸고, 이 변경이 병합된 뒤 ruleset "Protect main"의 필수 체크에 넣는다. ADR-0011의 "CodeQL은 비차단" 부분은 이 결정이 대체한다.
 - Trivy는 `--ignore-unfixed`를 쓰지 않는다. 수정판이 없는 HIGH/CRITICAL도 PR과 주간 스캔을 실패시키며, 의도적으로 막는 정책이다. 받아들일 취약점은 `.trivyignore.yaml`에 id, 만료일, 사유, 승인자를 적어 예외로 둔다(파일 머리 주석의 형식). 플래그를 뺀 SBOM 스캔은 2026-12-02에 0건이었다.
 - PR 게이트 `qodana-pr`는 전체 코드에서 지적이 하나라도 나오면 실패한다. 기준선은 사용하지 않고 야간 전체 스캔은 계속 실행한다. GitHub PR에서 지적 0건일 때 통과하고 지적이 있으면 실패하는지 확인하고, 웜 캐시 실행 시간을 기록한다. 워크플로가 `main`에 병합된 뒤 `Protect main` 필수 체크로 등록한다.
@@ -24,7 +24,7 @@ ADR-0011은 테스트를 NullAway 대상에서 제외하고 CodeQL을 비차단�
 
 - `io.github.ppzxc.smq.nullboundary`는 `@NullMarked` 없는 테스트 전용 경계 패키지로 두므로 이 패키지 내부에는 NullAway 검사가 적용되지 않는다. `@NullMarked`가 적용된 나머지 테스트 패키지(`io.github.ppzxc.smq`, `storage`, `storage.sqlite`)는 계속 NullAway가 검사한다.
 - `evaluate`와 `evaluatePmdArgument` 싱크는 `null`을 받는 `@Nullable Object` 매개변수다. 단정 값이 null인지 보는 테스트가 있어서다.
-- 테스트의 새 `CloseResource`, `AvoidCatchingGenericException`, `CognitiveComplexity` 위반은 계속 잡히지 않는다(ADR-0020이 받아들인 비용).
+- 테스트의 새 `CloseResource`, `AvoidCatchingGenericException` 위반은 계속 잡히지 않는다(ADR-0020이 받아들인 비용).
 - CodeQL이 필수가 되어 CodeQL 장애가 PR 병합을 막는다.
 - 수정판이 없는 취약점이 새로 공개되면 모든 PR이 실패하고, 예외를 등록하기 전까지 병합이 멈춘다.
 - Qodana 전체 코드 검사가 차단 검사다. Qodana 장애가 PR 병합을 막을 수 있다.

@@ -5298,122 +5298,29 @@ abstract class SmqConformanceTest {
     @Test
     @DisplayName("여러 스레드가 하나의 Smq를 함께 써도 모든 메시지가 정확히 한 번 전달된다 — check 1")
     void evenIfMultipleThreadsUseASingleSmqTogetherAllMessagesAreDeliveredExactlyOnce() throws Exception {
-        final Queue q;
-        final int producers;
-        final int perProducer;
-        final int consumers;
-        final int total;
-        final KeySetView<String, Boolean> seen;
-        final AtomicInteger duplicates;
-        final AtomicInteger delivered;
-        final List<ThrowingRunnable> tasks;
-        q = this.open().declare("q", QueueOptions.defaults());
-        producers = 4;
-        perProducer = 100;
-        consumers = 4;
-        total = producers * perProducer;
-        seen = ConcurrentHashMap.newKeySet();
-        duplicates = new AtomicInteger();
-        delivered = new AtomicInteger();
-        tasks = new ArrayList<>();
-        for (int c = 0; c < consumers; c++) {
-            tasks.add(() -> {
-                while (delivered.get() < total) {
-                    final Chunk chunk;
-                    chunk = q.pull(7, Duration.ofMillis(200L));
-                    for (final Message m : chunk.messages()) {
-                        if (!seen.add(text(m))) {
-                            duplicates.incrementAndGet();
-                        }
-                    }
-                    if (!chunk.isEmpty()) {
-                        q.settle(chunk.ackAll());
-                        delivered.addAndGet(chunk.messages().size());
-                    }
-                }
-            });
-        }
-        for (int p = 0; p < producers; p++) {
-            final int id;
-            id = p;
-            tasks.add(() -> {
-                for (int i = 0; i < perProducer; i++) {
-                    q.publish(msg(id + "-" + i));
-                }
-            });
-        }
-        runConcurrently(tasks);
-        final var assertionValue3Argument2 = duplicates.get();
-        Assertions.assertEquals(0, assertionValue3Argument2, "Duplicates should match the expected value.");
-        final var assertionValue2Argument2 = seen.size();
-        evaluatePmdArgument(assertionValue2Argument2);
-        final var assertionValue1Argument1 = new QueueCounts(0L, 0L, 0L);
-        evaluatePmdArgument(assertionValue1Argument1);
-        final var assertionValue1Argument2 = q.counts();
-        evaluatePmdArgument(assertionValue1Argument2);
+        final ConcurrentDeliveryResult result;
+        result = this.runConcurrentDeliveryScenario();
+        Assertions.assertEquals(0, result.duplicates(), "Duplicates should match the expected value.");
     }
 
     @Test
     @DisplayName("여러 스레드가 하나의 Smq를 함께 써도 모든 메시지가 정확히 한 번 전달된다 — check 2")
     void evenIfMultipleThreadsUseASingleSmqTogetherAllMessagesAreDeliveredExactlyOnceCheck2() throws Exception {
-        final Queue q;
-        final int producers;
-        final int perProducer;
-        final int consumers;
-        final int total;
-        final KeySetView<String, Boolean> seen;
-        final AtomicInteger duplicates;
-        final AtomicInteger delivered;
-        final List<ThrowingRunnable> tasks;
-        q = this.open().declare("q", QueueOptions.defaults());
-        producers = 4;
-        perProducer = 100;
-        consumers = 4;
-        total = producers * perProducer;
-        seen = ConcurrentHashMap.newKeySet();
-        duplicates = new AtomicInteger();
-        delivered = new AtomicInteger();
-        tasks = new ArrayList<>();
-        for (int c = 0; c < consumers; c++) {
-            tasks.add(() -> {
-                while (delivered.get() < total) {
-                    final Chunk chunk;
-                    chunk = q.pull(7, Duration.ofMillis(200L));
-                    for (final Message m : chunk.messages()) {
-                        if (!seen.add(text(m))) {
-                            duplicates.incrementAndGet();
-                        }
-                    }
-                    if (!chunk.isEmpty()) {
-                        q.settle(chunk.ackAll());
-                        delivered.addAndGet(chunk.messages().size());
-                    }
-                }
-            });
-        }
-        for (int p = 0; p < producers; p++) {
-            final int id;
-            id = p;
-            tasks.add(() -> {
-                for (int i = 0; i < perProducer; i++) {
-                    q.publish(msg(id + "-" + i));
-                }
-            });
-        }
-        runConcurrently(tasks);
-        final var assertionValue3Argument2 = duplicates.get();
-        evaluatePmdArgument(assertionValue3Argument2);
-        final var assertionValue2Argument2 = seen.size();
-        Assertions.assertEquals(total, assertionValue2Argument2, "Size should match the expected value.");
-        final var assertionValue1Argument1 = new QueueCounts(0L, 0L, 0L);
-        evaluatePmdArgument(assertionValue1Argument1);
-        final var assertionValue1Argument2 = q.counts();
-        evaluatePmdArgument(assertionValue1Argument2);
+        final ConcurrentDeliveryResult result;
+        result = this.runConcurrentDeliveryScenario();
+        Assertions.assertEquals(result.total(), result.seenCount(), "Size should match the expected value.");
     }
 
     @Test
     @DisplayName("여러 스레드가 하나의 Smq를 함께 써도 모든 메시지가 정확히 한 번 전달된다 — check 3")
     void evenIfMultipleThreadsUseASingleSmqTogetherAllMessagesAreDeliveredExactlyOnceCheck3() throws Exception {
+        final ConcurrentDeliveryResult result;
+        result = this.runConcurrentDeliveryScenario();
+        Assertions.assertEquals(
+                new QueueCounts(0L, 0L, 0L), result.counts(), "Counts should match the expected value.");
+    }
+
+    private ConcurrentDeliveryResult runConcurrentDeliveryScenario() throws Exception {
         final Queue q;
         final int producers;
         final int perProducer;
@@ -5433,40 +5340,59 @@ abstract class SmqConformanceTest {
         delivered = new AtomicInteger();
         tasks = new ArrayList<>();
         for (int c = 0; c < consumers; c++) {
-            tasks.add(() -> {
-                while (delivered.get() < total) {
-                    final Chunk chunk;
-                    chunk = q.pull(7, Duration.ofMillis(200L));
-                    for (final Message m : chunk.messages()) {
-                        if (!seen.add(text(m))) {
-                            duplicates.incrementAndGet();
-                        }
-                    }
-                    if (!chunk.isEmpty()) {
-                        q.settle(chunk.ackAll());
-                        delivered.addAndGet(chunk.messages().size());
-                    }
-                }
-            });
+            tasks.add(concurrentConsumerTask(q, total, seen, duplicates, delivered));
         }
         for (int p = 0; p < producers; p++) {
-            final int id;
-            id = p;
-            tasks.add(() -> {
-                for (int i = 0; i < perProducer; i++) {
-                    q.publish(msg(id + "-" + i));
-                }
-            });
+            tasks.add(concurrentProducerTask(q, p, perProducer));
         }
         runConcurrently(tasks);
-        final var assertionValue3Argument2 = duplicates.get();
-        evaluatePmdArgument(assertionValue3Argument2);
-        final var assertionValue2Argument2 = seen.size();
-        evaluatePmdArgument(assertionValue2Argument2);
-        final var assertionValue1Argument1 = new QueueCounts(0L, 0L, 0L);
-        final var assertionValue1Argument2 = q.counts();
-        Assertions.assertEquals(
-                assertionValue1Argument1, assertionValue1Argument2, "Counts should match the expected value.");
+        return new ConcurrentDeliveryResult(total, duplicates.get(), seen.size(), q.counts());
+    }
+
+    private static ThrowingRunnable concurrentConsumerTask(
+            final Queue queue,
+            final int total,
+            final KeySetView<String, Boolean> seen,
+            final AtomicInteger duplicates,
+            final AtomicInteger delivered) {
+        return () -> {
+            while (delivered.get() < total) {
+                consumeConcurrentChunk(queue, seen, duplicates, delivered);
+            }
+        };
+    }
+
+    private static void consumeConcurrentChunk(
+            final Queue queue,
+            final KeySetView<String, Boolean> seen,
+            final AtomicInteger duplicates,
+            final AtomicInteger delivered)
+            throws InterruptedException {
+        final Chunk chunk;
+        chunk = queue.pull(7, Duration.ofMillis(200L));
+        recordSeenMessages(chunk, seen, duplicates);
+        if (!chunk.isEmpty()) {
+            queue.settle(chunk.ackAll());
+            delivered.addAndGet(chunk.messages().size());
+        }
+    }
+
+    private static void recordSeenMessages(
+            final Chunk chunk, final KeySetView<String, Boolean> seen, final AtomicInteger duplicates) {
+        for (final Message m : chunk.messages()) {
+            if (!seen.add(text(m))) {
+                duplicates.incrementAndGet();
+            }
+        }
+    }
+
+    private static ThrowingRunnable concurrentProducerTask(
+            final Queue queue, final int producerId, final int perProducer) {
+        return () -> {
+            for (int i = 0; i < perProducer; i++) {
+                queue.publish(msg(producerId + "-" + i));
+            }
+        };
     }
 
     @Test
@@ -9351,6 +9277,8 @@ abstract class SmqConformanceTest {
     }
 
     private record CenturyScenario(Queue queue, MessageId id, Chunk chunk, Settlement.Builder settlement) {}
+
+    private record ConcurrentDeliveryResult(int total, int duplicates, int seenCount, QueueCounts counts) {}
 
     private enum ClosedOperation {
         QUEUE,

@@ -3,6 +3,7 @@ package io.github.ppzxc.smq.storage.sqlite;
 import static java.util.Objects.requireNonNull;
 
 import io.github.ppzxc.smq.Durability;
+import io.github.ppzxc.smq.MessageId;
 import io.github.ppzxc.smq.QueueCounts;
 import io.github.ppzxc.smq.QueueNotFoundException;
 import io.github.ppzxc.smq.QueueOptions;
@@ -174,84 +175,113 @@ class SqliteStorageCountersTest {
 
     @Test
     @DisplayName("무작위 연산 뒤에도 메모리 개수가 저장된 상태 집계와 같고 다시 열어도 같다")
-    @SuppressWarnings("PMD.CyclomaticComplexity")
     void inMemoryCountsMatchStoredCountsAfterRandomOperationsAndReopening() {
         final Path db;
-        final Random random;
-        final List<QueueCounts> beforeClose;
         final List<String> failures;
+        final List<QueueCounts> beforeClose;
         db = this.dir.resolve("smq.db");
-        random = new Random(20_261_106L);
-        beforeClose = new ArrayList<>();
         failures = new ArrayList<>();
+        beforeClose = runRandomOperations(db, failures);
+        recordReopenMismatches(db, beforeClose, failures);
+        Assertions.assertTrue(failures.isEmpty(), String.join("; ", failures));
+    }
+
+    private static List<QueueCounts> runRandomOperations(final Path db, final List<String> failures) {
+        final Random random;
+        final List<PullResult> held;
+        random = new Random(20_261_106L);
+        held = new ArrayList<>();
         try (SqliteStorage s = SqliteStorage.open(db, Durability.PROCESS_CRASH)) {
             Instant now;
-            final List<PullResult> held;
             s.declare("dead", QueueOptions.defaults());
             s.declare("q", QueueOptions.defaults().maxDeliveries(2, "dead"));
             now = T0;
-            held = new ArrayList<>();
             for (int step = 0; step < 400; step++) {
-                switch (random.nextInt(6)) {
-                    case 0 -> {
-                        final List<NewMessage> batch;
-                        batch = new ArrayList<>();
-                        for (int i = 0; i <= random.nextInt(4); i++) {
-                            batch.add(message(i, random.nextInt(3) == 0 ? Duration.ofSeconds(5L) : Duration.ZERO));
-                        }
-                        s.publish("q", batch, InstantSource.fixed(now));
-                    }
-                    case 1 -> {
-                        final PullResult pulled;
-                        now = now.plusSeconds(random.nextInt(13));
-                        pulled = s.pull("q", 1 + random.nextInt(4), LEASE, InstantSource.fixed(now));
-                        if (!pulled.messages().isEmpty()) {
-                            held.add(pulled);
-                        }
-                    }
-                    case 2, 3 -> {
-                        if (!held.isEmpty()) {
-                            final PullResult settled;
-                            final List<Disposition> items;
-                            settled = held.remove(random.nextInt(held.size()));
-                            items = new ArrayList<>();
-                            settled.messages().forEach(m -> {
-                                items.add(
-                                        switch (random.nextInt(4)) {
-                                            case 0 -> new Disposition(m.id(), Kind.ACK);
-                                            case 1 -> new Disposition(m.id(), Kind.NACK);
-                                            case 2 -> new Disposition(m.id(), Kind.NACK, Duration.ofSeconds(7L));
-                                            default -> new Disposition(m.id(), Kind.REJECT);
-                                        });
-                            });
-                            s.settle(requireNonNull(settled.token()), items, InstantSource.fixed(now));
-                        }
-                    }
-                    case 4 -> {
-                        if (!held.isEmpty()) {
-                            final PullResult current;
-                            final Instant at;
-                            current = held.get(random.nextInt(held.size()));
-                            at = now;
-                            s.extend(
-                                    requireNonNull(current.token()),
-                                    current.messages().stream().map(m -> m.id()).toList(),
-                                    LEASE,
-                                    InstantSource.fixed(at));
-                        }
-                    }
-                    default -> now = now.plusSeconds(1 + random.nextInt(12));
-                }
-                if (!matchesStored(s, "q")) {
-                    failures.add("step " + step + ": stored counts differ for q");
-                }
-                if (!matchesStored(s, "dead")) {
-                    failures.add("step " + step + ": stored counts differ for dead");
-                }
+                now = executeRandomStep(s, random, now, held);
+                recordStoredMismatch(failures, "step " + step, s, "q");
+                recordStoredMismatch(failures, "step " + step, s, "dead");
             }
-            beforeClose.add(s.counts("q"));
-            beforeClose.add(s.counts("dead"));
+            return List.of(s.counts("q"), s.counts("dead"));
         }
+    }
+
+    private static Instant executeRandomStep(
+            final SqliteStorage s, final Random random, final Instant now, final List<PullResult> held) {
+        return switch (random.nextInt(6)) {
+            case 0 -> {
+                publishRandomBatch(s, random, now);
+                yield now;
+            }
+            case 1 -> pullRandomBatch(s, random, now, held);
+            case 2, 3 -> {
+                settleRandomHeld(s, random, now, held);
+                yield now;
+            }
+            case 4 -> {
+                extendRandomHeld(s, random, now, held);
+                yield now;
+            }
+            default -> now.plusSeconds(1 + random.nextInt(12));
+        };
+    }
+
+    private static void publishRandomBatch(final SqliteStorage s, final Random random, final Instant now) {
+        final List<NewMessage> batch;
+        batch = new ArrayList<>();
+        for (int i = 0; i <= random.nextInt(4); i++) {
+            batch.add(message(i, random.nextInt(3) == 0 ? Duration.ofSeconds(5L) : Duration.ZERO));
+        }
+        s.publish("q", batch, InstantSource.fixed(now));
+    }
+
+    private static Instant pullRandomBatch(
+            final SqliteStorage s, final Random random, final Instant now, final List<PullResult> held) {
+        final Instant at;
+        final PullResult pulled;
+        at = now.plusSeconds(random.nextInt(13));
+        pulled = s.pull("q", 1 + random.nextInt(4), LEASE, InstantSource.fixed(at));
+        if (!pulled.messages().isEmpty()) {
+            held.add(pulled);
+        }
+        return at;
+    }
+
+    private static void settleRandomHeld(
+            final SqliteStorage s, final Random random, final Instant now, final List<PullResult> held) {
+        if (!held.isEmpty()) {
+            final PullResult settled;
+            final List<Disposition> items;
+            settled = held.remove(random.nextInt(held.size()));
+            items = new ArrayList<>();
+            settled.messages().forEach(m -> items.add(randomDisposition(random, m.id())));
+            s.settle(requireNonNull(settled.token()), items, InstantSource.fixed(now));
+        }
+    }
+
+    private static Disposition randomDisposition(final Random random, final MessageId id) {
+        return switch (random.nextInt(4)) {
+            case 0 -> new Disposition(id, Kind.ACK);
+            case 1 -> new Disposition(id, Kind.NACK);
+            case 2 -> new Disposition(id, Kind.NACK, Duration.ofSeconds(7L));
+            default -> new Disposition(id, Kind.REJECT);
+        };
+    }
+
+    private static void extendRandomHeld(
+            final SqliteStorage s, final Random random, final Instant now, final List<PullResult> held) {
+        if (!held.isEmpty()) {
+            final PullResult current;
+            current = held.get(random.nextInt(held.size()));
+            s.extend(
+                    requireNonNull(current.token()),
+                    current.messages().stream().map(m -> m.id()).toList(),
+                    LEASE,
+                    InstantSource.fixed(now));
+        }
+    }
+
+    private static void recordReopenMismatches(
+            final Path db, final List<QueueCounts> beforeClose, final List<String> failures) {
         try (SqliteStorage s = SqliteStorage.open(db, Durability.PROCESS_CRASH)) {
             if (!beforeClose.get(0).equals(s.counts("q"))) {
                 failures.add("reopen: in-memory counts differ for q");
@@ -259,14 +289,9 @@ class SqliteStorageCountersTest {
             if (!beforeClose.get(1).equals(s.counts("dead"))) {
                 failures.add("reopen: in-memory counts differ for dead");
             }
-            if (!matchesStored(s, "q")) {
-                failures.add("reopen: stored counts differ for q");
-            }
-            if (!matchesStored(s, "dead")) {
-                failures.add("reopen: stored counts differ for dead");
-            }
+            recordStoredMismatch(failures, "reopen", s, "q");
+            recordStoredMismatch(failures, "reopen", s, "dead");
         }
-        Assertions.assertTrue(failures.isEmpty(), String.join("; ", failures));
     }
 
     @Test

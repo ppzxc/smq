@@ -11,6 +11,8 @@ import io.github.ppzxc.smq.storage.Disposition;
 import io.github.ppzxc.smq.storage.Disposition.Kind;
 import io.github.ppzxc.smq.storage.NewMessage;
 import io.github.ppzxc.smq.storage.PullResult;
+import io.github.ppzxc.smq.storage.sqlite.SqliteJdbcProxies.QueueLookupCheckResult;
+import io.github.ppzxc.smq.storage.sqlite.SqliteJdbcProxies.SingleActiveLeaseCheckResult;
 import java.io.InputStream;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
@@ -30,7 +32,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
@@ -719,477 +720,68 @@ class SqliteStorageTest {
     @Test
     @DisplayName("큐 존재와 옵션 조회는 쓰기 트랜잭션을 열지 않는다 — check 1")
     void checkingTheExistenceOfAQueueAndQueryingOptionsDoesNotOpenAWriteTransaction() {
-        final AtomicInteger begins;
-        begins = new AtomicInteger();
-        try (SqliteStorage s = SqliteStorage.open(
-                this.dir.resolve("read.db"),
-                Durability.POWER_LOSS,
-                Deadline.DEFAULT_LOCK_WAIT_FLOOR,
-                (path, durability) -> {
-                    final Connection real;
-                    real = SqliteStorage.connect(path, durability);
-                    return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
-                                final Statement st;
-                                final Object result;
-                                try {
-                                    result = m.invoke(real, a);
-                                } catch (InvocationTargetException e) {
-                                    throw e.getCause();
-                                }
-                                if (!m.getName().equals("createStatement")) {
-                                    return result;
-                                }
-                                st = (Statement) result;
-                                return Proxy.newProxyInstance(
-                                        Statement.class.getClassLoader(),
-                                        new Class<?>[] {Statement.class},
-                                        (p2, m2, a2) -> {
-                                            if (m2.getName().equals("execute")
-                                                    && a2 != null
-                                                    && a2.length > 0
-                                                    && "BEGIN IMMEDIATE".equals(a2[0])) {
-                                                begins.incrementAndGet();
-                                            }
-                                            try {
-                                                return m2.invoke(st, a2);
-                                            } catch (InvocationTargetException e) {
-                                                throw e.getCause();
-                                            }
-                                        });
-                            });
-                })) {
-            s.declare("q", QueueOptions.defaults());
-            final var assertionValue5Argument1 = s.exists("q");
-            Assertions.assertTrue(assertionValue5Argument1, "Result should exist.");
-            final var assertionValue4Argument1 = s.options("q").isPresent();
-            evaluatePmdArgument(assertionValue4Argument1);
-            final var assertionValue3Argument1 = s.exists("missing");
-            evaluatePmdArgument(assertionValue3Argument1);
-            final var assertionValue2Argument1 = s.options("missing").isEmpty();
-            evaluatePmdArgument(assertionValue2Argument1);
-            final var assertionValue1Argument2 = begins.get();
-            evaluatePmdArgument(assertionValue1Argument2);
-        }
+        final QueueLookupCheckResult result;
+        result = SqliteJdbcProxies.exerciseQueueLookupWithoutWriteTransaction(this.dir);
+        Assertions.assertTrue(result.existsQ(), "Result should exist.");
     }
 
     @Test
     @DisplayName("큐 존재와 옵션 조회는 쓰기 트랜잭션을 열지 않는다 — check 2")
     void checkingTheExistenceOfAQueueAndQueryingOptionsDoesNotOpenAWriteTransactionCheck2() {
-        final AtomicInteger begins;
-        begins = new AtomicInteger();
-        try (SqliteStorage s = SqliteStorage.open(
-                this.dir.resolve("read.db"),
-                Durability.POWER_LOSS,
-                Deadline.DEFAULT_LOCK_WAIT_FLOOR,
-                (path, durability) -> {
-                    final Connection real;
-                    real = SqliteStorage.connect(path, durability);
-                    return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
-                                final Statement st;
-                                final Object result;
-                                try {
-                                    result = m.invoke(real, a);
-                                } catch (InvocationTargetException e) {
-                                    throw e.getCause();
-                                }
-                                if (!m.getName().equals("createStatement")) {
-                                    return result;
-                                }
-                                st = (Statement) result;
-                                return Proxy.newProxyInstance(
-                                        Statement.class.getClassLoader(),
-                                        new Class<?>[] {Statement.class},
-                                        (p2, m2, a2) -> {
-                                            if (m2.getName().equals("execute")
-                                                    && a2 != null
-                                                    && a2.length > 0
-                                                    && "BEGIN IMMEDIATE".equals(a2[0])) {
-                                                begins.incrementAndGet();
-                                            }
-                                            try {
-                                                return m2.invoke(st, a2);
-                                            } catch (InvocationTargetException e) {
-                                                throw e.getCause();
-                                            }
-                                        });
-                            });
-                })) {
-            s.declare("q", QueueOptions.defaults());
-            final var assertionValue5Argument1 = s.exists("q");
-            evaluatePmdArgument(assertionValue5Argument1);
-            final var assertionValue4Argument1 = s.options("q").isPresent();
-            Assertions.assertTrue(assertionValue4Argument1, "Options should be present.");
-            final var assertionValue3Argument1 = s.exists("missing");
-            evaluatePmdArgument(assertionValue3Argument1);
-            final var assertionValue2Argument1 = s.options("missing").isEmpty();
-            evaluatePmdArgument(assertionValue2Argument1);
-            final var assertionValue1Argument2 = begins.get();
-            evaluatePmdArgument(assertionValue1Argument2);
-        }
+        final QueueLookupCheckResult result;
+        result = SqliteJdbcProxies.exerciseQueueLookupWithoutWriteTransaction(this.dir);
+        Assertions.assertTrue(result.optionsQPresent(), "Options should be present.");
     }
 
     @Test
     @DisplayName("큐 존재와 옵션 조회는 쓰기 트랜잭션을 열지 않는다 — check 3")
     void checkingTheExistenceOfAQueueAndQueryingOptionsDoesNotOpenAWriteTransactionCheck3() {
-        final AtomicInteger begins;
-        begins = new AtomicInteger();
-        try (SqliteStorage s = SqliteStorage.open(
-                this.dir.resolve("read.db"),
-                Durability.POWER_LOSS,
-                Deadline.DEFAULT_LOCK_WAIT_FLOOR,
-                (path, durability) -> {
-                    final Connection real;
-                    real = SqliteStorage.connect(path, durability);
-                    return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
-                                final Statement st;
-                                final Object result;
-                                try {
-                                    result = m.invoke(real, a);
-                                } catch (InvocationTargetException e) {
-                                    throw e.getCause();
-                                }
-                                if (!m.getName().equals("createStatement")) {
-                                    return result;
-                                }
-                                st = (Statement) result;
-                                return Proxy.newProxyInstance(
-                                        Statement.class.getClassLoader(),
-                                        new Class<?>[] {Statement.class},
-                                        (p2, m2, a2) -> {
-                                            if (m2.getName().equals("execute")
-                                                    && a2 != null
-                                                    && a2.length > 0
-                                                    && "BEGIN IMMEDIATE".equals(a2[0])) {
-                                                begins.incrementAndGet();
-                                            }
-                                            try {
-                                                return m2.invoke(st, a2);
-                                            } catch (InvocationTargetException e) {
-                                                throw e.getCause();
-                                            }
-                                        });
-                            });
-                })) {
-            s.declare("q", QueueOptions.defaults());
-            final var assertionValue5Argument1 = s.exists("q");
-            evaluatePmdArgument(assertionValue5Argument1);
-            final var assertionValue4Argument1 = s.options("q").isPresent();
-            evaluatePmdArgument(assertionValue4Argument1);
-            final var assertionValue3Argument1 = s.exists("missing");
-            Assertions.assertFalse(assertionValue3Argument1, "Result should not exist.");
-            final var assertionValue2Argument1 = s.options("missing").isEmpty();
-            evaluatePmdArgument(assertionValue2Argument1);
-            final var assertionValue1Argument2 = begins.get();
-            evaluatePmdArgument(assertionValue1Argument2);
-        }
+        final QueueLookupCheckResult result;
+        result = SqliteJdbcProxies.exerciseQueueLookupWithoutWriteTransaction(this.dir);
+        Assertions.assertFalse(result.existsMissing(), "Result should not exist.");
     }
 
     @Test
     @DisplayName("큐 존재와 옵션 조회는 쓰기 트랜잭션을 열지 않는다 — check 4")
     void checkingTheExistenceOfAQueueAndQueryingOptionsDoesNotOpenAWriteTransactionCheck4() {
-        final AtomicInteger begins;
-        begins = new AtomicInteger();
-        try (SqliteStorage s = SqliteStorage.open(
-                this.dir.resolve("read.db"),
-                Durability.POWER_LOSS,
-                Deadline.DEFAULT_LOCK_WAIT_FLOOR,
-                (path, durability) -> {
-                    final Connection real;
-                    real = SqliteStorage.connect(path, durability);
-                    return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
-                                final Statement st;
-                                final Object result;
-                                try {
-                                    result = m.invoke(real, a);
-                                } catch (InvocationTargetException e) {
-                                    throw e.getCause();
-                                }
-                                if (!m.getName().equals("createStatement")) {
-                                    return result;
-                                }
-                                st = (Statement) result;
-                                return Proxy.newProxyInstance(
-                                        Statement.class.getClassLoader(),
-                                        new Class<?>[] {Statement.class},
-                                        (p2, m2, a2) -> {
-                                            if (m2.getName().equals("execute")
-                                                    && a2 != null
-                                                    && a2.length > 0
-                                                    && "BEGIN IMMEDIATE".equals(a2[0])) {
-                                                begins.incrementAndGet();
-                                            }
-                                            try {
-                                                return m2.invoke(st, a2);
-                                            } catch (InvocationTargetException e) {
-                                                throw e.getCause();
-                                            }
-                                        });
-                            });
-                })) {
-            s.declare("q", QueueOptions.defaults());
-            final var assertionValue5Argument1 = s.exists("q");
-            evaluatePmdArgument(assertionValue5Argument1);
-            final var assertionValue4Argument1 = s.options("q").isPresent();
-            evaluatePmdArgument(assertionValue4Argument1);
-            final var assertionValue3Argument1 = s.exists("missing");
-            evaluatePmdArgument(assertionValue3Argument1);
-            final var assertionValue2Argument1 = s.options("missing").isEmpty();
-            Assertions.assertTrue(assertionValue2Argument1, "Options should be empty.");
-            final var assertionValue1Argument2 = begins.get();
-            evaluatePmdArgument(assertionValue1Argument2);
-        }
+        final QueueLookupCheckResult result;
+        result = SqliteJdbcProxies.exerciseQueueLookupWithoutWriteTransaction(this.dir);
+        Assertions.assertTrue(result.optionsMissingEmpty(), "Options should be empty.");
     }
 
     @Test
     @DisplayName("큐 존재와 옵션 조회는 쓰기 트랜잭션을 열지 않는다 — check 5")
     void checkingTheExistenceOfAQueueAndQueryingOptionsDoesNotOpenAWriteTransactionCheck5() {
-        final AtomicInteger begins;
-        begins = new AtomicInteger();
-        try (SqliteStorage s = SqliteStorage.open(
-                this.dir.resolve("read.db"),
-                Durability.POWER_LOSS,
-                Deadline.DEFAULT_LOCK_WAIT_FLOOR,
-                (path, durability) -> {
-                    final Connection real;
-                    real = SqliteStorage.connect(path, durability);
-                    return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
-                                final Statement st;
-                                final Object result;
-                                try {
-                                    result = m.invoke(real, a);
-                                } catch (InvocationTargetException e) {
-                                    throw e.getCause();
-                                }
-                                if (!m.getName().equals("createStatement")) {
-                                    return result;
-                                }
-                                st = (Statement) result;
-                                return Proxy.newProxyInstance(
-                                        Statement.class.getClassLoader(),
-                                        new Class<?>[] {Statement.class},
-                                        (p2, m2, a2) -> {
-                                            if (m2.getName().equals("execute")
-                                                    && a2 != null
-                                                    && a2.length > 0
-                                                    && "BEGIN IMMEDIATE".equals(a2[0])) {
-                                                begins.incrementAndGet();
-                                            }
-                                            try {
-                                                return m2.invoke(st, a2);
-                                            } catch (InvocationTargetException e) {
-                                                throw e.getCause();
-                                            }
-                                        });
-                            });
-                })) {
-            final int before;
-            s.declare("q", QueueOptions.defaults());
-            before = begins.get();
-            final var assertionValue5Argument1 = s.exists("q");
-            evaluatePmdArgument(assertionValue5Argument1);
-            final var assertionValue4Argument1 = s.options("q").isPresent();
-            evaluatePmdArgument(assertionValue4Argument1);
-            final var assertionValue3Argument1 = s.exists("missing");
-            evaluatePmdArgument(assertionValue3Argument1);
-            final var assertionValue2Argument1 = s.options("missing").isEmpty();
-            evaluatePmdArgument(assertionValue2Argument1);
-            final var assertionValue1Argument2 = begins.get();
-            Assertions.assertEquals(before, assertionValue1Argument2, "Begins should match the expected value.");
-        }
+        final QueueLookupCheckResult result;
+        result = SqliteJdbcProxies.exerciseQueueLookupWithoutWriteTransaction(this.dir);
+        Assertions.assertEquals(result.beginsBefore(), result.beginsAfter(), "Begins should match the expected value.");
     }
 
     @Test
     @DisplayName("단일 활성 큐의 활성 리스가 있으면 준비 메시지가 있어도 쓰기 트랜잭션을 열지 않는다 — check 1")
     void ifThereIsAnActiveLeaseInASingleActiveQueueAWriteTransactionIsNotOpenedEvenIfThereIsAPrepareMessage() {
-        final AtomicInteger begins;
-        begins = new AtomicInteger();
-        try (SqliteStorage s = SqliteStorage.open(
-                this.dir.resolve("single-active-pull.db"),
-                Durability.POWER_LOSS,
-                Deadline.DEFAULT_LOCK_WAIT_FLOOR,
-                (path, durability) -> {
-                    final Connection real;
-                    real = SqliteStorage.connect(path, durability);
-                    return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
-                                final Statement st;
-                                final Object result;
-                                try {
-                                    result = m.invoke(real, a);
-                                } catch (InvocationTargetException e) {
-                                    throw e.getCause();
-                                }
-                                if (!m.getName().equals("createStatement")) {
-                                    return result;
-                                }
-                                st = (Statement) result;
-                                return Proxy.newProxyInstance(
-                                        Statement.class.getClassLoader(),
-                                        new Class<?>[] {Statement.class},
-                                        (p2, m2, a2) -> {
-                                            if (m2.getName().equals("execute")
-                                                    && a2 != null
-                                                    && a2.length > 0
-                                                    && "BEGIN IMMEDIATE".equals(a2[0])) {
-                                                begins.incrementAndGet();
-                                            }
-                                            try {
-                                                return m2.invoke(st, a2);
-                                            } catch (InvocationTargetException e) {
-                                                throw e.getCause();
-                                            }
-                                        });
-                            });
-                })) {
-            final NewMessage message;
-            s.declare("q", QueueOptions.defaults().singleActiveConsumer(true));
-            message = new NewMessage(new byte[0], Map.of());
-            s.publish("q", List.of(message, message), InstantSource.fixed(Instant.EPOCH));
-            final var assertionValue3Argument2 = s.pull(
-                            "q", 1, Duration.ofSeconds(30L), InstantSource.fixed(Instant.EPOCH))
-                    .messages()
-                    .size();
-            Assertions.assertEquals(1, assertionValue3Argument2, "Size should match the expected value.");
-            final var assertionValue2Argument1 = s.pull(
-                            "q", 1, Duration.ofSeconds(30L), InstantSource.fixed(Instant.EPOCH))
-                    .messages()
-                    .isEmpty();
-            evaluatePmdArgument(assertionValue2Argument1);
-            final var assertionValue1Argument2 = begins.get();
-            evaluatePmdArgument(assertionValue1Argument2);
-        }
+        final SingleActiveLeaseCheckResult result;
+        result = SqliteJdbcProxies.exerciseSingleActiveLeasePullWithoutWriteTransaction(this.dir);
+        Assertions.assertEquals(1, result.firstPullSize(), "Size should match the expected value.");
     }
 
     @Test
     @DisplayName("단일 활성 큐의 활성 리스가 있으면 준비 메시지가 있어도 쓰기 트랜잭션을 열지 않는다 — check 2")
     void ifThereIsAnActiveLeaseInASingleActiveQueueAWriteTransactionIsNotOpenedEvenIfThereIsAPrepareMessageCheck2() {
-        final AtomicInteger begins;
-        begins = new AtomicInteger();
-        try (SqliteStorage s = SqliteStorage.open(
-                this.dir.resolve("single-active-pull.db"),
-                Durability.POWER_LOSS,
-                Deadline.DEFAULT_LOCK_WAIT_FLOOR,
-                (path, durability) -> {
-                    final Connection real;
-                    real = SqliteStorage.connect(path, durability);
-                    return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
-                                final Statement st;
-                                final Object result;
-                                try {
-                                    result = m.invoke(real, a);
-                                } catch (InvocationTargetException e) {
-                                    throw e.getCause();
-                                }
-                                if (!m.getName().equals("createStatement")) {
-                                    return result;
-                                }
-                                st = (Statement) result;
-                                return Proxy.newProxyInstance(
-                                        Statement.class.getClassLoader(),
-                                        new Class<?>[] {Statement.class},
-                                        (p2, m2, a2) -> {
-                                            if (m2.getName().equals("execute")
-                                                    && a2 != null
-                                                    && a2.length > 0
-                                                    && "BEGIN IMMEDIATE".equals(a2[0])) {
-                                                begins.incrementAndGet();
-                                            }
-                                            try {
-                                                return m2.invoke(st, a2);
-                                            } catch (InvocationTargetException e) {
-                                                throw e.getCause();
-                                            }
-                                        });
-                            });
-                })) {
-            final NewMessage message;
-            s.declare("q", QueueOptions.defaults().singleActiveConsumer(true));
-            message = new NewMessage(new byte[0], Map.of());
-            s.publish("q", List.of(message, message), InstantSource.fixed(Instant.EPOCH));
-            final var assertionValue3Argument2 = s.pull(
-                            "q", 1, Duration.ofSeconds(30L), InstantSource.fixed(Instant.EPOCH))
-                    .messages()
-                    .size();
-            evaluatePmdArgument(assertionValue3Argument2);
-            final var assertionValue2Argument1 = s.pull(
-                            "q", 1, Duration.ofSeconds(30L), InstantSource.fixed(Instant.EPOCH))
-                    .messages()
-                    .isEmpty();
-            Assertions.assertTrue(assertionValue2Argument1, "Messages should be empty.");
-            final var assertionValue1Argument2 = begins.get();
-            evaluatePmdArgument(assertionValue1Argument2);
-        }
+        final SingleActiveLeaseCheckResult result;
+        result = SqliteJdbcProxies.exerciseSingleActiveLeasePullWithoutWriteTransaction(this.dir);
+        Assertions.assertTrue(result.secondPullEmpty(), "Messages should be empty.");
     }
 
     @Test
     @DisplayName("단일 활성 큐의 활성 리스가 있으면 준비 메시지가 있어도 쓰기 트랜잭션을 열지 않는다 — check 3")
     void ifThereIsAnActiveLeaseInASingleActiveQueueAWriteTransactionIsNotOpenedEvenIfThereIsAPrepareMessageCheck3() {
-        final AtomicInteger begins;
-        begins = new AtomicInteger();
-        try (SqliteStorage s = SqliteStorage.open(
-                this.dir.resolve("single-active-pull.db"),
-                Durability.POWER_LOSS,
-                Deadline.DEFAULT_LOCK_WAIT_FLOOR,
-                (path, durability) -> {
-                    final Connection real;
-                    real = SqliteStorage.connect(path, durability);
-                    return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
-                                final Statement st;
-                                final Object result;
-                                try {
-                                    result = m.invoke(real, a);
-                                } catch (InvocationTargetException e) {
-                                    throw e.getCause();
-                                }
-                                if (!m.getName().equals("createStatement")) {
-                                    return result;
-                                }
-                                st = (Statement) result;
-                                return Proxy.newProxyInstance(
-                                        Statement.class.getClassLoader(),
-                                        new Class<?>[] {Statement.class},
-                                        (p2, m2, a2) -> {
-                                            if (m2.getName().equals("execute")
-                                                    && a2 != null
-                                                    && a2.length > 0
-                                                    && "BEGIN IMMEDIATE".equals(a2[0])) {
-                                                begins.incrementAndGet();
-                                            }
-                                            try {
-                                                return m2.invoke(st, a2);
-                                            } catch (InvocationTargetException e) {
-                                                throw e.getCause();
-                                            }
-                                        });
-                            });
-                })) {
-            final NewMessage message;
-            final int beforeBlockedPull;
-            s.declare("q", QueueOptions.defaults().singleActiveConsumer(true));
-            message = new NewMessage(new byte[0], Map.of());
-            s.publish("q", List.of(message, message), InstantSource.fixed(Instant.EPOCH));
-            final var assertionValue3Argument2 = s.pull(
-                            "q", 1, Duration.ofSeconds(30L), InstantSource.fixed(Instant.EPOCH))
-                    .messages()
-                    .size();
-            evaluatePmdArgument(assertionValue3Argument2);
-            beforeBlockedPull = begins.get();
-            final var assertionValue2Argument1 = s.pull(
-                            "q", 1, Duration.ofSeconds(30L), InstantSource.fixed(Instant.EPOCH))
-                    .messages()
-                    .isEmpty();
-            evaluatePmdArgument(assertionValue2Argument1);
-            final var assertionValue1Argument2 = begins.get();
-            Assertions.assertEquals(
-                    beforeBlockedPull, assertionValue1Argument2, "Begins should match the expected value.");
-        }
+        final SingleActiveLeaseCheckResult result;
+        result = SqliteJdbcProxies.exerciseSingleActiveLeasePullWithoutWriteTransaction(this.dir);
+        Assertions.assertEquals(
+                result.beginsBeforeBlockedPull(),
+                result.beginsAfterBlockedPull(),
+                "Begins should match the expected value.");
     }
 
     @Test
@@ -1308,110 +900,20 @@ class SqliteStorageTest {
     void pullTransfersLargeReadyCountWithoutOverflow() {
         final long promoted;
         promoted = 2_147_483_648L;
-        try (SqliteStorage s = SqliteStorage.open(
-                this.dir.resolve("large-count.db"),
-                Durability.POWER_LOSS,
-                Deadline.DEFAULT_LOCK_WAIT_FLOOR,
-                (path, durability) -> {
-                    final Connection real;
-                    real = SqliteStorage.connect(path, durability);
-                    return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
-                                final Object result;
-                                try {
-                                    result = m.invoke(real, a);
-                                } catch (InvocationTargetException e) {
-                                    throw e.getCause();
-                                }
-                                if (m.getName().equals("prepareStatement")
-                                        && a != null
-                                        && "UPDATE message SET available_at = NULL WHERE queue_id = ? AND available_at <= ?"
-                                                .equals(a[0])) {
-                                    final PreparedStatement statement;
-                                    statement = (PreparedStatement) result;
-                                    return Proxy.newProxyInstance(
-                                            PreparedStatement.class.getClassLoader(),
-                                            new Class<?>[] {PreparedStatement.class},
-                                            (p2, m2, a2) -> {
-                                                if (m2.getName().equals("executeLargeUpdate")) {
-                                                    statement.executeLargeUpdate();
-                                                    return promoted;
-                                                }
-                                                if (m2.getName().equals("executeUpdate")) {
-                                                    statement.executeUpdate();
-                                                    return (int) promoted;
-                                                }
-                                                try {
-                                                    return m2.invoke(statement, a2);
-                                                } catch (InvocationTargetException e) {
-                                                    throw e.getCause();
-                                                }
-                                            });
-                                } else {
-                                    return result;
-                                }
-                            });
-                })) {
-            s.declare("q", QueueOptions.defaults());
-            s.publish("q", List.of(message()), InstantSource.fixed(Instant.EPOCH));
-            s.pull("q", 1, Duration.ofSeconds(1L), InstantSource.fixed(Instant.EPOCH));
-            Assertions.assertEquals(promoted, s.counts("q").ready(), "Ready should match the expected value.");
-        }
+        Assertions.assertEquals(
+                promoted,
+                SqliteJdbcProxies.pullWithLargePromotedCount(this.dir, promoted).ready(),
+                "Ready should match the expected value.");
     }
 
     @Test
     void pullTransfersLargeDelayedCountWithoutOverflow() {
         final long promoted;
         promoted = 2_147_483_648L;
-        try (SqliteStorage s = SqliteStorage.open(
-                this.dir.resolve("large-count.db"),
-                Durability.POWER_LOSS,
-                Deadline.DEFAULT_LOCK_WAIT_FLOOR,
-                (path, durability) -> {
-                    final Connection real;
-                    real = SqliteStorage.connect(path, durability);
-                    return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
-                                final Object result;
-                                try {
-                                    result = m.invoke(real, a);
-                                } catch (InvocationTargetException e) {
-                                    throw e.getCause();
-                                }
-                                if (m.getName().equals("prepareStatement")
-                                        && a != null
-                                        && "UPDATE message SET available_at = NULL WHERE queue_id = ? AND available_at <= ?"
-                                                .equals(a[0])) {
-                                    final PreparedStatement statement;
-                                    statement = (PreparedStatement) result;
-                                    return Proxy.newProxyInstance(
-                                            PreparedStatement.class.getClassLoader(),
-                                            new Class<?>[] {PreparedStatement.class},
-                                            (p2, m2, a2) -> {
-                                                if (m2.getName().equals("executeLargeUpdate")) {
-                                                    statement.executeLargeUpdate();
-                                                    return promoted;
-                                                }
-                                                if (m2.getName().equals("executeUpdate")) {
-                                                    statement.executeUpdate();
-                                                    return (int) promoted;
-                                                }
-                                                try {
-                                                    return m2.invoke(statement, a2);
-                                                } catch (InvocationTargetException e) {
-                                                    throw e.getCause();
-                                                }
-                                            });
-                                } else {
-                                    return result;
-                                }
-                            });
-                })) {
-            s.declare("q", QueueOptions.defaults());
-            s.publish("q", List.of(message()), InstantSource.fixed(Instant.EPOCH));
-            s.pull("q", 1, Duration.ofSeconds(1L), InstantSource.fixed(Instant.EPOCH));
-            Assertions.assertEquals(-promoted, s.counts("q").delayed(), "Delayed should match the expected value.");
-        }
+        Assertions.assertEquals(
+                -promoted,
+                SqliteJdbcProxies.pullWithLargePromotedCount(this.dir, promoted).delayed(),
+                "Delayed should match the expected value.");
     }
 
     @Test

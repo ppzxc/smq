@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.QueueOptions;
 import io.github.ppzxc.smq.Uncheck;
+import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.InstantSource;
 import java.util.List;
 import java.util.Map;
@@ -14,9 +16,12 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.Parameter;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -24,10 +29,29 @@ import org.junit.jupiter.params.provider.EnumSource;
 @ParameterizedClass
 @EnumSource(Durability.class)
 @Order(1)
-class StorageContractSqliteTest extends StorageContractTest {
+class StorageContractSqliteTest {
+
+    static final Instant T0 = Instant.parse("2026-01-01T00:00:00Z");
+
+    static final Duration LEASE = Duration.ofSeconds(10L);
+
+    @TempDir
+    Path dir;
+
+    Storage storage;
 
     @Parameter
     Durability durability = Durability.POWER_LOSS;
+
+    @BeforeEach
+    void openStorage() {
+        this.storage = StorageFactory.sqliteNew(durability).open(this.dir);
+    }
+
+    @AfterEach
+    void closeStorage() {
+        this.storage.close();
+    }
 
     @Test
     @DisplayName("꺼내기 쓰기 트랜잭션은 시계를 다시 읽는다 — check 1")
@@ -899,11 +923,6 @@ class StorageContractSqliteTest extends StorageContractTest {
         } finally {
             Thread.interrupted();
         }
-    }
-
-    @Override
-    StorageFactory factory() {
-        return StorageFactory.sqliteNew(durability);
     }
 
     private static @Nullable Object evaluatePmdArgument(final @Nullable Object value) {

@@ -2,6 +2,9 @@
 <policyExceptions>
     <scoped sourceSet="test" rule="PMD.CloseResource" approvedBy="ppzxc" reviewBy="2027-11-26">Test fixtures register and close their own resources, or run a process that is killed on purpose.</scoped>
     <scoped sourceSet="test" rule="PMD.AvoidCatchingGenericException" approvedBy="ppzxc" reviewBy="2027-11-26">Tests catch broad failures to roll back, forward worker errors to the test thread, or assert after an expected exception.</scoped>
+    <scoped sourceSet="test" rule="PMD.UnnecessaryWarningSuppression" approvedBy="ppzxc" reviewBy="2027-12-11">Tests use evaluate() helper methods that PMD misinterprets as unnecessary suppression targets.</scoped>
+    <scoped sourceSet="test" rule="PMD.UnitTestContainsTooManyAsserts" approvedBy="ppzxc" reviewBy="2027-12-11">Conformance tests verify multiple related assertions in sequence; splitting them would obscure the test scenario.</scoped>
+    <scoped sourceSet="test" rule="PMD.LocalVariableDeclarationShouldBeAtStartOfBlock" approvedBy="ppzxc" reviewBy="2027-12-11">Test variables are declared inline with their computed values for readability in multi-step scenarios.</scoped>
     <entry path="src/main/java/io/github/ppzxc/smq/Message.java" member="Message" rule="ArrayRecordComponent" approvedBy="ppzxc" reviewBy="2027-11-26">Payload is copied at construction and access.</entry>
     <entry path="src/main/java/io/github/ppzxc/smq/OutgoingMessage.java" member="OutgoingMessage" rule="ArrayRecordComponent" approvedBy="ppzxc" reviewBy="2027-11-26">Payload is copied at construction and access.</entry>
     <entry path="src/main/java/io/github/ppzxc/smq/PullWaiter.java" member="PullWaiter#attemptUnlessClosed(InterruptibleAttempt&lt;T&gt;)" rule="PMD.AvoidCatchingGenericException" approvedBy="ppzxc" reviewBy="2027-11-26">Any storage runtime failure becomes an empty result if closure raced with the attempt.</entry>

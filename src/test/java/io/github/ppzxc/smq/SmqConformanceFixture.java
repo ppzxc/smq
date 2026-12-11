@@ -1,6 +1,7 @@
 package io.github.ppzxc.smq;
 
 import io.github.ppzxc.smq.storage.StorageFactory;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -46,6 +47,14 @@ abstract class SmqConformanceFixture {
         settings = new BuilderSettings();
         settings.clock(this.clock);
         return this.register(settings);
+    }
+
+    static OutgoingMessage msg(final String s) {
+        return OutgoingMessage.of(s.getBytes(StandardCharsets.UTF_8));
+    }
+
+    static String text(final Message m) {
+        return new String(m.payload(), StandardCharsets.UTF_8);
     }
 
     @AfterEach

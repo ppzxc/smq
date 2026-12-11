@@ -7,7 +7,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 @ParameterizedClass
 @EnumSource(Durability.class)
-class SqliteSampleConformanceTest extends SmqConformanceTest {
+class SqliteSampleConformanceTest extends SmqConformanceFixture {
 
     @Parameter
     Durability durability = Durability.POWER_LOSS;

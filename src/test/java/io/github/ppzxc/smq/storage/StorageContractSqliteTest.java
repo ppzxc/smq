@@ -63,7 +63,6 @@ class StorageContractSqliteTest extends StorageContractTest {
                 assertionValue1Argument1, assertionValue1Argument2, "Lease deadline should match the expected value.");
     }
 
-    @Override
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 1")
     void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeased() throws Exception {
@@ -125,7 +124,6 @@ class StorageContractSqliteTest extends StorageContractTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 2")
-    @Override
     void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck2() throws Exception {
         final CountDownLatch locked;
         final CountDownLatch release;
@@ -186,7 +184,6 @@ class StorageContractSqliteTest extends StorageContractTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 3")
-    @Override
     void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck3() throws Exception {
         final CountDownLatch locked;
         final CountDownLatch release;
@@ -246,7 +243,6 @@ class StorageContractSqliteTest extends StorageContractTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 4")
-    @Override
     void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck4() throws Exception {
         final CountDownLatch locked;
         final CountDownLatch release;
@@ -308,8 +304,6 @@ class StorageContractSqliteTest extends StorageContractTest {
     }
 
     @Test
-    @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 5")
-    @Override
     void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck5() throws Exception {
         final CountDownLatch locked;
         final CountDownLatch release;

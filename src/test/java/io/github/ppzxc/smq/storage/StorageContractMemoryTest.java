@@ -7,23 +7,42 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.ppzxc.smq.MessageId;
 import io.github.ppzxc.smq.QueueOptions;
 import io.github.ppzxc.smq.storage.Disposition.Kind;
+import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.InstantSource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 @Order(1)
-class StorageContractMemoryTest extends StorageContractTest {
+class StorageContractMemoryTest {
 
-    @Override
-    StorageFactory factory() {
-        return StorageFactory.MEMORY;
+    static final Instant T0 = Instant.parse("2026-01-01T00:00:00Z");
+
+    static final Duration LEASE = Duration.ofSeconds(10L);
+
+    @TempDir
+    Path dir;
+
+    Storage storage;
+
+    @BeforeEach
+    void openStorage() {
+        this.storage = StorageFactory.MEMORY.open(this.dir);
+    }
+
+    @AfterEach
+    void closeStorage() {
+        this.storage.close();
     }
 
     @Test

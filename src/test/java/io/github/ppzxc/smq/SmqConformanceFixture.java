@@ -49,6 +49,14 @@ abstract class SmqConformanceFixture {
         return this.register(settings);
     }
 
+    static OutgoingMessage msg(final String s) {
+        return OutgoingMessage.of(s.getBytes(StandardCharsets.UTF_8));
+    }
+
+    static String text(final Message m) {
+        return new String(m.payload(), StandardCharsets.UTF_8);
+    }
+
     @AfterEach
     void closeAll() {
         this.opened.forEach(Smq::close);

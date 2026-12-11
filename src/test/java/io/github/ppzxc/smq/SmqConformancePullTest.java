@@ -3,7 +3,6 @@ package io.github.ppzxc.smq;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.ppzxc.smq.testing.InvalidPull;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -15,14 +14,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 @Timeout(60L)
 abstract class SmqConformancePullTest extends SmqConformanceFixture {
-
-    static OutgoingMessage msg(final String s) {
-        return OutgoingMessage.of(s.getBytes(StandardCharsets.UTF_8));
-    }
-
-    static String text(final Message m) {
-        return new String(m.payload(), StandardCharsets.UTF_8);
-    }
 
     @Test
     @DisplayName("pull은 id 순서로 최대 max개를 돌려주고 메타데이터를 담는다 — pull Respects Maximum Count")

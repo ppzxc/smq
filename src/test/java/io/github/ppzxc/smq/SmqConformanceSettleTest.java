@@ -10,7 +10,7 @@ import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-@SuppressWarnings({"PMD.UnitTestContainsTooManyAsserts", "PMD.UnitTestAssertionsShouldIncludeMessage"})
+@SuppressWarnings("PMD.UnitTestAssertionsShouldIncludeMessage")
 abstract class SmqConformanceSettleTest extends SmqConformanceFixture {
 
     @Test

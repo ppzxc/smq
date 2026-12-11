@@ -1,6 +1,5 @@
 package io.github.ppzxc.smq;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -12,11 +11,6 @@ import org.junit.jupiter.api.function.Executable;
 
 @Timeout(60L)
 abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixture {
-
-    static OutgoingMessage msg(final String s) {
-        return OutgoingMessage.of(s.getBytes(StandardCharsets.UTF_8));
-    }
-
     @Test
     @DisplayName("singleActiveConsumer가 저장되어 options와 재선언 비교에 반영된다 — check 1")
     void singleactiveconsumerIsStoredAndReflectedInTheComparisonBetweenOptionsAndReDeclarations() {

@@ -1,6 +1,5 @@
 package io.github.ppzxc.smq;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -20,14 +19,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 @DisplayName("Dead Letter Queue Tests")
 abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
-
-    static OutgoingMessage msg(final String s) {
-        return OutgoingMessage.of(s.getBytes(StandardCharsets.UTF_8));
-    }
-
-    static String text(final Message m) {
-        return new String(m.payload(), StandardCharsets.UTF_8);
-    }
 
     private static Throwable captureThrowable(final Executable action) {
         return Assertions.assertThrows(Throwable.class, action);

@@ -20,4 +20,8 @@
         <Class name="io.github.ppzxc.smq.testing.CenturyScenario"/>
         <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
     </Match>
+    <Match>
+        <Class name="io.github.ppzxc.smq.storage.testing.LeaseReferenceModel$ExpectedPull"/>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
 </FindBugsFilter>

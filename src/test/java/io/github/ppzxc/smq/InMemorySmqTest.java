@@ -8,7 +8,7 @@ import java.util.Arrays;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-class InMemorySmqTest extends SmqConformanceTest {
+class InMemorySmqTest extends SmqConformanceFixture {
 
     @Override
     StorageFactory factory() {

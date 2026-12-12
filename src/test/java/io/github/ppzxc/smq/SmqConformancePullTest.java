@@ -133,4 +133,96 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
         };
         assertThrows(IllegalArgumentException.class, call, "An invalid pull argument should be rejected.");
     }
+
+    @Test
+    @DisplayName("wait가 지나면 빈 청크이고 시계가 멈춰 있어도 돌아온다 — wait Returns No Messages")
+    void waitReturnsNoMessages() throws Exception {
+        final Queue q;
+        final Chunk c;
+        q = this.open().declare("q", QueueOptions.defaults());
+        System.nanoTime();
+        c = q.pull(1, Duration.ofMillis(50L));
+        assertTrue(c.messages().isEmpty(), "Messages should be empty.");
+    }
+
+    @Test
+    @DisplayName("wait가 지나면 빈 청크이고 시계가 멈춰 있어도 돌아온다 — empty Wait Has No Lease Deadline")
+    void emptyWaitHasNoLeaseDeadline() throws Exception {
+        final Queue q;
+        final Chunk c;
+        q = this.open().declare("q", QueueOptions.defaults());
+        System.nanoTime();
+        c = q.pull(1, Duration.ofMillis(50L));
+        assertNull(c.leaseDeadline(), "Lease deadline should be null.");
+    }
+
+    @Test
+    @DisplayName("wait가 지나면 빈 청크이고 시계가 멈춰 있어도 돌아온다 — empty Wait Finishes Within Timeout")
+    void emptyWaitFinishesWithinTimeout() throws Exception {
+        final Queue q;
+        final long start;
+        q = this.open().declare("q", QueueOptions.defaults());
+        start = System.nanoTime();
+        q.pull(1, Duration.ofMillis(50L));
+        assertTrue(
+                Duration.ofNanos(System.nanoTime() - start).toMillis() < 2000L, "To millis should be less than 2000.");
+    }
+
+    @Test
+    @DisplayName("빈 청크의 리스 기한과 빈 청크 연장의 기한은 null이다 — empty Chunk Has No Messages")
+    void emptyChunkHasNoMessages() throws Exception {
+        final Queue q;
+        final Chunk empty;
+        q = this.open().declare("q", QueueOptions.defaults());
+        empty = q.pull(1, Duration.ZERO);
+        assertTrue(empty.isEmpty(), "Empty should be empty.");
+    }
+
+    @Test
+    @DisplayName("빈 청크의 리스 기한과 빈 청크 연장의 기한은 null이다 — empty Chunk Has No Lease Deadline")
+    void emptyChunkHasNoLeaseDeadline() throws Exception {
+        final Queue q;
+        final Chunk empty;
+        q = this.open().declare("q", QueueOptions.defaults());
+        empty = q.pull(1, Duration.ZERO);
+        assertNull(empty.leaseDeadline(), "Lease deadline should be null.");
+    }
+
+    @Test
+    @DisplayName("리스 기한은 주입한 시계와 리스 시간으로 계산된다")
+    void defaultLeaseDeadlineUsesInjectedClock() throws Exception {
+        final Queue q;
+        q = this.open(Duration.ofSeconds(45L)).declare("q", QueueOptions.defaults());
+        q.publish(msg("a"));
+        assertEquals(
+                T0.plusSeconds(45L),
+                q.pull(1, Duration.ZERO).leaseDeadline(),
+                "Lease deadline should match the expected value.");
+    }
+
+    @Test
+    @DisplayName("지정한 리스 기한은 주입한 시계와 리스 시간으로 계산된다")
+    void explicitLeaseDeadlineUsesInjectedClock() throws Exception {
+        final Queue q;
+        q = this.open(Duration.ofSeconds(45L)).declare("q", QueueOptions.defaults());
+        q.publish(msg("a"));
+        q.pull(1, Duration.ZERO);
+        q.publish(msg("b"));
+        assertEquals(
+                T0.plusSeconds(7L),
+                q.pull(1, Duration.ZERO, Duration.ofSeconds(7L)).leaseDeadline(),
+                "Lease deadline should match the expected value.");
+    }
+
+    @Test
+    @DisplayName("기본 리스 시간은 30초")
+    void theDefaultLeaseTimeIs30Seconds() throws Exception {
+        final Queue q;
+        q = this.open().declare("q", QueueOptions.defaults());
+        q.publish(msg("a"));
+        assertEquals(
+                T0.plusSeconds(30L),
+                q.pull(1, Duration.ZERO).leaseDeadline(),
+                "Lease deadline should match the expected value.");
+    }
 }

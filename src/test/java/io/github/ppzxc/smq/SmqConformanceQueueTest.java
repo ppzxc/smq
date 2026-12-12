@@ -103,6 +103,76 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     }
 
     @Test
+    @DisplayName("counts는 준비 메시지 개수를 돌려준다 — before publish")
+    void readyCountIsZeroBeforePublish() throws Exception {
+        final Queue q;
+        q = this.open().declare("q", QueueOptions.defaults());
+        Assertions.assertEquals(0L, q.counts().ready(), "Ready should match the expected value.");
+        q.publish(List.of(msg("a"), msg("b"), msg("c")));
+        q.pull(2, Duration.ZERO);
+    }
+
+    @Test
+    @DisplayName("counts는 준비 메시지 개수를 돌려준다 — after publish")
+    void readyCountIncludesPublishedMessages() throws Exception {
+        final Queue q;
+        q = this.open().declare("q", QueueOptions.defaults());
+        q.publish(List.of(msg("a"), msg("b"), msg("c")));
+        Assertions.assertEquals(3L, q.counts().ready(), "Ready should match the expected value.");
+        q.pull(2, Duration.ZERO);
+    }
+
+    @Test
+    @DisplayName("counts는 준비 메시지 개수를 돌려준다 — after pull")
+    void readyCountExcludesPulledMessages() throws Exception {
+        final Queue q;
+        q = this.open().declare("q", QueueOptions.defaults());
+        q.publish(List.of(msg("a"), msg("b"), msg("c")));
+        q.pull(2, Duration.ZERO);
+        Assertions.assertEquals(1L, q.counts().ready(), "Ready should match the expected value.");
+    }
+
+    @Test
+    @DisplayName("큐마다 메시지가 분리된다 — other Queue Has No Ready Messages")
+    void otherQueueHasNoReadyMessages() throws Exception {
+        final Smq smq;
+        final Queue a;
+        final Queue b;
+        smq = this.open();
+        a = smq.declare("a", QueueOptions.defaults());
+        b = smq.declare("b", QueueOptions.defaults());
+        a.publish(msg("x"));
+        Assertions.assertEquals(0L, b.counts().ready(), "Ready should match the expected value.");
+    }
+
+    @Test
+    @DisplayName("큐마다 메시지가 분리된다 — other Queue Does Not Deliver Published Message")
+    void otherQueueDoesNotDeliverPublishedMessage() throws Exception {
+        final Smq smq;
+        final Queue a;
+        final Queue b;
+        smq = this.open();
+        a = smq.declare("a", QueueOptions.defaults());
+        b = smq.declare("b", QueueOptions.defaults());
+        a.publish(msg("x"));
+        Assertions.assertTrue(b.pull(1, Duration.ZERO).messages().isEmpty(), "Messages should be empty.");
+    }
+
+    @Test
+    @DisplayName("큐마다 메시지가 분리된다 — published Message Remains In Its Own Queue")
+    void publishedMessageRemainsInItsOwnQueue() throws Exception {
+        final Smq smq;
+        final Queue a;
+        final Queue b;
+        smq = this.open();
+        a = smq.declare("a", QueueOptions.defaults());
+        b = smq.declare("b", QueueOptions.defaults());
+        a.publish(msg("x"));
+        b.pull(1, Duration.ZERO);
+        Assertions.assertEquals(1, a.pull(1, Duration.ZERO).messages().size(), "Size should match the expected value.");
+    }
+
+    @Test
     @DisplayName("백년을 넘는 발행 지연은 거부한다")
     void publishDelaysExceeding100YearsAreRejected() {
         final Duration tooLong;
@@ -1371,6 +1441,167 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
                 .byMessage()
                 .get(freshChunk.messages().getFirst().id());
         Assertions.assertEquals(Outcome.OK, assertionValue7Argument2, "By message should match the expected value.");
+    }
+
+    @Test
+    @DisplayName("리스 기한 전에는 다시 꺼낼 수 없다")
+    void itCannotBeRetrievedBeforeTheLeasePeriodEnds() throws Exception {
+        final Queue q;
+        q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
+        q.publish(msg("a"));
+        q.pull(1, Duration.ZERO);
+        this.clock.advance(Duration.ofSeconds(9L));
+        Assertions.assertTrue(q.pull(1, Duration.ZERO).isEmpty(), "Pulled chunk should be empty.");
+    }
+
+    @Test
+    @DisplayName("리스가 만료된 메시지는 원래 id 자리로 돌아가 다시 꺼내지고 전달 횟수가 늘어난다 — expired Lease First Pull Starts At Delivery One")
+    void expiredLeaseFirstPullStartsAtDeliveryOne() throws Exception {
+        final Queue q;
+        final Chunk first;
+        q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
+        q.publish(List.of(msg("a"), msg("b"), msg("c")));
+        first = q.pull(2, Duration.ZERO);
+        Assertions.assertEquals(
+                List.of(1, 1),
+                first.messages().stream().map(Message::deliveryCount).toList(),
+                "Messages should match the expected value.");
+        this.clock.advance(Duration.ofSeconds(10L));
+        q.pull(10, Duration.ZERO);
+        this.clock.advance(Duration.ofSeconds(10L));
+        q.pull(10, Duration.ZERO);
+    }
+
+    @Test
+    @DisplayName("리스가 만료된 메시지는 원래 id 자리로 돌아가 다시 꺼내지고 전달 횟수가 늘어난다 — expired Lease Returns Messages In Original Id Order")
+    void expiredLeaseReturnsMessagesInOriginalIdOrder() throws Exception {
+        final Queue q;
+        final List<MessageId> ids;
+        final Chunk second;
+        q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
+        ids = q.publish(List.of(msg("a"), msg("b"), msg("c")));
+        q.pull(2, Duration.ZERO);
+        this.clock.advance(Duration.ofSeconds(10L));
+        second = q.pull(10, Duration.ZERO);
+        Assertions.assertEquals(
+                ids, second.messages().stream().map(Message::id).toList(), "Messages should match the expected value.");
+        this.clock.advance(Duration.ofSeconds(10L));
+        q.pull(10, Duration.ZERO);
+    }
+
+    @Test
+    @DisplayName("리스가 만료된 메시지는 원래 id 자리로 돌아가 다시 꺼내지고 전달 횟수가 늘어난다 — expired Lease Redelivery Counts Increase")
+    void expiredLeaseRedeliveryCountsIncrease() throws Exception {
+        final Queue q;
+        final Chunk second;
+        q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
+        q.publish(List.of(msg("a"), msg("b"), msg("c")));
+        q.pull(2, Duration.ZERO);
+        this.clock.advance(Duration.ofSeconds(10L));
+        second = q.pull(10, Duration.ZERO);
+        Assertions.assertEquals(
+                List.of(2, 2, 1),
+                second.messages().stream().map(Message::deliveryCount).toList(),
+                "Messages should match the expected value.");
+        this.clock.advance(Duration.ofSeconds(10L));
+        q.pull(10, Duration.ZERO);
+    }
+
+    @Test
+    @DisplayName("리스가 만료된 메시지는 원래 id 자리로 돌아가 다시 꺼내지고 전달 횟수가 늘어난다 — expired Lease Second Redelivery Counts Increase")
+    void expiredLeaseSecondRedeliveryCountsIncrease() throws Exception {
+        final Queue q;
+        final Chunk third;
+        q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
+        q.publish(List.of(msg("a"), msg("b"), msg("c")));
+        q.pull(2, Duration.ZERO);
+        this.clock.advance(Duration.ofSeconds(10L));
+        q.pull(10, Duration.ZERO);
+        this.clock.advance(Duration.ofSeconds(10L));
+        third = q.pull(10, Duration.ZERO);
+        Assertions.assertEquals(
+                List.of(3, 3, 2),
+                third.messages().stream().map(Message::deliveryCount).toList(),
+                "Messages should match the expected value.");
+    }
+
+    @Test
+    @DisplayName("counts는 리스 중 개수를 돌려주고 기한이 지난 리스도 다시 꺼내기 전까지는 리스 중으로 센다 — leased Counts After Pull")
+    void leasedCountsAfterPull() throws Exception {
+        final Queue q;
+        q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
+        q.publish(List.of(msg("a"), msg("b"), msg("c")));
+        q.pull(2, Duration.ZERO);
+        Assertions.assertEquals(new QueueCounts(1L, 2L, 0L), q.counts(), "Counts should match the expected value.");
+        this.clock.advance(Duration.ofSeconds(10L));
+        q.pull(1, Duration.ZERO);
+        q.pull(2, Duration.ZERO);
+    }
+
+    @Test
+    @DisplayName("counts는 리스 중 개수를 돌려주고 기한이 지난 리스도 다시 꺼내기 전까지는 리스 중으로 센다 — expired Leases Remain Counted Before Pull")
+    void expiredLeasesRemainCountedBeforePull() throws Exception {
+        final Queue q;
+        q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
+        q.publish(List.of(msg("a"), msg("b"), msg("c")));
+        q.pull(2, Duration.ZERO);
+        this.clock.advance(Duration.ofSeconds(10L));
+        Assertions.assertEquals(new QueueCounts(1L, 2L, 0L), q.counts(), "Counts should match the expected value.");
+        q.pull(1, Duration.ZERO);
+        q.pull(2, Duration.ZERO);
+    }
+
+    @Test
+    @DisplayName("counts는 리스 중 개수를 돌려주고 기한이 지난 리스도 다시 꺼내기 전까지는 리스 중으로 센다 — leased Counts After Redelivery")
+    void leasedCountsAfterRedelivery() throws Exception {
+        final Queue q;
+        q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
+        q.publish(List.of(msg("a"), msg("b"), msg("c")));
+        q.pull(2, Duration.ZERO);
+        this.clock.advance(Duration.ofSeconds(10L));
+        q.pull(1, Duration.ZERO);
+        Assertions.assertEquals(new QueueCounts(1L, 2L, 0L), q.counts(), "Counts should match the expected value.");
+        q.pull(2, Duration.ZERO);
+    }
+
+    @Test
+    @DisplayName("counts는 리스 중 개수를 돌려주고 기한이 지난 리스도 다시 꺼내기 전까지는 리스 중으로 센다 — leased Counts After All Messages Pulled")
+    void leasedCountsAfterAllMessagesPulled() throws Exception {
+        final Queue q;
+        q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
+        q.publish(List.of(msg("a"), msg("b"), msg("c")));
+        q.pull(2, Duration.ZERO);
+        this.clock.advance(Duration.ofSeconds(10L));
+        q.pull(1, Duration.ZERO);
+        q.pull(2, Duration.ZERO);
+        Assertions.assertEquals(new QueueCounts(0L, 3L, 0L), q.counts(), "Counts should match the expected value.");
+    }
+
+    @Test
+    @DisplayName("pull에서 덮어쓴 리스 시간이 청크의 기한과 만료 시점에 반영된다 — explicit Pull Lease Determines Deadline")
+    void explicitPullLeaseDeterminesDeadline() throws Exception {
+        final Queue q;
+        final Chunk c;
+        q = this.open(Duration.ofSeconds(60L)).declare("q", QueueOptions.defaults());
+        q.publish(msg("a"));
+        c = q.pull(1, Duration.ZERO, Duration.ofSeconds(5L));
+        Assertions.assertEquals(
+                T0.plusSeconds(5L), c.leaseDeadline(), "Lease deadline should match the expected value.");
+        this.clock.advance(Duration.ofSeconds(5L));
+    }
+
+    @Test
+    @DisplayName("pull에서 덮어쓴 리스 시간이 청크의 기한과 만료 시점에 반영된다 — explicit Pull Lease Determines Expiry")
+    void explicitPullLeaseDeterminesExpiry() throws Exception {
+        final Queue q;
+        q = this.open(Duration.ofSeconds(60L)).declare("q", QueueOptions.defaults());
+        q.publish(msg("a"));
+        q.pull(1, Duration.ZERO, Duration.ofSeconds(5L));
+        this.clock.advance(Duration.ofSeconds(5L));
+        Assertions.assertEquals(
+                2,
+                q.pull(1, Duration.ZERO).messages().getFirst().deliveryCount(),
+                "Delivery count should match the expected value.");
     }
 
     private static Throwable captureThrowable(final Runnable code) {

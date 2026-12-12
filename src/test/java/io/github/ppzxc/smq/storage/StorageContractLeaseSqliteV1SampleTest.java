@@ -9,7 +9,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 @ParameterizedClass
 @EnumSource(Durability.class)
 @Order(1)
-class StorageContractSqliteV1SampleTest extends StorageContractTest {
+class StorageContractLeaseSqliteV1SampleTest extends StorageContractLeaseTest {
 
     @Parameter
     Durability durability = Durability.POWER_LOSS;

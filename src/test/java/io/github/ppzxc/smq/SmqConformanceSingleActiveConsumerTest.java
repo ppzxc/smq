@@ -14,197 +14,197 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
     @Test
     @DisplayName("singleActiveConsumer가 저장되어 options와 재선언 비교에 반영된다 — check 1")
     void singleactiveconsumerIsStoredAndReflectedInTheComparisonBetweenOptionsAndReDeclarations() {
-        final Smq smq;
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        smq = this.open();
-        single = QueueOptions.defaults().singleActiveConsumer(true);
-        q = smq.declare("ordered", single);
-        final var assertionValue7Argument1 = q.options().singleActiveConsumer();
-        Assertions.assertTrue(assertionValue7Argument1, "Single active consumer mode should be enabled.");
-        final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue6Argument1);
-        final var assertionValue5Argument2 = smq.declare("ordered", single).options();
-        evaluatePmdArgument(assertionValue5Argument2);
-        final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-        e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
-        final var assertionValue3Argument2 = e.existing();
-        evaluatePmdArgument(assertionValue3Argument2);
-        final var assertionValue2Argument1 =
-                smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue2Argument1);
-        final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
-        evaluatePmdArgument(assertionValue1);
+        try (Smq smq = this.open()) {
+            single = QueueOptions.defaults().singleActiveConsumer(true);
+            q = smq.declare("ordered", single);
+            final var assertionValue7Argument1 = q.options().singleActiveConsumer();
+            Assertions.assertTrue(assertionValue7Argument1, "Single active consumer mode should be enabled.");
+            final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue6Argument1);
+            final var assertionValue5Argument2 = smq.declare("ordered", single).options();
+            evaluatePmdArgument(assertionValue5Argument2);
+            final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
+            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+            final var assertionValue3Argument2 = e.existing();
+            evaluatePmdArgument(assertionValue3Argument2);
+            final var assertionValue2Argument1 =
+                    smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue2Argument1);
+            final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
+            evaluatePmdArgument(assertionValue1);
+        }
     }
 
     @Test
     @DisplayName("singleActiveConsumer가 저장되어 options와 재선언 비교에 반영된다 — check 2")
     void singleactiveconsumerIsStoredAndReflectedInTheComparisonBetweenOptionsAndReDeclarationsCheck2() {
-        final Smq smq;
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        smq = this.open();
-        single = QueueOptions.defaults().singleActiveConsumer(true);
-        q = smq.declare("ordered", single);
-        final var assertionValue7Argument1 = q.options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue7Argument1);
-        final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
-        Assertions.assertTrue(assertionValue6Argument1, "Single active consumer mode should be enabled.");
-        final var assertionValue5Argument2 = smq.declare("ordered", single).options();
-        evaluatePmdArgument(assertionValue5Argument2);
-        final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-        e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
-        final var assertionValue3Argument2 = e.existing();
-        evaluatePmdArgument(assertionValue3Argument2);
-        final var assertionValue2Argument1 =
-                smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue2Argument1);
-        final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
-        evaluatePmdArgument(assertionValue1);
+        try (Smq smq = this.open()) {
+            single = QueueOptions.defaults().singleActiveConsumer(true);
+            q = smq.declare("ordered", single);
+            final var assertionValue7Argument1 = q.options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue7Argument1);
+            final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
+            Assertions.assertTrue(assertionValue6Argument1, "Single active consumer mode should be enabled.");
+            final var assertionValue5Argument2 = smq.declare("ordered", single).options();
+            evaluatePmdArgument(assertionValue5Argument2);
+            final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
+            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+            final var assertionValue3Argument2 = e.existing();
+            evaluatePmdArgument(assertionValue3Argument2);
+            final var assertionValue2Argument1 =
+                    smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue2Argument1);
+            final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
+            evaluatePmdArgument(assertionValue1);
+        }
     }
 
     @Test
     @DisplayName("singleActiveConsumer가 저장되어 options와 재선언 비교에 반영된다 — check 3")
     void singleactiveconsumerIsStoredAndReflectedInTheComparisonBetweenOptionsAndReDeclarationsCheck3() {
-        final Smq smq;
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        smq = this.open();
-        single = QueueOptions.defaults().singleActiveConsumer(true);
-        q = smq.declare("ordered", single);
-        final var assertionValue7Argument1 = q.options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue7Argument1);
-        final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue6Argument1);
-        final var assertionValue5Argument2 = smq.declare("ordered", single).options();
-        Assertions.assertEquals(single, assertionValue5Argument2, "Options should match the expected value.");
-        final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-        e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
-        final var assertionValue3Argument2 = e.existing();
-        evaluatePmdArgument(assertionValue3Argument2);
-        final var assertionValue2Argument1 =
-                smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue2Argument1);
-        final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
-        evaluatePmdArgument(assertionValue1);
+        try (Smq smq = this.open()) {
+            single = QueueOptions.defaults().singleActiveConsumer(true);
+            q = smq.declare("ordered", single);
+            final var assertionValue7Argument1 = q.options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue7Argument1);
+            final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue6Argument1);
+            final var assertionValue5Argument2 = smq.declare("ordered", single).options();
+            Assertions.assertEquals(single, assertionValue5Argument2, "Options should match the expected value.");
+            final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
+            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+            final var assertionValue3Argument2 = e.existing();
+            evaluatePmdArgument(assertionValue3Argument2);
+            final var assertionValue2Argument1 =
+                    smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue2Argument1);
+            final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
+            evaluatePmdArgument(assertionValue1);
+        }
     }
 
     @Test
     @DisplayName("singleActiveConsumer가 저장되어 options와 재선언 비교에 반영된다 — check 4")
     void singleactiveconsumerIsStoredAndReflectedInTheComparisonBetweenOptionsAndReDeclarationsCheck4() {
-        final Smq smq;
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        smq = this.open();
-        single = QueueOptions.defaults().singleActiveConsumer(true);
-        q = smq.declare("ordered", single);
-        final var assertionValue7Argument1 = q.options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue7Argument1);
-        final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue6Argument1);
-        final var assertionValue5Argument2 = smq.declare("ordered", single).options();
-        evaluatePmdArgument(assertionValue5Argument2);
-        final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-        Assertions.assertInstanceOf(
-                QueueDeclarationConflictException.class,
-                assertionValue4,
-                "Declare should throw QueueDeclarationConflictException.");
-        e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
-        final var assertionValue3Argument2 = e.existing();
-        evaluatePmdArgument(assertionValue3Argument2);
-        final var assertionValue2Argument1 =
-                smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue2Argument1);
-        final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
-        evaluatePmdArgument(assertionValue1);
+        try (Smq smq = this.open()) {
+            single = QueueOptions.defaults().singleActiveConsumer(true);
+            q = smq.declare("ordered", single);
+            final var assertionValue7Argument1 = q.options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue7Argument1);
+            final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue6Argument1);
+            final var assertionValue5Argument2 = smq.declare("ordered", single).options();
+            evaluatePmdArgument(assertionValue5Argument2);
+            final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
+            Assertions.assertInstanceOf(
+                    QueueDeclarationConflictException.class,
+                    assertionValue4,
+                    "Declare should throw QueueDeclarationConflictException.");
+            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+            final var assertionValue3Argument2 = e.existing();
+            evaluatePmdArgument(assertionValue3Argument2);
+            final var assertionValue2Argument1 =
+                    smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue2Argument1);
+            final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
+            evaluatePmdArgument(assertionValue1);
+        }
     }
 
     @Test
     @DisplayName("singleActiveConsumer가 저장되어 options와 재선언 비교에 반영된다 — check 5")
     void singleactiveconsumerIsStoredAndReflectedInTheComparisonBetweenOptionsAndReDeclarationsCheck5() {
-        final Smq smq;
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        smq = this.open();
-        single = QueueOptions.defaults().singleActiveConsumer(true);
-        q = smq.declare("ordered", single);
-        final var assertionValue7Argument1 = q.options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue7Argument1);
-        final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue6Argument1);
-        final var assertionValue5Argument2 = smq.declare("ordered", single).options();
-        evaluatePmdArgument(assertionValue5Argument2);
-        final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-        e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
-        final var assertionValue3Argument2 = e.existing();
-        Assertions.assertEquals(single, assertionValue3Argument2, "Existing should match the expected value.");
-        final var assertionValue2Argument1 =
-                smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue2Argument1);
-        final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
-        evaluatePmdArgument(assertionValue1);
+        try (Smq smq = this.open()) {
+            single = QueueOptions.defaults().singleActiveConsumer(true);
+            q = smq.declare("ordered", single);
+            final var assertionValue7Argument1 = q.options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue7Argument1);
+            final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue6Argument1);
+            final var assertionValue5Argument2 = smq.declare("ordered", single).options();
+            evaluatePmdArgument(assertionValue5Argument2);
+            final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
+            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+            final var assertionValue3Argument2 = e.existing();
+            Assertions.assertEquals(single, assertionValue3Argument2, "Existing should match the expected value.");
+            final var assertionValue2Argument1 =
+                    smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue2Argument1);
+            final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
+            evaluatePmdArgument(assertionValue1);
+        }
     }
 
     @Test
     @DisplayName("singleActiveConsumer가 저장되어 options와 재선언 비교에 반영된다 — check 6")
     void singleactiveconsumerIsStoredAndReflectedInTheComparisonBetweenOptionsAndReDeclarationsCheck6() {
-        final Smq smq;
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        smq = this.open();
-        single = QueueOptions.defaults().singleActiveConsumer(true);
-        q = smq.declare("ordered", single);
-        final var assertionValue7Argument1 = q.options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue7Argument1);
-        final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue6Argument1);
-        final var assertionValue5Argument2 = smq.declare("ordered", single).options();
-        evaluatePmdArgument(assertionValue5Argument2);
-        final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-        e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
-        final var assertionValue3Argument2 = e.existing();
-        evaluatePmdArgument(assertionValue3Argument2);
-        final var assertionValue2Argument1 =
-                smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
-        Assertions.assertFalse(assertionValue2Argument1, "Single active consumer mode should be disabled.");
-        final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
-        evaluatePmdArgument(assertionValue1);
+        try (Smq smq = this.open()) {
+            single = QueueOptions.defaults().singleActiveConsumer(true);
+            q = smq.declare("ordered", single);
+            final var assertionValue7Argument1 = q.options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue7Argument1);
+            final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue6Argument1);
+            final var assertionValue5Argument2 = smq.declare("ordered", single).options();
+            evaluatePmdArgument(assertionValue5Argument2);
+            final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
+            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+            final var assertionValue3Argument2 = e.existing();
+            evaluatePmdArgument(assertionValue3Argument2);
+            final var assertionValue2Argument1 =
+                    smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
+            Assertions.assertFalse(assertionValue2Argument1, "Single active consumer mode should be disabled.");
+            final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
+            evaluatePmdArgument(assertionValue1);
+        }
     }
 
     @Test
     @DisplayName("singleActiveConsumer가 저장되어 options와 재선언 비교에 반영된다 — check 7")
     void singleactiveconsumerIsStoredAndReflectedInTheComparisonBetweenOptionsAndReDeclarationsCheck7() {
-        final Smq smq;
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        smq = this.open();
-        single = QueueOptions.defaults().singleActiveConsumer(true);
-        q = smq.declare("ordered", single);
-        final var assertionValue7Argument1 = q.options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue7Argument1);
-        final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue6Argument1);
-        final var assertionValue5Argument2 = smq.declare("ordered", single).options();
-        evaluatePmdArgument(assertionValue5Argument2);
-        final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-        e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
-        final var assertionValue3Argument2 = e.existing();
-        evaluatePmdArgument(assertionValue3Argument2);
-        final var assertionValue2Argument1 =
-                smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue2Argument1);
-        final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
-        Assertions.assertInstanceOf(
-                QueueDeclarationConflictException.class,
-                assertionValue1,
-                "Declare should throw QueueDeclarationConflictException.");
+        try (Smq smq = this.open()) {
+            single = QueueOptions.defaults().singleActiveConsumer(true);
+            q = smq.declare("ordered", single);
+            final var assertionValue7Argument1 = q.options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue7Argument1);
+            final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue6Argument1);
+            final var assertionValue5Argument2 = smq.declare("ordered", single).options();
+            evaluatePmdArgument(assertionValue5Argument2);
+            final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
+            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+            final var assertionValue3Argument2 = e.existing();
+            evaluatePmdArgument(assertionValue3Argument2);
+            final var assertionValue2Argument1 =
+                    smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue2Argument1);
+            final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
+            Assertions.assertInstanceOf(
+                    QueueDeclarationConflictException.class,
+                    assertionValue1,
+                    "Declare should throw QueueDeclarationConflictException.");
+        }
     }
 
     @Test

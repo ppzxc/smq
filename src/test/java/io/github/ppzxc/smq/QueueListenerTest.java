@@ -307,38 +307,36 @@ class QueueListenerTest {
 
     @Test
     void synchronousListenerReportsSettlementFailureAfterQueueCloses() throws Exception {
-        final Smq smq;
         final Queue queue;
         final CountDownLatch started;
         final CountDownLatch release;
         final CountDownLatch failed;
         final ListenerOptions options;
-        final QueueListener listener;
-        smq = Smq.inMemory().open();
-        queue = smq.declare("q", QueueOptions.defaults());
-        started = new CountDownLatch(1);
-        release = new CountDownLatch(1);
-        failed = new CountDownLatch(1);
-        options = options(Duration.ofSeconds(30), new ListenerObserver() {
-            @Override
-            public void onError(final @NonNull Throwable error) {
-                failed.countDown();
-            }
-        });
-        queue.publish(OutgoingMessage.of(new byte[] {1}));
-        listener = queue.listen(options, message -> {
-            started.countDown();
-            await(release);
-        });
+        try (Smq smq = Smq.inMemory().open()) {
+            queue = smq.declare("q", QueueOptions.defaults());
+            started = new CountDownLatch(1);
+            release = new CountDownLatch(1);
+            failed = new CountDownLatch(1);
+            options = options(Duration.ofSeconds(30), new ListenerObserver() {
+                @Override
+                public void onError(final @NonNull Throwable error) {
+                    failed.countDown();
+                }
+            });
+            queue.publish(OutgoingMessage.of(new byte[] {1}));
+            try (QueueListener listener = queue.listen(options, message -> {
+                started.countDown();
+                await(release);
+            })) {
 
-        await(started);
-        smq.close();
-        release.countDown();
-        try (listener) {
-            await(failed);
-            listener.close();
+                await(started);
+                smq.close();
+                release.countDown();
+                await(failed);
+                listener.close();
+                assertEquals(0, failed.getCount(), "settlement failure must reach the observer");
+            }
         }
-        assertEquals(0, failed.getCount(), "settlement failure must reach the observer");
     }
 
     @Test
@@ -358,15 +356,15 @@ class QueueListenerTest {
     void closeRestoresInterruptAfterDrainingWorkers() {
         final Smq smq;
         final Queue queue;
-        final QueueListener listener;
         smq = Smq.inMemory().open();
         try (smq) {
             queue = smq.declare("q", QueueOptions.defaults());
-            listener = queue.listen(ListenerOptions.defaults(), message -> {});
-            Thread.currentThread().interrupt();
-            listener.close();
-            assertTrue(Thread.currentThread().isInterrupted(), "close must restore interrupt status");
-            Thread.interrupted();
+            try (QueueListener listener = queue.listen(ListenerOptions.defaults(), message -> {})) {
+                Thread.currentThread().interrupt();
+                listener.close();
+                assertTrue(Thread.currentThread().isInterrupted(), "close must restore interrupt status");
+                Thread.interrupted();
+            }
         }
     }
 
@@ -374,14 +372,14 @@ class QueueListenerTest {
     void emptyQueueListenerClosesAfterAnEmptyPull() throws Exception {
         final Smq smq;
         final Queue queue;
-        final QueueListener listener;
         smq = Smq.inMemory().open();
         try (smq) {
             queue = smq.declare("q", QueueOptions.defaults());
-            listener = queue.listen(ListenerOptions.defaults(), message -> {});
-            Thread.sleep(300);
-            listener.close();
-            assertEquals(0, queue.counts().ready(), "empty listener must leave queue empty");
+            try (QueueListener listener = queue.listen(ListenerOptions.defaults(), message -> {})) {
+                Thread.sleep(300);
+                listener.close();
+                assertEquals(0, queue.counts().ready(), "empty listener must leave queue empty");
+            }
         }
     }
 

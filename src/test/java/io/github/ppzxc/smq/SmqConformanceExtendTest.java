@@ -511,31 +511,31 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
     void
             ifYouSettleOrExtendWithAChunkFromAnotherQueueAnIllegalArgumentExceptionIsThrownAndTheLeaseOfTheOriginalQueueRemainsUnchangedCheck1()
                     throws Exception {
-        final Smq smq;
         final Queue a;
         final Queue b;
         final Chunk fromA;
         final Chunk emptyFromB;
         final Settlement emptySettlement;
         final Throwable assertionValue1;
-        smq = this.open(Duration.ofSeconds(10L));
-        a = smq.declare("a", QueueOptions.defaults());
-        b = smq.declare("b", QueueOptions.defaults());
-        a.publish(msg("x"));
-        fromA = a.pull(1, Duration.ZERO);
-        emptyFromB = b.pull(1, Duration.ZERO);
-        emptySettlement = emptyFromB.settle().build();
-        assertionValue1 = captureThrowable(() -> b.settle(fromA.ackAll()));
-        Assertions.assertInstanceOf(
-                IllegalArgumentException.class, assertionValue1, "Settle should throw IllegalArgumentException.");
-        evaluate(captureThrowable(() -> b.extend(fromA, Duration.ofSeconds(100L))));
-        evaluate(captureThrowable(() -> a.settle(emptySettlement)));
-        evaluate(captureThrowable(() -> a.extend(emptyFromB, Duration.ofSeconds(1L))));
-        evaluate(new QueueCounts(0L, 1L, 0L));
-        this.clock.advance(Duration.ofSeconds(10L));
-        evaluate(new QueueCounts(0L, 1L, 0L));
-        evaluate(a.settle(fromA.ackAll()).allOk());
-        evaluate(new QueueCounts(0L, 0L, 0L));
+        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+            a = smq.declare("a", QueueOptions.defaults());
+            b = smq.declare("b", QueueOptions.defaults());
+            a.publish(msg("x"));
+            fromA = a.pull(1, Duration.ZERO);
+            emptyFromB = b.pull(1, Duration.ZERO);
+            emptySettlement = emptyFromB.settle().build();
+            assertionValue1 = captureThrowable(() -> b.settle(fromA.ackAll()));
+            Assertions.assertInstanceOf(
+                    IllegalArgumentException.class, assertionValue1, "Settle should throw IllegalArgumentException.");
+            evaluate(captureThrowable(() -> b.extend(fromA, Duration.ofSeconds(100L))));
+            evaluate(captureThrowable(() -> a.settle(emptySettlement)));
+            evaluate(captureThrowable(() -> a.extend(emptyFromB, Duration.ofSeconds(1L))));
+            evaluate(new QueueCounts(0L, 1L, 0L));
+            this.clock.advance(Duration.ofSeconds(10L));
+            evaluate(new QueueCounts(0L, 1L, 0L));
+            evaluate(a.settle(fromA.ackAll()).allOk());
+            evaluate(new QueueCounts(0L, 0L, 0L));
+        }
     }
 
     @Test
@@ -543,31 +543,31 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
     void
             ifYouSettleOrExtendWithAChunkFromAnotherQueueAnIllegalArgumentExceptionIsThrownAndTheLeaseOfTheOriginalQueueRemainsUnchangedCheck2()
                     throws Exception {
-        final Smq smq;
         final Queue a;
         final Queue b;
         final Chunk fromA;
         final Chunk emptyFromB;
         final Settlement emptySettlement;
         final Throwable assertionValue2;
-        smq = this.open(Duration.ofSeconds(10L));
-        a = smq.declare("a", QueueOptions.defaults());
-        b = smq.declare("b", QueueOptions.defaults());
-        a.publish(msg("x"));
-        fromA = a.pull(1, Duration.ZERO);
-        emptyFromB = b.pull(1, Duration.ZERO);
-        emptySettlement = emptyFromB.settle().build();
-        evaluate(captureThrowable(() -> b.settle(fromA.ackAll())));
-        assertionValue2 = captureThrowable(() -> b.extend(fromA, Duration.ofSeconds(100L)));
-        Assertions.assertInstanceOf(
-                IllegalArgumentException.class, assertionValue2, "Extend should throw IllegalArgumentException.");
-        evaluate(captureThrowable(() -> a.settle(emptySettlement)));
-        evaluate(captureThrowable(() -> a.extend(emptyFromB, Duration.ofSeconds(1L))));
-        evaluate(new QueueCounts(0L, 1L, 0L));
-        this.clock.advance(Duration.ofSeconds(10L));
-        evaluate(new QueueCounts(0L, 1L, 0L));
-        evaluate(a.settle(fromA.ackAll()).allOk());
-        evaluate(new QueueCounts(0L, 0L, 0L));
+        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+            a = smq.declare("a", QueueOptions.defaults());
+            b = smq.declare("b", QueueOptions.defaults());
+            a.publish(msg("x"));
+            fromA = a.pull(1, Duration.ZERO);
+            emptyFromB = b.pull(1, Duration.ZERO);
+            emptySettlement = emptyFromB.settle().build();
+            evaluate(captureThrowable(() -> b.settle(fromA.ackAll())));
+            assertionValue2 = captureThrowable(() -> b.extend(fromA, Duration.ofSeconds(100L)));
+            Assertions.assertInstanceOf(
+                    IllegalArgumentException.class, assertionValue2, "Extend should throw IllegalArgumentException.");
+            evaluate(captureThrowable(() -> a.settle(emptySettlement)));
+            evaluate(captureThrowable(() -> a.extend(emptyFromB, Duration.ofSeconds(1L))));
+            evaluate(new QueueCounts(0L, 1L, 0L));
+            this.clock.advance(Duration.ofSeconds(10L));
+            evaluate(new QueueCounts(0L, 1L, 0L));
+            evaluate(a.settle(fromA.ackAll()).allOk());
+            evaluate(new QueueCounts(0L, 0L, 0L));
+        }
     }
 
     @Test
@@ -575,31 +575,31 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
     void
             ifYouSettleOrExtendWithAChunkFromAnotherQueueAnIllegalArgumentExceptionIsThrownAndTheLeaseOfTheOriginalQueueRemainsUnchangedCheck3()
                     throws Exception {
-        final Smq smq;
         final Queue a;
         final Queue b;
         final Chunk fromA;
         final Chunk emptyFromB;
         final Settlement emptySettlement;
         final Throwable assertionValue3;
-        smq = this.open(Duration.ofSeconds(10L));
-        a = smq.declare("a", QueueOptions.defaults());
-        b = smq.declare("b", QueueOptions.defaults());
-        a.publish(msg("x"));
-        fromA = a.pull(1, Duration.ZERO);
-        emptyFromB = b.pull(1, Duration.ZERO);
-        emptySettlement = emptyFromB.settle().build();
-        evaluate(captureThrowable(() -> b.settle(fromA.ackAll())));
-        evaluate(captureThrowable(() -> b.extend(fromA, Duration.ofSeconds(100L))));
-        assertionValue3 = captureThrowable(() -> a.settle(emptySettlement));
-        Assertions.assertInstanceOf(
-                IllegalArgumentException.class, assertionValue3, "Settle should throw IllegalArgumentException.");
-        evaluate(captureThrowable(() -> a.extend(emptyFromB, Duration.ofSeconds(1L))));
-        evaluate(new QueueCounts(0L, 1L, 0L));
-        this.clock.advance(Duration.ofSeconds(10L));
-        evaluate(new QueueCounts(0L, 1L, 0L));
-        evaluate(a.settle(fromA.ackAll()).allOk());
-        evaluate(new QueueCounts(0L, 0L, 0L));
+        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+            a = smq.declare("a", QueueOptions.defaults());
+            b = smq.declare("b", QueueOptions.defaults());
+            a.publish(msg("x"));
+            fromA = a.pull(1, Duration.ZERO);
+            emptyFromB = b.pull(1, Duration.ZERO);
+            emptySettlement = emptyFromB.settle().build();
+            evaluate(captureThrowable(() -> b.settle(fromA.ackAll())));
+            evaluate(captureThrowable(() -> b.extend(fromA, Duration.ofSeconds(100L))));
+            assertionValue3 = captureThrowable(() -> a.settle(emptySettlement));
+            Assertions.assertInstanceOf(
+                    IllegalArgumentException.class, assertionValue3, "Settle should throw IllegalArgumentException.");
+            evaluate(captureThrowable(() -> a.extend(emptyFromB, Duration.ofSeconds(1L))));
+            evaluate(new QueueCounts(0L, 1L, 0L));
+            this.clock.advance(Duration.ofSeconds(10L));
+            evaluate(new QueueCounts(0L, 1L, 0L));
+            evaluate(a.settle(fromA.ackAll()).allOk());
+            evaluate(new QueueCounts(0L, 0L, 0L));
+        }
     }
 
     @Test
@@ -607,31 +607,31 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
     void
             ifYouSettleOrExtendWithAChunkFromAnotherQueueAnIllegalArgumentExceptionIsThrownAndTheLeaseOfTheOriginalQueueRemainsUnchangedCheck4()
                     throws Exception {
-        final Smq smq;
         final Queue a;
         final Queue b;
         final Chunk fromA;
         final Chunk emptyFromB;
         final Settlement emptySettlement;
         final Throwable assertionValue4;
-        smq = this.open(Duration.ofSeconds(10L));
-        a = smq.declare("a", QueueOptions.defaults());
-        b = smq.declare("b", QueueOptions.defaults());
-        a.publish(msg("x"));
-        fromA = a.pull(1, Duration.ZERO);
-        emptyFromB = b.pull(1, Duration.ZERO);
-        emptySettlement = emptyFromB.settle().build();
-        evaluate(captureThrowable(() -> b.settle(fromA.ackAll())));
-        evaluate(captureThrowable(() -> b.extend(fromA, Duration.ofSeconds(100L))));
-        evaluate(captureThrowable(() -> a.settle(emptySettlement)));
-        assertionValue4 = captureThrowable(() -> a.extend(emptyFromB, Duration.ofSeconds(1L)));
-        Assertions.assertInstanceOf(
-                IllegalArgumentException.class, assertionValue4, "Extend should throw IllegalArgumentException.");
-        evaluate(new QueueCounts(0L, 1L, 0L));
-        this.clock.advance(Duration.ofSeconds(10L));
-        evaluate(new QueueCounts(0L, 1L, 0L));
-        evaluate(a.settle(fromA.ackAll()).allOk());
-        evaluate(new QueueCounts(0L, 0L, 0L));
+        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+            a = smq.declare("a", QueueOptions.defaults());
+            b = smq.declare("b", QueueOptions.defaults());
+            a.publish(msg("x"));
+            fromA = a.pull(1, Duration.ZERO);
+            emptyFromB = b.pull(1, Duration.ZERO);
+            emptySettlement = emptyFromB.settle().build();
+            evaluate(captureThrowable(() -> b.settle(fromA.ackAll())));
+            evaluate(captureThrowable(() -> b.extend(fromA, Duration.ofSeconds(100L))));
+            evaluate(captureThrowable(() -> a.settle(emptySettlement)));
+            assertionValue4 = captureThrowable(() -> a.extend(emptyFromB, Duration.ofSeconds(1L)));
+            Assertions.assertInstanceOf(
+                    IllegalArgumentException.class, assertionValue4, "Extend should throw IllegalArgumentException.");
+            evaluate(new QueueCounts(0L, 1L, 0L));
+            this.clock.advance(Duration.ofSeconds(10L));
+            evaluate(new QueueCounts(0L, 1L, 0L));
+            evaluate(a.settle(fromA.ackAll()).allOk());
+            evaluate(new QueueCounts(0L, 0L, 0L));
+        }
     }
 
     @Test
@@ -639,7 +639,6 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
     void
             ifYouSettleOrExtendWithAChunkFromAnotherQueueAnIllegalArgumentExceptionIsThrownAndTheLeaseOfTheOriginalQueueRemainsUnchangedCheck5()
                     throws Exception {
-        final Smq smq;
         final Queue a;
         final Queue b;
         final Chunk fromA;
@@ -647,25 +646,26 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
         final Settlement emptySettlement;
         final QueueCounts assertionValue5Argument1;
         final QueueCounts assertionValue5Argument2;
-        smq = this.open(Duration.ofSeconds(10L));
-        a = smq.declare("a", QueueOptions.defaults());
-        b = smq.declare("b", QueueOptions.defaults());
-        a.publish(msg("x"));
-        fromA = a.pull(1, Duration.ZERO);
-        emptyFromB = b.pull(1, Duration.ZERO);
-        emptySettlement = emptyFromB.settle().build();
-        evaluate(captureThrowable(() -> b.settle(fromA.ackAll())));
-        evaluate(captureThrowable(() -> b.extend(fromA, Duration.ofSeconds(100L))));
-        evaluate(captureThrowable(() -> a.settle(emptySettlement)));
-        evaluate(captureThrowable(() -> a.extend(emptyFromB, Duration.ofSeconds(1L))));
-        assertionValue5Argument1 = new QueueCounts(0L, 1L, 0L);
-        assertionValue5Argument2 = a.counts();
-        Assertions.assertEquals(
-                assertionValue5Argument1, assertionValue5Argument2, "Counts should match the expected value.");
-        this.clock.advance(Duration.ofSeconds(10L));
-        evaluate(new QueueCounts(0L, 1L, 0L));
-        evaluate(a.settle(fromA.ackAll()).allOk());
-        evaluate(new QueueCounts(0L, 0L, 0L));
+        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+            a = smq.declare("a", QueueOptions.defaults());
+            b = smq.declare("b", QueueOptions.defaults());
+            a.publish(msg("x"));
+            fromA = a.pull(1, Duration.ZERO);
+            emptyFromB = b.pull(1, Duration.ZERO);
+            emptySettlement = emptyFromB.settle().build();
+            evaluate(captureThrowable(() -> b.settle(fromA.ackAll())));
+            evaluate(captureThrowable(() -> b.extend(fromA, Duration.ofSeconds(100L))));
+            evaluate(captureThrowable(() -> a.settle(emptySettlement)));
+            evaluate(captureThrowable(() -> a.extend(emptyFromB, Duration.ofSeconds(1L))));
+            assertionValue5Argument1 = new QueueCounts(0L, 1L, 0L);
+            assertionValue5Argument2 = a.counts();
+            Assertions.assertEquals(
+                    assertionValue5Argument1, assertionValue5Argument2, "Counts should match the expected value.");
+            this.clock.advance(Duration.ofSeconds(10L));
+            evaluate(new QueueCounts(0L, 1L, 0L));
+            evaluate(a.settle(fromA.ackAll()).allOk());
+            evaluate(new QueueCounts(0L, 0L, 0L));
+        }
     }
 
     @Test
@@ -673,7 +673,6 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
     void
             ifYouSettleOrExtendWithAChunkFromAnotherQueueAnIllegalArgumentExceptionIsThrownAndTheLeaseOfTheOriginalQueueRemainsUnchangedCheck6()
                     throws Exception {
-        final Smq smq;
         final Queue a;
         final Queue b;
         final Chunk fromA;
@@ -681,25 +680,26 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
         final Settlement emptySettlement;
         final QueueCounts assertionValue6Argument1;
         final QueueCounts assertionValue6Argument2;
-        smq = this.open(Duration.ofSeconds(10L));
-        a = smq.declare("a", QueueOptions.defaults());
-        b = smq.declare("b", QueueOptions.defaults());
-        a.publish(msg("x"));
-        fromA = a.pull(1, Duration.ZERO);
-        emptyFromB = b.pull(1, Duration.ZERO);
-        emptySettlement = emptyFromB.settle().build();
-        evaluate(captureThrowable(() -> b.settle(fromA.ackAll())));
-        evaluate(captureThrowable(() -> b.extend(fromA, Duration.ofSeconds(100L))));
-        evaluate(captureThrowable(() -> a.settle(emptySettlement)));
-        evaluate(captureThrowable(() -> a.extend(emptyFromB, Duration.ofSeconds(1L))));
-        evaluate(new QueueCounts(0L, 1L, 0L));
-        this.clock.advance(Duration.ofSeconds(10L));
-        assertionValue6Argument1 = new QueueCounts(0L, 1L, 0L);
-        assertionValue6Argument2 = a.counts();
-        Assertions.assertEquals(
-                assertionValue6Argument1, assertionValue6Argument2, "Counts should match the expected value.");
-        evaluate(a.settle(fromA.ackAll()).allOk());
-        evaluate(new QueueCounts(0L, 0L, 0L));
+        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+            a = smq.declare("a", QueueOptions.defaults());
+            b = smq.declare("b", QueueOptions.defaults());
+            a.publish(msg("x"));
+            fromA = a.pull(1, Duration.ZERO);
+            emptyFromB = b.pull(1, Duration.ZERO);
+            emptySettlement = emptyFromB.settle().build();
+            evaluate(captureThrowable(() -> b.settle(fromA.ackAll())));
+            evaluate(captureThrowable(() -> b.extend(fromA, Duration.ofSeconds(100L))));
+            evaluate(captureThrowable(() -> a.settle(emptySettlement)));
+            evaluate(captureThrowable(() -> a.extend(emptyFromB, Duration.ofSeconds(1L))));
+            evaluate(new QueueCounts(0L, 1L, 0L));
+            this.clock.advance(Duration.ofSeconds(10L));
+            assertionValue6Argument1 = new QueueCounts(0L, 1L, 0L);
+            assertionValue6Argument2 = a.counts();
+            Assertions.assertEquals(
+                    assertionValue6Argument1, assertionValue6Argument2, "Counts should match the expected value.");
+            evaluate(a.settle(fromA.ackAll()).allOk());
+            evaluate(new QueueCounts(0L, 0L, 0L));
+        }
     }
 
     @Test
@@ -707,30 +707,30 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
     void
             ifYouSettleOrExtendWithAChunkFromAnotherQueueAnIllegalArgumentExceptionIsThrownAndTheLeaseOfTheOriginalQueueRemainsUnchangedCheck7()
                     throws Exception {
-        final Smq smq;
         final Queue a;
         final Queue b;
         final Chunk fromA;
         final Chunk emptyFromB;
         final Settlement emptySettlement;
         final boolean assertionValue7Argument2;
-        smq = this.open(Duration.ofSeconds(10L));
-        a = smq.declare("a", QueueOptions.defaults());
-        b = smq.declare("b", QueueOptions.defaults());
-        a.publish(msg("x"));
-        fromA = a.pull(1, Duration.ZERO);
-        emptyFromB = b.pull(1, Duration.ZERO);
-        emptySettlement = emptyFromB.settle().build();
-        evaluate(captureThrowable(() -> b.settle(fromA.ackAll())));
-        evaluate(captureThrowable(() -> b.extend(fromA, Duration.ofSeconds(100L))));
-        evaluate(captureThrowable(() -> a.settle(emptySettlement)));
-        evaluate(captureThrowable(() -> a.extend(emptyFromB, Duration.ofSeconds(1L))));
-        evaluate(new QueueCounts(0L, 1L, 0L));
-        this.clock.advance(Duration.ofSeconds(10L));
-        evaluate(new QueueCounts(0L, 1L, 0L));
-        assertionValue7Argument2 = a.settle(fromA.ackAll()).allOk();
-        Assertions.assertTrue(assertionValue7Argument2, "All ok should be true.");
-        evaluate(new QueueCounts(0L, 0L, 0L));
+        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+            a = smq.declare("a", QueueOptions.defaults());
+            b = smq.declare("b", QueueOptions.defaults());
+            a.publish(msg("x"));
+            fromA = a.pull(1, Duration.ZERO);
+            emptyFromB = b.pull(1, Duration.ZERO);
+            emptySettlement = emptyFromB.settle().build();
+            evaluate(captureThrowable(() -> b.settle(fromA.ackAll())));
+            evaluate(captureThrowable(() -> b.extend(fromA, Duration.ofSeconds(100L))));
+            evaluate(captureThrowable(() -> a.settle(emptySettlement)));
+            evaluate(captureThrowable(() -> a.extend(emptyFromB, Duration.ofSeconds(1L))));
+            evaluate(new QueueCounts(0L, 1L, 0L));
+            this.clock.advance(Duration.ofSeconds(10L));
+            evaluate(new QueueCounts(0L, 1L, 0L));
+            assertionValue7Argument2 = a.settle(fromA.ackAll()).allOk();
+            Assertions.assertTrue(assertionValue7Argument2, "All ok should be true.");
+            evaluate(new QueueCounts(0L, 0L, 0L));
+        }
     }
 
     private static Throwable captureThrowable(final Executable executable) {

@@ -1121,30 +1121,11 @@ class TransactionExecutorTest {
         try (Connection memory = DriverManager.getConnection("jdbc:sqlite::memory:")) {
             final AtomicInteger lookups;
             final TransactionExecutor ex;
-            final Connection counting;
             lookups = new AtomicInteger();
-            counting = (Connection) Proxy.newProxyInstance(
-                    Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
-                        final Object result;
-                        final Statement st;
-                        result = invoke(method, memory, args);
-                        if (!method.getName().equals("createStatement")) {
-                            return result;
-                        }
-                        st = (Statement) result;
-                        return Proxy.newProxyInstance(
-                                Statement.class.getClassLoader(), new Class<?>[] {Statement.class}, (p, m, a) -> {
-                                    if (m.getName().equals("executeQuery")
-                                            && ((String) a[0]).contains("database_list")) {
-                                        lookups.incrementAndGet();
-                                    }
-                                    return invoke(m, st, a);
-                                });
-                    });
             try (Statement s = memory.createStatement()) {
                 s.execute("CREATE TABLE t (v INTEGER)");
             }
-            ex = new TransactionExecutor(counting);
+            ex = new TransactionExecutor(countingConnection(memory, lookups));
             for (int i = 0; i < every * 5; i++) {
                 ex.execute(c -> {
                     try (Statement s = c.createStatement()) {
@@ -1155,6 +1136,28 @@ class TransactionExecutorTest {
             }
             Assertions.assertEquals(1, lookups.get(), "Lookups should match the expected value.");
         }
+    }
+
+    private static Connection countingConnection(final Connection memory, final AtomicInteger lookups) {
+        return (Connection) Proxy.newProxyInstance(
+                Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
+                    final Object result;
+                    result = invoke(method, memory, args);
+                    if (!method.getName().equals("createStatement")) {
+                        return result;
+                    }
+                    return databaseListCountingStatement((Statement) result, lookups);
+                });
+    }
+
+    private static Statement databaseListCountingStatement(final Statement statement, final AtomicInteger lookups) {
+        return (Statement) Proxy.newProxyInstance(
+                Statement.class.getClassLoader(), new Class<?>[] {Statement.class}, (p, m, a) -> {
+                    if (m.getName().equals("executeQuery") && ((String) a[0]).contains("database_list")) {
+                        lookups.incrementAndGet();
+                    }
+                    return invoke(m, statement, a);
+                });
     }
 
     private static void withWarnings(

@@ -59,19 +59,21 @@ class TransactionExecutorEdgeTest {
     @Test
     void closeLogsWarningWhenConnectionCloseFails() throws Exception {
         final List<LogRecord> warnings;
-        final Connection failingClose;
         final TransactionExecutor ex;
         warnings = new ArrayList<>();
-        failingClose = (Connection) Proxy.newProxyInstance(
+        ex = new TransactionExecutor(closeFailingConnection());
+        withLogs(Level.WARNING, warnings, ex::close);
+        Assertions.assertEquals(1, warnings.size(), "Connection close failure should log one warning.");
+    }
+
+    private static Connection closeFailingConnection() {
+        return (Connection) Proxy.newProxyInstance(
                 Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
                     if ("close".equals(method.getName())) {
                         throw new SQLException("close fail");
                     }
                     return null;
                 });
-        ex = new TransactionExecutor(failingClose);
-        withLogs(Level.WARNING, warnings, ex::close);
-        Assertions.assertEquals(1, warnings.size(), "Connection close failure should log one warning.");
     }
 
     @Test

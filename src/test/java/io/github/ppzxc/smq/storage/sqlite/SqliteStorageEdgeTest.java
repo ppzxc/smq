@@ -19,14 +19,15 @@ final class SqliteStorageEdgeTest {
     @Test
     @DisplayName("counts를 close 후 호출하면 IllegalStateException이다")
     void countsThrowsAfterClose() {
-        final SqliteStorage storage =
-                SqliteStorage.open(this.dir.resolve("closed-counts.db"), Durability.PROCESS_CRASH);
-        storage.declare("q", QueueOptions.defaults());
-        storage.close();
-        Assertions.assertThrows(
-                IllegalStateException.class,
-                () -> storage.counts("q"),
-                "Counts should throw IllegalStateException after close.");
+        try (SqliteStorage storage =
+                SqliteStorage.open(this.dir.resolve("closed-counts.db"), Durability.PROCESS_CRASH)) {
+            storage.declare("q", QueueOptions.defaults());
+            storage.close();
+            Assertions.assertThrows(
+                    IllegalStateException.class,
+                    () -> storage.counts("q"),
+                    "Counts should throw IllegalStateException after close.");
+        }
     }
 
     @Test

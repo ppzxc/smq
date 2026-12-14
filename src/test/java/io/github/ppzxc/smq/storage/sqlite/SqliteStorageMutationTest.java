@@ -413,53 +413,51 @@ class SqliteStorageMutationTest {
     }
 
     private static SqliteStorage.Connector beginCountingConnector(final AtomicInteger begins) {
-        return (path, durability) -> {
-            final Connection real;
-            real = SqliteStorage.connect(path, durability);
-            return (Connection) Proxy.newProxyInstance(
-                    Connection.class.getClassLoader(),
-                    new Class<?>[] {Connection.class},
-                    (p, m, a) -> handleBeginCountingCall(real, m, a, begins));
-        };
+        return (path, durability) -> beginCountingConnection(SqliteStorage.connect(path, durability), begins);
+    }
+
+    private static Connection beginCountingConnection(final Connection real, final AtomicInteger begins) {
+        return (Connection) Proxy.newProxyInstance(
+                Connection.class.getClassLoader(),
+                new Class<?>[] {Connection.class},
+                (p, m, a) -> handleBeginCountingCall(real, m, a, begins));
     }
 
     private static @Nullable Object handleBeginCountingCall(
             final Connection real, final Method m, final @Nullable Object[] a, final AtomicInteger begins)
             throws Throwable {
         final Object result;
-        final Statement st;
         result = invoke(m, real, a);
         if (!"createStatement".equals(m.getName()) || result == null) {
             return result;
         }
-        st = (Statement) result;
-        return Proxy.newProxyInstance(
-                Statement.class.getClassLoader(), new Class<?>[] {Statement.class}, (p2, m2, a2) -> {
-                    if ("execute".equals(m2.getName())
-                            && a2 != null
-                            && a2.length > 0
-                            && "BEGIN IMMEDIATE".equals(a2[0])) {
+        return beginCountingStatement((Statement) result, begins);
+    }
+
+    private static Statement beginCountingStatement(final Statement statement, final AtomicInteger begins) {
+        return (Statement) Proxy.newProxyInstance(
+                Statement.class.getClassLoader(), new Class<?>[] {Statement.class}, (p, m, a) -> {
+                    if ("execute".equals(m.getName()) && a != null && a.length > 0 && "BEGIN IMMEDIATE".equals(a[0])) {
                         begins.incrementAndGet();
                     }
-                    return invoke(m2, st, a2);
+                    return invoke(m, statement, a);
                 });
     }
 
     private static SqliteStorage.Connector reversingReturningPullConnector() {
-        return (path, durability) -> {
-            final Connection real;
-            real = SqliteStorage.connect(path, durability);
-            return (Connection) Proxy.newProxyInstance(
-                    Connection.class.getClassLoader(),
-                    new Class<?>[] {Connection.class},
-                    (p, m, a) -> handleReversePrepareCall(real, m, a));
-        };
+        return (path, durability) -> reversePrepareConnection(SqliteStorage.connect(path, durability));
+    }
+
+    private static Connection reversePrepareConnection(final Connection real) {
+        return (Connection) Proxy.newProxyInstance(
+                Connection.class.getClassLoader(),
+                new Class<?>[] {Connection.class},
+                (p, m, a) -> handleReversePrepareCall(real, m, a));
     }
 
     private static @Nullable Object handleReversePrepareCall(
             final Connection real, final Method m, final @Nullable Object[] a) throws Throwable {
         final Object result;
-        final PreparedStatement ps;
         result = invoke(m, real, a);
         if (!"prepareStatement".equals(m.getName())
                 || a == null
@@ -468,11 +466,15 @@ class SqliteStorageMutationTest {
                 || !sql.contains("RETURNING id, payload")) {
             return result;
         }
-        ps = (PreparedStatement) Objects.requireNonNull(result);
-        return Proxy.newProxyInstance(
+        return reverseResultSetStatement((PreparedStatement) Objects.requireNonNull(result));
+    }
+
+    private static PreparedStatement reverseResultSetStatement(final PreparedStatement statement) {
+        return (PreparedStatement) Proxy.newProxyInstance(
                 PreparedStatement.class.getClassLoader(),
                 new Class<?>[] {PreparedStatement.class},
-                (p2, m2, a2) -> "executeQuery".equals(m2.getName()) ? reverseResultSet(ps) : invoke(m2, ps, a2));
+                (p, m, a) ->
+                        "executeQuery".equals(m.getName()) ? reverseResultSet(statement) : invoke(m, statement, a));
     }
 
     private static ResultSet reverseResultSet(final PreparedStatement statement) throws SQLException {

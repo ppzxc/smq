@@ -25,6 +25,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
+import java.io.Serial;
 import java.io.UncheckedIOException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
@@ -47,6 +48,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.concurrent.ForkJoinTask;
 import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
 import org.sqlite.SQLiteConfig;
@@ -135,29 +137,24 @@ public final class SqliteStorage implements Storage {
         return open(path, durability, lockWaitFloor, connector, true);
     }
 
-    @SuppressWarnings({"PMD.UseTryWithResources", "PMD.CloseResource"})
     private static SqliteStorage open(
             final Path path,
             final Durability durability,
             final Duration lockWaitFloor,
             final Connector connector,
             final boolean autoVacuum) {
-        final StorageLock storageLock;
-        Connection connection;
-        boolean success;
         if (lockWaitFloor.isNegative()) {
             throw new IllegalArgumentException("lockWaitFloor must not be negative: " + lockWaitFloor);
         }
-        storageLock = StorageLock.acquire(path);
-        connection = null;
-        success = false;
-        try {
+        try (Owned<StorageLock> storageLock = new Owned<>(StorageLock.acquire(path), StorageLock::close);
+                Owned<Connection> connection = new Owned<>(
+                        StatementCachingConnection.wrap(connector.connect(path, durability)),
+                        SqliteStorage::closeQuietly)) {
             final TransactionExecutor executor;
             final QueueCounters counters;
             final SqliteStorage storage;
-            connection = StatementCachingConnection.wrap(connector.connect(path, durability));
-            SqliteSchema.configureNewDatabase(connection, autoVacuum);
-            executor = new TransactionExecutor(connection);
+            SqliteSchema.configureNewDatabase(connection.get(), autoVacuum);
+            executor = new TransactionExecutor(connection.get());
             executor.execute(c -> {
                 final int version;
                 version = SCHEMA.establish(c);
@@ -176,19 +173,43 @@ public final class SqliteStorage implements Storage {
                 loadCounters(c, counters);
                 return Boolean.TRUE;
             });
-            storage = new SqliteStorage(path, executor, lockWaitFloor, storageLock, counters);
-            success = true;
+            storage = new SqliteStorage(path, executor, lockWaitFloor, storageLock.get(), counters);
+            connection.release();
+            storageLock.release();
             return storage;
         } catch (SQLException e) {
+            rethrowSuppressed(e);
             throw openFailure(path, e);
-        } finally {
-            if (!success) {
-                try {
-                    closeQuietly(connection);
-                } finally {
-                    storageLock.close();
-                }
+        }
+    }
+
+    private static void rethrowSuppressed(final Throwable failure) {
+        for (final Throwable suppressed : failure.getSuppressed()) {
+            if (suppressed instanceof RuntimeException || suppressed instanceof Error) {
+                final ForkJoinTask<Void> task;
+                task = new RethrowTask();
+                task.completeExceptionally(suppressed);
+                task.join();
             }
+        }
+    }
+
+    private static final class RethrowTask extends ForkJoinTask<Void> {
+
+        @Serial
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        protected boolean exec() {
+            return true;
+        }
+
+        @Override
+        public void setRawResult(final Void value) {}
+
+        @Override
+        public Void getRawResult() {
+            return null;
         }
     }
 
@@ -202,32 +223,26 @@ public final class SqliteStorage implements Storage {
         return new SmqStorageException("cannot open " + path, e);
     }
 
-    @SuppressWarnings({"PMD.UseTryWithResources", "PMD.UnusedAssignment"})
     static Connection connect(final Path path, final Durability durability) throws SQLException {
         final SQLiteConfig config;
-        final Connection connection;
-        boolean ok;
         config = new SQLiteConfig();
         config.setBusyTimeout(0);
-        connection = DriverManager.getConnection("jdbc:sqlite:" + path.toAbsolutePath(), config.toProperties());
-        ok = false;
-        try (Statement s = connection.createStatement()) {
+        try (Owned<Connection> connection = new Owned<>(
+                DriverManager.getConnection("jdbc:sqlite:" + path.toAbsolutePath(), config.toProperties()),
+                SqliteStorage::closeQuietly)) {
+            try (Statement s = connection.get().createStatement()) {
 
-            try (ResultSet rs = s.executeQuery("PRAGMA locking_mode = EXCLUSIVE")) {
-                requireExclusive(rs.next() ? rs.getString(1) : null);
-            }
+                try (ResultSet rs = s.executeQuery("PRAGMA locking_mode = EXCLUSIVE")) {
+                    requireExclusive(rs.next() ? rs.getString(1) : null);
+                }
 
-            switch (durability) {
-                case POWER_LOSS -> s.execute("PRAGMA synchronous = FULL");
-                case PROCESS_CRASH -> s.execute("PRAGMA synchronous = NORMAL");
+                switch (durability) {
+                    case POWER_LOSS -> s.execute("PRAGMA synchronous = FULL");
+                    case PROCESS_CRASH -> s.execute("PRAGMA synchronous = NORMAL");
+                }
             }
-            ok = true;
-        } finally {
-            if (!ok) {
-                closeQuietly(connection);
-            }
+            return connection.release();
         }
-        return connection;
     }
 
     static void requireExclusive(final @Nullable String mode) throws SQLException {
@@ -275,6 +290,13 @@ public final class SqliteStorage implements Storage {
         final QueueCounters.Tx tx;
         tx = counters.begin();
         return executor.execute(c -> body.apply(c, tx), deadline, tx::apply);
+    }
+
+    private <T> T inCountingTransactionInterruptibly(final CountingBody<T> body, final Deadline deadline)
+            throws InterruptedException {
+        final QueueCounters.Tx tx;
+        tx = counters.begin();
+        return executor.executeInterruptibly(c -> body.apply(c, tx), deadline, tx::apply);
     }
 
     private static void loadCounters(final Connection c, final QueueCounters counters) throws SQLException {
@@ -484,46 +506,53 @@ public final class SqliteStorage implements Storage {
     }
 
     private boolean anyReady(final String queue, final InstantSource clock, final Deadline waitDeadline) {
-        return executor.anyOrUncertain(
-                connection -> {
-                    final Instant now;
-                    long queueId;
-                    boolean queueExists;
-                    boolean singleActiveConsumer;
-                    now = clock.instant();
-                    queueId = 0;
-                    queueExists = false;
-                    singleActiveConsumer = false;
-                    try (PreparedStatement ps = connection.prepareStatement(
-                            "SELECT id, single_active_consumer FROM queue WHERE name = ?")) {
-                        ps.setString(1, queue);
-                        try (ResultSet rs = ps.executeQuery()) {
-                            if (rs.next()) {
-                                queueId = rs.getLong(1);
-                                queueExists = true;
-                                singleActiveConsumer = rs.getInt(2) != 0;
-                            }
-                        }
-                    }
-                    if (queueExists && singleActiveConsumer && hasActiveLease(connection, queueId, now)) {
-                        return false;
-                    }
-                    try (PreparedStatement ps = connection.prepareStatement(ANY_READY)) {
-                        final long nowNanos;
-                        nowNanos = toNanos(now);
-                        ps.setString(1, queue);
-                        ps.setString(2, queue);
-                        ps.setLong(3, nowNanos);
-                        ps.setString(4, queue);
-                        ps.setLong(5, nowNanos);
-                        ps.setString(6, queue);
-                        try (ResultSet rs = ps.executeQuery()) {
+        return executor.anyOrUncertain(anyReadyProbe(queue, clock), waitDeadline);
+    }
 
-                            return !rs.next() || rs.getInt(1) == 1 || rs.getInt(2) == 0;
-                        }
+    private boolean anyReadyInterruptibly(final String queue, final InstantSource clock, final Deadline waitDeadline)
+            throws InterruptedException {
+        return executor.anyOrUncertainInterruptibly(anyReadyProbe(queue, clock), waitDeadline);
+    }
+
+    private TransactionExecutor.ReadProbe anyReadyProbe(final String queue, final InstantSource clock) {
+        return connection -> {
+            final Instant now;
+            long queueId;
+            boolean queueExists;
+            boolean singleActiveConsumer;
+            now = clock.instant();
+            queueId = 0;
+            queueExists = false;
+            singleActiveConsumer = false;
+            try (PreparedStatement ps =
+                    connection.prepareStatement("SELECT id, single_active_consumer FROM queue WHERE name = ?")) {
+                ps.setString(1, queue);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        queueId = rs.getLong(1);
+                        queueExists = true;
+                        singleActiveConsumer = rs.getInt(2) != 0;
                     }
-                },
-                waitDeadline);
+                }
+            }
+            if (queueExists && singleActiveConsumer && hasActiveLease(connection, queueId, now)) {
+                return false;
+            }
+            try (PreparedStatement ps = connection.prepareStatement(ANY_READY)) {
+                final long nowNanos;
+                nowNanos = toNanos(now);
+                ps.setString(1, queue);
+                ps.setString(2, queue);
+                ps.setLong(3, nowNanos);
+                ps.setString(4, queue);
+                ps.setLong(5, nowNanos);
+                ps.setString(6, queue);
+                try (ResultSet rs = ps.executeQuery()) {
+
+                    return !rs.next() || rs.getInt(1) == 1 || rs.getInt(2) == 0;
+                }
+            }
+        };
     }
 
     @Override
@@ -539,7 +568,6 @@ public final class SqliteStorage implements Storage {
     }
 
     @Override
-    @SuppressWarnings("PMD.PreserveStackTrace")
     public PullResult pull(
             final String queue,
             final int max,
@@ -552,11 +580,9 @@ public final class SqliteStorage implements Storage {
             final Set<String> destinations;
             final PullResult result;
             destinations = new HashSet<>();
-            result = pull(queue, max, lease, clock, Deadline.after(wait, lockWaitFloor), destinations);
+            result = pullInterruptibly(queue, max, lease, clock, Deadline.after(wait, lockWaitFloor), destinations);
             destinations.forEach(name -> deadLetter.accept(Optional.of(name)));
             return result;
-        } catch (Deadline.Interrupted e) {
-            throw e.getCause();
         } catch (Deadline.Expired e) {
             return PullResult.empty();
         }
@@ -568,11 +594,10 @@ public final class SqliteStorage implements Storage {
     }
 
     @Override
-    @SuppressWarnings("PMD.PreserveStackTrace")
     public Optional<Instant> nextReadyAt(final String queue, final InstantSource clock, final Duration wait)
             throws InterruptedException {
         try {
-            return executor.read(
+            return executor.readInterruptibly(
                     c -> {
                         final long now;
                         now = toNanos(clock.instant());
@@ -617,8 +642,6 @@ public final class SqliteStorage implements Storage {
                         }
                     },
                     Deadline.after(wait, Duration.ZERO));
-        } catch (Deadline.Interrupted e) {
-            throw e.getCause();
         } catch (Deadline.Expired e) {
             return Optional.empty();
         }
@@ -634,52 +657,73 @@ public final class SqliteStorage implements Storage {
         if (!anyReady(queue, clock, waitDeadline)) {
             return PullResult.empty();
         }
-        return inCountingTransaction(
-                (c, tx) -> {
-                    final Instant now;
-                    final long queueId;
-                    final QueueOptions options;
-                    final int limit;
-                    final MoveResult moved;
-                    final long barrier;
-                    final PullCounts counts;
-                    final long fromReady;
-                    final long picked;
-                    final long token;
-                    final Instant deadline;
-                    final List<Message> messages;
-                    now = clock.instant();
-                    queueId = requireQueue(c, queue);
-                    options = readOptions(c, queue);
+        return inCountingTransaction(pullBody(queue, max, lease, clock, destinations), waitDeadline);
+    }
 
-                    if (options.singleActiveConsumer() && hasActiveLease(c, queueId, now)) {
-                        return PullResult.empty();
-                    }
-                    promote(c, tx, queueId, toNanos(now));
-                    limit = options.maxDeliveries().orElse(Integer.MAX_VALUE);
-                    moved = options.maxDeliveries().isPresent()
-                            ? moveExhausted(c, tx, queue, queueId, options, limit, now)
-                            : new MoveResult(false, false);
-                    if (moved.moved()) {
-                        destinations.add(options.deadLetterQueue().orElseThrow());
-                    }
-                    barrier = options.singleActiveConsumer() ? delayBarrier(c, queueId) : Long.MAX_VALUE;
+    private PullResult pullInterruptibly(
+            final String queue,
+            final int max,
+            final Duration lease,
+            final InstantSource clock,
+            final Deadline waitDeadline,
+            final Set<String> destinations)
+            throws InterruptedException {
+        if (!anyReadyInterruptibly(queue, clock, waitDeadline)) {
+            return PullResult.empty();
+        }
+        return inCountingTransactionInterruptibly(pullBody(queue, max, lease, clock, destinations), waitDeadline);
+    }
 
-                    counts = countPullable(c, queueId, limit, barrier, max);
-                    fromReady = counts.ready();
-                    picked = counts.total();
-                    if (picked == 0) {
-                        return emptyPullResult(moved);
-                    }
-                    tx.ready(queueId, -fromReady);
-                    tx.leased(queueId, fromReady);
-                    token = nextLeaseToken(c);
-                    deadline = now.plus(lease);
-                    messages = leaseMessages(c, token, deadline, queueId, limit, barrier, max);
-                    messages.sort(Comparator.comparing(Message::id));
-                    return PullResult.of(new LeaseToken(token), deadline, messages, moved.moved());
-                },
-                waitDeadline);
+    private CountingBody<PullResult> pullBody(
+            final String queue,
+            final int max,
+            final Duration lease,
+            final InstantSource clock,
+            final Set<String> destinations) {
+        return (c, tx) -> {
+            final Instant now;
+            final long queueId;
+            final QueueOptions options;
+            final int limit;
+            final MoveResult moved;
+            final long barrier;
+            final PullCounts counts;
+            final long fromReady;
+            final long picked;
+            final long token;
+            final Instant deadline;
+            final List<Message> messages;
+            now = clock.instant();
+            queueId = requireQueue(c, queue);
+            options = readOptions(c, queue);
+
+            if (options.singleActiveConsumer() && hasActiveLease(c, queueId, now)) {
+                return PullResult.empty();
+            }
+            promote(c, tx, queueId, toNanos(now));
+            limit = options.maxDeliveries().orElse(Integer.MAX_VALUE);
+            moved = options.maxDeliveries().isPresent()
+                    ? moveExhausted(c, tx, queue, queueId, options, limit, now)
+                    : new MoveResult(false, false);
+            if (moved.moved()) {
+                destinations.add(options.deadLetterQueue().orElseThrow());
+            }
+            barrier = options.singleActiveConsumer() ? delayBarrier(c, queueId) : Long.MAX_VALUE;
+
+            counts = countPullable(c, queueId, limit, barrier, max);
+            fromReady = counts.ready();
+            picked = counts.total();
+            if (picked == 0) {
+                return emptyPullResult(moved);
+            }
+            tx.ready(queueId, -fromReady);
+            tx.leased(queueId, fromReady);
+            token = nextLeaseToken(c);
+            deadline = now.plus(lease);
+            messages = leaseMessages(c, token, deadline, queueId, limit, barrier, max);
+            messages.sort(Comparator.comparing(Message::id));
+            return PullResult.of(new LeaseToken(token), deadline, messages, moved.moved());
+        };
     }
 
     private static PullResult emptyPullResult(final MoveResult moved) {
@@ -1039,43 +1083,59 @@ public final class SqliteStorage implements Storage {
     }
 
     @Override
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     public void snapshot(final Path target) {
         try {
             final Path parent;
-            final Path temp;
             validateSnapshotTarget(target);
             parent = target.toAbsolutePath().getParent();
             if (parent == null) {
                 throw new IllegalArgumentException("not a file path: " + target);
             }
-            temp = Files.createTempFile(parent, "smq-snapshot-", ".tmp");
-            try {
+            try (SnapshotTempFile temp = new SnapshotTempFile(parent)) {
                 executor.executeOutsideTransaction(c -> {
                     StatementCachingConnection.releaseStatements(c);
                     try (PreparedStatement s = c.prepareStatement("VACUUM INTO ?")) {
-                        s.setString(1, temp.toString());
+                        s.setString(1, temp.path().toString());
                         s.execute();
                         return Boolean.TRUE;
                     }
                 });
-                Files.createLink(target, temp);
-            } catch (IOException | RuntimeException e) {
-                try {
-                    Files.deleteIfExists(temp);
-                } catch (IOException suppressed) {
-                    e.addSuppressed(suppressed);
-                }
-                throw e;
-            }
-
-            try {
-                Files.deleteIfExists(temp);
-            } catch (IOException e) {
-                LOG.log(System.Logger.Level.WARNING, "failed to remove temporary snapshot file " + temp, e);
+                Files.createLink(target, temp.path());
+                temp.linked();
             }
         } catch (IOException e) {
             throw new SmqStorageException("cannot snapshot to " + target, e);
+        }
+    }
+
+    private static final class SnapshotTempFile implements AutoCloseable {
+
+        private final Path path;
+        private boolean linked;
+
+        SnapshotTempFile(final Path parent) throws IOException {
+            this.path = Files.createTempFile(parent, "smq-snapshot-", ".tmp");
+        }
+
+        Path path() {
+            return this.path;
+        }
+
+        void linked() {
+            this.linked = true;
+        }
+
+        @Override
+        public void close() throws IOException {
+            if (!this.linked) {
+                Files.deleteIfExists(this.path);
+                return;
+            }
+            try {
+                Files.deleteIfExists(this.path);
+            } catch (IOException e) {
+                LOG.log(System.Logger.Level.WARNING, "failed to remove temporary snapshot file " + this.path, e);
+            }
         }
     }
 
@@ -1112,6 +1172,35 @@ public final class SqliteStorage implements Storage {
         closed = true;
         try (storageLock) {
             executor.close();
+        }
+    }
+
+    private static final class Owned<T> implements AutoCloseable {
+
+        private final T resource;
+        private final Consumer<T> closer;
+        private boolean owned;
+
+        Owned(final T resource, final Consumer<T> closer) {
+            this.resource = resource;
+            this.closer = closer;
+            this.owned = true;
+        }
+
+        T get() {
+            return this.resource;
+        }
+
+        T release() {
+            this.owned = false;
+            return this.resource;
+        }
+
+        @Override
+        public void close() {
+            if (this.owned) {
+                this.closer.accept(this.resource);
+            }
         }
     }
 

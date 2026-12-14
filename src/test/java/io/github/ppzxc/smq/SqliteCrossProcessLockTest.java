@@ -109,7 +109,5 @@ class SqliteCrossProcessLockTest {
         return Assertions.assertThrows(Throwable.class, action);
     }
 
-    private static @Nullable Object evaluate(final @Nullable Object value) {
-        return value;
-    }
+    private static void evaluate(@Nullable final Object ignored) {}
 }

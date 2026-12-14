@@ -28,13 +28,9 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
         return Assertions.assertThrows(Throwable.class, action);
     }
 
-    private static @Nullable Object evaluate(final @Nullable Object value) {
-        return value;
-    }
+    private static void evaluate(@Nullable final Object ignored) {}
 
-    private static @Nullable Object evaluatePmdArgument(final @Nullable Object value) {
-        return value;
-    }
+    private static void evaluatePmdArgument(@Nullable final Object ignored) {}
 
     @Test
     @DisplayName("dead letter 큐 없이 최대 전달 횟수를 지정할 수 없다")
@@ -50,7 +46,8 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     void maxDeliveriesMustBePositive() {
         Assertions.assertThrows(
                 IllegalArgumentException.class,
-                () -> QueueOptions.defaults().maxDeliveries(0, "dead"),
+                () -> Assertions.assertNotNull(
+                        QueueOptions.defaults().maxDeliveries(0, "dead"), "The delivery limit should be positive."),
                 "The delivery limit should be positive.");
     }
 

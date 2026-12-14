@@ -1373,9 +1373,7 @@ class TransactionExecutorTest {
         return true;
     }
 
-    private static @Nullable Object evaluate(final @Nullable Object value) {
-        return value;
-    }
+    private static void evaluate(@Nullable final Object ignored) {}
 
     @FunctionalInterface
     private interface ThrowingRunnable {
@@ -1383,7 +1381,5 @@ class TransactionExecutorTest {
         void run() throws SQLException;
     }
 
-    private static @Nullable Object evaluatePmdArgument(final @Nullable Object value) {
-        return value;
-    }
+    private static void evaluatePmdArgument(@Nullable final Object ignored) {}
 }

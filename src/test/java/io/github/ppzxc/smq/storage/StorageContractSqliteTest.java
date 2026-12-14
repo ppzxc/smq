@@ -948,7 +948,5 @@ class StorageContractSqliteTest {
         }
     }
 
-    private static @Nullable Object evaluatePmdArgument(final @Nullable Object value) {
-        return value;
-    }
+    private static void evaluatePmdArgument(@Nullable final Object ignored) {}
 }

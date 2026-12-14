@@ -2,6 +2,7 @@ package io.github.ppzxc.smq.storage.sqlite;
 
 import io.github.ppzxc.smq.SmqStorageException;
 import java.io.Serial;
+import java.sql.SQLException;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Objects;
@@ -33,6 +34,16 @@ record Captured<T>(@Nullable T value, @Nullable Throwable failure) {
         identity = Collections.newSetFromMap(new IdentityHashMap<>());
         identity.add(first);
         return !identity.contains(second);
+    }
+
+    static void rethrowFailure(final Throwable failure) throws SQLException {
+        if (failure instanceof SQLException sql) {
+            throw sql;
+        }
+        if (failure instanceof RuntimeException || failure instanceof Error) {
+            rethrowUnchecked(failure);
+        }
+        throw new SmqStorageException("sqlite operation failed", failure);
     }
 
     static void rethrowUnchecked(final Throwable failure) {

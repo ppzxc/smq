@@ -2,6 +2,7 @@ package io.github.ppzxc.smq.storage.sqlite;
 
 import io.github.ppzxc.smq.SmqStorageException;
 import java.io.IOException;
+import java.sql.SQLException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -56,6 +57,36 @@ class CapturedTest {
         Assertions.assertSame(
                 failure,
                 Assertions.assertThrows(AssertionError.class, () -> Captured.rethrowUnchecked(failure)),
+                "Error should be rethrown unchanged.");
+    }
+
+    @Test
+    void rethrowsSqlFailure() throws SQLException {
+        final SQLException failure;
+        failure = new SQLException("sql");
+        Assertions.assertSame(
+                failure,
+                Assertions.assertThrows(SQLException.class, () -> Captured.rethrowFailure(failure)),
+                "SQL failure should be rethrown unchanged.");
+    }
+
+    @Test
+    void rethrowsRuntimeFailureThroughFailurePath() {
+        final IllegalStateException failure;
+        failure = new IllegalStateException("runtime");
+        Assertions.assertSame(
+                failure,
+                Assertions.assertThrows(IllegalStateException.class, () -> Captured.rethrowFailure(failure)),
+                "Runtime failure should be rethrown unchanged.");
+    }
+
+    @Test
+    void rethrowsErrorThroughFailurePath() {
+        final AssertionError failure;
+        failure = new AssertionError("error");
+        Assertions.assertSame(
+                failure,
+                Assertions.assertThrows(AssertionError.class, () -> Captured.rethrowFailure(failure)),
                 "Error should be rethrown unchanged.");
     }
 

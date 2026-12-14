@@ -1054,43 +1054,59 @@ public final class SqliteStorage implements Storage {
     }
 
     @Override
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     public void snapshot(final Path target) {
         try {
             final Path parent;
-            final Path temp;
             validateSnapshotTarget(target);
             parent = target.toAbsolutePath().getParent();
             if (parent == null) {
                 throw new IllegalArgumentException("not a file path: " + target);
             }
-            temp = Files.createTempFile(parent, "smq-snapshot-", ".tmp");
-            try {
+            try (SnapshotTempFile temp = new SnapshotTempFile(parent)) {
                 executor.executeOutsideTransaction(c -> {
                     StatementCachingConnection.releaseStatements(c);
                     try (PreparedStatement s = c.prepareStatement("VACUUM INTO ?")) {
-                        s.setString(1, temp.toString());
+                        s.setString(1, temp.path().toString());
                         s.execute();
                         return Boolean.TRUE;
                     }
                 });
-                Files.createLink(target, temp);
-            } catch (IOException | RuntimeException e) {
-                try {
-                    Files.deleteIfExists(temp);
-                } catch (IOException suppressed) {
-                    e.addSuppressed(suppressed);
-                }
-                throw e;
-            }
-
-            try {
-                Files.deleteIfExists(temp);
-            } catch (IOException e) {
-                LOG.log(System.Logger.Level.WARNING, "failed to remove temporary snapshot file " + temp, e);
+                Files.createLink(target, temp.path());
+                temp.linked();
             }
         } catch (IOException e) {
             throw new SmqStorageException("cannot snapshot to " + target, e);
+        }
+    }
+
+    private static final class SnapshotTempFile implements AutoCloseable {
+
+        private final Path path;
+        private boolean linked;
+
+        SnapshotTempFile(final Path parent) throws IOException {
+            this.path = Files.createTempFile(parent, "smq-snapshot-", ".tmp");
+        }
+
+        Path path() {
+            return this.path;
+        }
+
+        void linked() {
+            this.linked = true;
+        }
+
+        @Override
+        public void close() throws IOException {
+            if (!this.linked) {
+                Files.deleteIfExists(this.path);
+                return;
+            }
+            try {
+                Files.deleteIfExists(this.path);
+            } catch (IOException e) {
+                LOG.log(System.Logger.Level.WARNING, "failed to remove temporary snapshot file " + this.path, e);
+            }
         }
     }
 

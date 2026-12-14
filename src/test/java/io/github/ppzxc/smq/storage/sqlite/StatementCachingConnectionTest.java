@@ -15,9 +15,14 @@ import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class StatementCachingConnectionTest {
 
@@ -133,45 +138,24 @@ class StatementCachingConnectionTest {
     @Test
     void closeAttemptsEveryCachedStatementWhenOneCloseFails() throws SQLException {
         final AtomicInteger closes;
-        final AtomicInteger failures;
         closes = new AtomicInteger();
-        failures = new AtomicInteger();
-        try (Connection wrapped = StatementCachingConnection.wrap(closeTrackingConnection(closes, failures))) {
-            try (PreparedStatement first = wrapped.prepareStatement("SELECT 1");
-                    PreparedStatement second = wrapped.prepareStatement("SELECT 2")) {
-                evaluate(first);
-                evaluate(second);
-            }
-        }
+        closeTwoCachedStatements(closes, new AtomicInteger());
         Assertions.assertEquals(2, closes.get(), "Both cached statements should be closed.");
-        Assertions.assertEquals(1, failures.get(), "The failing statement close should be attempted once.");
     }
 
     @Test
-    void invokePropagatesOriginalTargetFailures() throws SQLException {
-        final SQLException sql;
-        final IllegalStateException runtime;
-        final AssertionError error;
-        sql = new SQLException("sql");
-        runtime = new IllegalStateException("runtime");
-        error = new AssertionError("error");
-        try (Connection wrapped = StatementCachingConnection.wrap(failingConnection(sql))) {
-            Assertions.assertSame(
-                    sql,
-                    Assertions.assertThrows(SQLException.class, () -> prepareAndClose(wrapped)),
-                    "The target SQLException should escape unchanged.");
-        }
-        try (Connection wrapped = StatementCachingConnection.wrap(failingConnection(runtime))) {
-            Assertions.assertSame(
-                    runtime,
-                    Assertions.assertThrows(IllegalStateException.class, () -> prepareAndClose(wrapped)),
-                    "The target RuntimeException should escape unchanged.");
-        }
-        try (Connection wrapped = StatementCachingConnection.wrap(failingConnection(error))) {
-            Assertions.assertSame(
-                    error,
-                    Assertions.assertThrows(AssertionError.class, () -> prepareAndClose(wrapped)),
-                    "The target Error should escape unchanged.");
+    void closeAttemptsFailingCachedStatementOnce() throws SQLException {
+        final AtomicInteger failures;
+        failures = new AtomicInteger();
+        closeTwoCachedStatements(new AtomicInteger(), failures);
+        Assertions.assertEquals(1, failures.get(), "The failing statement close should be attempted once.");
+    }
+
+    @ParameterizedTest
+    @MethodSource("targetFailures")
+    void invokePropagatesOriginalTargetFailures(final Throwable failure, final String message) throws SQLException {
+        try (Connection wrapped = StatementCachingConnection.wrap(failingConnection(failure))) {
+            Assertions.assertSame(failure, captureThrowable(() -> prepareAndClose(wrapped)), message);
         }
     }
 
@@ -183,9 +167,32 @@ class StatementCachingConnectionTest {
                 PreparedStatement statement = wrapped.prepareStatement("SELECT 1")) {
             Assertions.assertSame(
                     failure,
-                    Assertions.assertThrows(SQLException.class, statement::executeQuery),
+                    captureThrowable(statement::executeQuery),
                     "The prepared statement SQLException should escape unchanged.");
         }
+    }
+
+    private static Stream<Arguments> targetFailures() {
+        return Stream.of(
+                Arguments.of(new SQLException("sql"), "The target SQLException should escape unchanged."),
+                Arguments.of(
+                        new IllegalStateException("runtime"), "The target RuntimeException should escape unchanged."),
+                Arguments.of(new AssertionError("error"), "The target Error should escape unchanged."));
+    }
+
+    private static void closeTwoCachedStatements(final AtomicInteger closes, final AtomicInteger failures)
+            throws SQLException {
+        try (Connection wrapped = StatementCachingConnection.wrap(closeTrackingConnection(closes, failures))) {
+            try (PreparedStatement first = wrapped.prepareStatement("SELECT 1");
+                    PreparedStatement second = wrapped.prepareStatement("SELECT 2")) {
+                evaluate(first);
+                evaluate(second);
+            }
+        }
+    }
+
+    private static Throwable captureThrowable(final Executable action) {
+        return Assertions.assertThrows(Throwable.class, action);
     }
 
     private static void prepareAndClose(final Connection wrapped) throws SQLException {

@@ -253,21 +253,27 @@ class TransactionExecutorEdgeTest {
         failure = new AssertionError("hook");
         ex = new TransactionExecutor(this.connection);
         Assertions.assertSame(
-                failure,
-                Assertions.assertThrows(
-                        AssertionError.class,
-                        () -> ex.execute(
-                                c -> {
-                                    try (Statement s = c.createStatement()) {
-                                        s.execute("INSERT INTO t VALUES (1)");
-                                    }
-                                    return Boolean.TRUE;
-                                },
-                                Deadline.NONE,
-                                () -> {
-                                    throw failure;
-                                })),
-                "After-commit hook Error should escape unchanged.");
+                failure, hookErrorAfterCommit(ex, failure), "After-commit hook Error should escape unchanged.");
+    }
+
+    private static @Nullable AssertionError hookErrorAfterCommit(
+            final TransactionExecutor ex, final AssertionError failure) {
+        try {
+            evaluate(ex.execute(
+                    c -> {
+                        try (Statement s = c.createStatement()) {
+                            s.execute("INSERT INTO t VALUES (1)");
+                        }
+                        return Boolean.TRUE;
+                    },
+                    Deadline.NONE,
+                    () -> {
+                        throw failure;
+                    }));
+            return null;
+        } catch (AssertionError escaped) {
+            return escaped;
+        }
     }
 
     @Test

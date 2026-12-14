@@ -80,9 +80,10 @@ abstract class StorageContractLeaseTest {
                 .pull("q", 1, LEASE, InstantSource.fixed(T0))
                 .messages()
                 .getFirst();
-        Assertions.assertArrayEquals(new byte[] {1, 2}, pulled.payload(), "Payload should match the expected value.");
         Assertions.assertEquals(
-                Map.of("key", "original"), pulled.headers(), "Headers should match the expected value.");
+                NewMessage.of(new byte[] {1, 2}, Map.of("key", "original")),
+                NewMessage.of(pulled.payload(), pulled.headers()),
+                "Payload and headers should match the expected value.");
     }
 
     @Test
@@ -104,9 +105,10 @@ abstract class StorageContractLeaseTest {
                 .pull("q", 1, LEASE, InstantSource.fixed(T0))
                 .messages()
                 .getFirst();
-        Assertions.assertArrayEquals(new byte[] {1, 2}, pulled.payload(), "Payload should match the expected value.");
         Assertions.assertEquals(
-                Map.of("key", "original"), pulled.headers(), "Headers should match the expected value.");
+                NewMessage.of(new byte[] {1, 2}, Map.of("key", "original")),
+                NewMessage.of(pulled.payload(), pulled.headers()),
+                "Payload and headers should match the expected value.");
     }
 
     @Test

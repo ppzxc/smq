@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -54,36 +55,27 @@ abstract class StorageContractDeadLetterTest {
     }
 
     @Test
-    @DisplayName("dead letter로 옮긴 메시지는 원본 배열과 맵의 이후 변경과 격리된다")
-    void movedDeadLetterIsIsolatedFromCallerMutations() {
-        final byte[] payload;
-        final Map<String, String> headers;
-        final NewMessage message;
-        final Message moved;
-        payload = new byte[] {1, 2};
-        headers = new HashMap<>();
-        headers.put("key", "original");
-        message = NewMessage.of(payload, headers);
-        this.storage.declare("dead", QueueOptions.defaults());
-        this.storage.declare("q", QueueOptions.defaults().maxDeliveries(1, "dead"));
-        this.storage.publish("q", List.of(message), InstantSource.fixed(T0));
-        payload[0] = 9;
-        headers.put("key", "changed");
-        this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
+    @DisplayName("dead letter로 옮긴 메시지는 원본 배열과 맵의 이후 변경과 격리된다 — mutated Message Is Moved To Dead Letters")
+    void mutatedMessageIsMovedToDeadLetters() {
         Assertions.assertTrue(
-                this.storage
-                        .pull("q", 1, LEASE, InstantSource.fixed(T0.plus(LEASE)))
-                        .deadLettersMoved(),
-                "Dead letters should be moved.");
-        moved = this.storage
-                .pull("dead", 1, LEASE, InstantSource.fixed(T0.plus(LEASE)))
-                .messages()
-                .getFirst();
-        Assertions.assertArrayEquals(new byte[] {1, 2}, moved.payload(), "Payload should match the expected value.");
-        Assertions.assertEquals("original", moved.headers().get("key"), "Headers should match the expected value.");
+                this.pullAfterMutatingPublishedMessage().deadLettersMoved(), "Dead letters should be moved.");
+    }
+
+    @Test
+    @DisplayName("dead letter로 옮긴 메시지는 원본 배열과 맵의 이후 변경과 격리된다 — moved Dead Letter Payload Is Isolated")
+    void movedDeadLetterPayloadIsIsolated() {
+        Assertions.assertArrayEquals(
+                new byte[] {1, 2}, this.movedMutatedDeadLetter().payload(), "Payload should match the expected value.");
+    }
+
+    @Test
+    @DisplayName("dead letter로 옮긴 메시지는 원본 배열과 맵의 이후 변경과 격리된다 — moved Dead Letter Headers Are Isolated")
+    void movedDeadLetterHeadersAreIsolated() {
+        final Map<String, String> headers;
+        headers = this.movedMutatedDeadLetter().headers();
         Assertions.assertEquals(
-                DeadLetters.Reason.MAX_DELIVERIES.value(),
-                moved.headers().get(DeadLetters.REASON),
+                List.of("original", DeadLetters.Reason.MAX_DELIVERIES.value()),
+                Arrays.asList(headers.get("key"), headers.get(DeadLetters.REASON)),
                 "Headers should match the expected value.");
     }
 
@@ -527,6 +519,31 @@ abstract class StorageContractDeadLetterTest {
                 .stream()
                 .map(m -> m.payload()[0])
                 .toList();
+    }
+
+    private PullResult pullAfterMutatingPublishedMessage() {
+        final byte[] payload;
+        final Map<String, String> headers;
+        final NewMessage message;
+        payload = new byte[] {1, 2};
+        headers = new HashMap<>();
+        headers.put("key", "original");
+        message = NewMessage.of(payload, headers);
+        this.storage.declare("dead", QueueOptions.defaults());
+        this.storage.declare("q", QueueOptions.defaults().maxDeliveries(1, "dead"));
+        this.storage.publish("q", List.of(message), InstantSource.fixed(T0));
+        payload[0] = 9;
+        headers.put("key", "changed");
+        this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
+        return this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0.plus(LEASE)));
+    }
+
+    private Message movedMutatedDeadLetter() {
+        this.pullAfterMutatingPublishedMessage();
+        return this.storage
+                .pull("dead", 1, LEASE, InstantSource.fixed(T0.plus(LEASE)))
+                .messages()
+                .getFirst();
     }
 
     private PullResult pullAfterExhausting(final String queue, final int count) {

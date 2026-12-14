@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.sql.SQLException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 class CapturedTest {
 
@@ -12,8 +13,10 @@ class CapturedTest {
     void capturesSuccessfulValue() {
         final Captured<Integer> captured;
         captured = Captured.of(() -> 42);
-        Assertions.assertEquals(42, captured.value(), "Value should match the expected value.");
-        Assertions.assertNull(captured.failure(), "Failure should be absent.");
+        Assertions.assertEquals(
+                new Captured<>(42, null),
+                captured,
+                "Value should match the expected value and failure should be absent.");
     }
 
     @Test
@@ -24,18 +27,26 @@ class CapturedTest {
         captured = Captured.of(() -> {
             throw failure;
         });
-        Assertions.assertNull(captured.value(), "Value should be absent.");
-        Assertions.assertSame(failure, captured.failure(), "Failure should match the expected instance.");
+        Assertions.assertEquals(
+                new Captured<>(null, failure),
+                captured,
+                "Value should be absent and failure should match the expected instance.");
     }
 
     @Test
-    void comparesFailureIdentity() {
+    void treatsSameFailureInstanceAsIdentical() {
+        final Throwable first;
+        first = new IllegalStateException("first");
+        Assertions.assertFalse(
+                Captured.differentFailures(first, first), "The same failure instance should be identical.");
+    }
+
+    @Test
+    void treatsDistinctFailureInstancesAsDifferent() {
         final Throwable first;
         final Throwable second;
         first = new IllegalStateException("first");
         second = new IllegalStateException("second");
-        Assertions.assertFalse(
-                Captured.differentFailures(first, first), "The same failure instance should be identical.");
         Assertions.assertTrue(
                 Captured.differentFailures(first, second), "Distinct failure instances should be different.");
     }
@@ -46,7 +57,7 @@ class CapturedTest {
         failure = new IllegalStateException("runtime");
         Assertions.assertSame(
                 failure,
-                Assertions.assertThrows(IllegalStateException.class, () -> Captured.rethrowUnchecked(failure)),
+                captureThrowable(() -> Captured.rethrowUnchecked(failure)),
                 "Runtime failure should be rethrown unchanged.");
     }
 
@@ -56,7 +67,7 @@ class CapturedTest {
         failure = new AssertionError("error");
         Assertions.assertSame(
                 failure,
-                Assertions.assertThrows(AssertionError.class, () -> Captured.rethrowUnchecked(failure)),
+                captureThrowable(() -> Captured.rethrowUnchecked(failure)),
                 "Error should be rethrown unchanged.");
     }
 
@@ -66,7 +77,7 @@ class CapturedTest {
         failure = new SQLException("sql");
         Assertions.assertSame(
                 failure,
-                Assertions.assertThrows(SQLException.class, () -> Captured.rethrowFailure(failure)),
+                captureThrowable(() -> Captured.rethrowFailure(failure)),
                 "SQL failure should be rethrown unchanged.");
     }
 
@@ -76,7 +87,7 @@ class CapturedTest {
         failure = new IllegalStateException("runtime");
         Assertions.assertSame(
                 failure,
-                Assertions.assertThrows(IllegalStateException.class, () -> Captured.rethrowFailure(failure)),
+                captureThrowable(() -> Captured.rethrowFailure(failure)),
                 "Runtime failure should be rethrown unchanged.");
     }
 
@@ -86,31 +97,51 @@ class CapturedTest {
         failure = new AssertionError("error");
         Assertions.assertSame(
                 failure,
-                Assertions.assertThrows(AssertionError.class, () -> Captured.rethrowFailure(failure)),
+                captureThrowable(() -> Captured.rethrowFailure(failure)),
                 "Error should be rethrown unchanged.");
     }
 
     @Test
     void wrapsCheckedFailureFromFailurePath() {
         final IOException failure;
-        final SmqStorageException thrown;
         failure = new IOException("checked");
-        thrown = Assertions.assertThrows(
+        Assertions.assertThrows(
                 SmqStorageException.class,
                 () -> Captured.rethrowFailure(failure),
                 "Checked failure should be wrapped.");
-        Assertions.assertSame(failure, thrown.getCause(), "Wrapped failure should retain its cause.");
+    }
+
+    @Test
+    void wrappedCheckedFailureFromFailurePathRetainsCause() {
+        final IOException failure;
+        failure = new IOException("checked");
+        Assertions.assertSame(
+                failure,
+                captureThrowable(() -> Captured.rethrowFailure(failure)).getCause(),
+                "Wrapped failure should retain its cause.");
     }
 
     @Test
     void wrapsOtherFailures() {
         final IOException failure;
-        final SmqStorageException thrown;
         failure = new IOException("checked");
-        thrown = Assertions.assertThrows(
+        Assertions.assertThrows(
                 SmqStorageException.class,
                 () -> Captured.rethrowUnchecked(failure),
                 "Checked failure should be wrapped.");
-        Assertions.assertSame(failure, thrown.getCause(), "Wrapped failure should retain its cause.");
+    }
+
+    @Test
+    void wrappedOtherFailureRetainsCause() {
+        final IOException failure;
+        failure = new IOException("checked");
+        Assertions.assertSame(
+                failure,
+                captureThrowable(() -> Captured.rethrowUnchecked(failure)).getCause(),
+                "Wrapped failure should retain its cause.");
+    }
+
+    private static Throwable captureThrowable(final Executable action) {
+        return Assertions.assertThrows(Throwable.class, action);
     }
 }

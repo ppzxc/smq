@@ -17,7 +17,6 @@ import io.github.ppzxc.smq.storage.Disposition;
 import io.github.ppzxc.smq.storage.Extended;
 import io.github.ppzxc.smq.storage.LeaseToken;
 import io.github.ppzxc.smq.storage.NewMessage;
-import io.github.ppzxc.smq.storage.NewMessageAccess;
 import io.github.ppzxc.smq.storage.PullResult;
 import io.github.ppzxc.smq.storage.Result;
 import io.github.ppzxc.smq.storage.Storage;
@@ -486,7 +485,7 @@ public final class SqliteStorage implements Storage {
                 for (final NewMessage m : batch) {
                     final Instant availableAt;
                     ps.setLong(1, queueId);
-                    NewMessageAccess.bindPayload(m, ps, 2);
+                    bindPayload(m, ps, 2);
                     ps.setBytes(3, encodeHeaders(m.headers()));
                     ps.setLong(4, toNanos(now));
                     availableAt = m.availableAt(now);
@@ -1231,6 +1230,11 @@ public final class SqliteStorage implements Storage {
 
     private static Instant fromNanos(final long nanos) {
         return Instant.ofEpochSecond(Math.floorDiv(nanos, 1_000_000_000L), Math.floorMod(nanos, 1_000_000_000L));
+    }
+
+    private static void bindPayload(final NewMessage message, final PreparedStatement statement, final int index)
+            throws SQLException {
+        statement.setBytes(index, message.payload());
     }
 
     private static byte[] encodeHeaders(final Map<String, String> headers) {

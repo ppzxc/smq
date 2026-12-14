@@ -61,7 +61,7 @@ final class SqliteJdbcProxies {
             final int beforeBlockedPull;
             final boolean secondPullEmpty;
             s.declare("q", QueueOptions.defaults().singleActiveConsumer(true));
-            message = new NewMessage(new byte[0], Map.of());
+            message = NewMessage.of(new byte[0], Map.of());
             s.publish("q", List.of(message, message), InstantSource.fixed(Instant.EPOCH));
             firstPullSize = s.pull("q", 1, Duration.ofSeconds(30L), InstantSource.fixed(Instant.EPOCH))
                     .messages()
@@ -81,7 +81,7 @@ final class SqliteJdbcProxies {
                 Deadline.DEFAULT_LOCK_WAIT_FLOOR,
                 (path, durability) -> promotedCountConnection(path, durability, promoted))) {
             s.declare("q", QueueOptions.defaults());
-            s.publish("q", List.of(new NewMessage(new byte[] {1}, Map.of())), InstantSource.fixed(Instant.EPOCH));
+            s.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(Instant.EPOCH));
             s.pull("q", 1, Duration.ofSeconds(1L), InstantSource.fixed(Instant.EPOCH));
             return s.counts("q");
         }

@@ -40,7 +40,7 @@ abstract class StorageContractDeadLetterTest {
     abstract StorageFactory factory();
 
     private static NewMessage message(final int b) {
-        return new NewMessage(new byte[] {(byte) b}, Map.of());
+        return NewMessage.of(new byte[] {(byte) b}, Map.of());
     }
 
     @BeforeEach
@@ -63,7 +63,7 @@ abstract class StorageContractDeadLetterTest {
         payload = new byte[] {1, 2};
         headers = new HashMap<>();
         headers.put("key", "original");
-        message = new NewMessage(payload, headers);
+        message = NewMessage.of(payload, headers);
         this.storage.declare("dead", QueueOptions.defaults());
         this.storage.declare("q", QueueOptions.defaults().maxDeliveries(1, "dead"));
         this.storage.publish("q", List.of(message), InstantSource.fixed(T0));

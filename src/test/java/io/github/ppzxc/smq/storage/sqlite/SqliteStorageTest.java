@@ -2,7 +2,6 @@ package io.github.ppzxc.smq.storage.sqlite;
 
 import static io.github.ppzxc.smq.TypeCasts.proxyOf;
 import static io.github.ppzxc.smq.TypeCasts.requireType;
-import static io.github.ppzxc.smq.nullboundary.Nulls.nullOf;
 
 import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.IncompatibleStorageException;
@@ -151,7 +150,7 @@ class SqliteStorageTest {
             final List<Optional<String>> assertionValue1Argument1;
             storage.declare("dead", QueueOptions.defaults());
             storage.declare("q", QueueOptions.defaults().maxDeliveries(1, "dead"));
-            message = new NewMessage(new byte[0], Map.of());
+            message = NewMessage.of(new byte[0], Map.of());
             ids = storage.publish("q", List.of(message, message), clock);
             chunk = storage.pull("q", 2, wait, clock);
             storage.settle(
@@ -183,7 +182,7 @@ class SqliteStorageTest {
             final List<Optional<String>> assertionValue2Argument1;
             storage.declare("dead", QueueOptions.defaults());
             storage.declare("q", QueueOptions.defaults().maxDeliveries(1, "dead"));
-            message = new NewMessage(new byte[0], Map.of());
+            message = NewMessage.of(new byte[0], Map.of());
             ids = storage.publish("q", List.of(message, message), clock);
             chunk = storage.pull("q", 2, wait, clock);
             storage.settle(
@@ -215,7 +214,7 @@ class SqliteStorageTest {
             final int assertionValue3Argument2;
             storage.declare("dead", QueueOptions.defaults());
             storage.declare("q", QueueOptions.defaults().maxDeliveries(1, "dead"));
-            message = new NewMessage(new byte[0], Map.of());
+            message = NewMessage.of(new byte[0], Map.of());
             ids = storage.publish("q", List.of(message, message), clock);
             chunk = storage.pull("q", 2, wait, clock);
             storage.settle(
@@ -243,7 +242,7 @@ class SqliteStorageTest {
             storage.declare("dead", QueueOptions.defaults());
             storage.declare(
                     "q", QueueOptions.defaults().singleActiveConsumer(true).maxDeliveries(1, "dead"));
-            message = new NewMessage(new byte[0], Map.of());
+            message = NewMessage.of(new byte[0], Map.of());
             ids = storage.publish("q", List.of(message, message), clock);
             chunk = storage.pull("q", 2, Duration.ofSeconds(30L), clock);
             storage.settle(
@@ -270,9 +269,9 @@ class SqliteStorageTest {
         wait = Duration.ofSeconds(1L);
         try (SqliteStorage storage = SqliteStorage.open(this.dir.resolve("ready-at.db"), Durability.PROCESS_CRASH)) {
             storage.declare("q", QueueOptions.defaults());
-            storage.publish("q", List.of(new NewMessage(new byte[0], Map.of(), Duration.ZERO)), clock);
+            storage.publish("q", List.of(NewMessage.of(new byte[0], Map.of(), Duration.ZERO)), clock);
             storage.pull("q", 1, Duration.ofSeconds(3L), clock);
-            storage.publish("q", List.of(new NewMessage(new byte[0], Map.of(), Duration.ofSeconds(2L))), clock);
+            storage.publish("q", List.of(NewMessage.of(new byte[0], Map.of(), Duration.ofSeconds(2L))), clock);
             Assertions.assertEquals(
                     now.plusSeconds(2L),
                     storage.nextReadyAt("q", clock, wait).orElseThrow(),
@@ -291,9 +290,9 @@ class SqliteStorageTest {
         wait = Duration.ofSeconds(1L);
         try (SqliteStorage storage = SqliteStorage.open(this.dir.resolve("ready-at.db"), Durability.PROCESS_CRASH)) {
             storage.declare("q", QueueOptions.defaults());
-            storage.publish("q", List.of(new NewMessage(new byte[0], Map.of(), Duration.ZERO)), clock);
+            storage.publish("q", List.of(NewMessage.of(new byte[0], Map.of(), Duration.ZERO)), clock);
             storage.pull("q", 1, Duration.ofSeconds(3L), clock);
-            storage.publish("q", List.of(new NewMessage(new byte[0], Map.of(), Duration.ofSeconds(2L))), clock);
+            storage.publish("q", List.of(NewMessage.of(new byte[0], Map.of(), Duration.ofSeconds(2L))), clock);
             Assertions.assertEquals(
                     now.plusSeconds(3L),
                     storage.nextReadyAt("q", InstantSource.fixed(now.plusSeconds(2L)), wait)
@@ -733,13 +732,13 @@ class SqliteStorageTest {
     @Test
     @DisplayName("발행 배치 중간에 실패하면 저장소가 하나도 반영하지 않는다 — check 1")
     void ifThePublishBatchFailsInTheMiddleNoChangesAreReflectedInTheRepositoryCheck1() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.POWER_LOSS)) {
+        try (SqliteStorage s = SqliteStorageTestFixtures.openFailingOnSecondInsert(this.dir)) {
             final NewMessage ok;
             final NewMessage bad;
             final Throwable assertionValue1;
             s.declare("q", QueueOptions.defaults());
-            ok = new NewMessage(new byte[] {1}, Map.of());
-            bad = new NewMessage(nullOf(byte[].class), Map.of());
+            ok = NewMessage.of(new byte[] {1}, Map.of());
+            bad = NewMessage.of(new byte[] {2}, Map.of());
             assertionValue1 =
                     captureThrowable(() -> s.publish("q", List.of(ok, bad), InstantSource.fixed(Instant.EPOCH)));
             Assertions.assertInstanceOf(
@@ -750,13 +749,13 @@ class SqliteStorageTest {
     @Test
     @DisplayName("발행 배치 중간에 실패하면 저장소가 하나도 반영하지 않는다 — check 2")
     void ifThePublishBatchFailsInTheMiddleNoChangesAreReflectedInTheRepositoryCheck2() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.POWER_LOSS)) {
+        try (SqliteStorage s = SqliteStorageTestFixtures.openFailingOnSecondInsert(this.dir)) {
             final NewMessage ok;
             final NewMessage bad;
             final long assertionValue2Argument2;
             s.declare("q", QueueOptions.defaults());
-            ok = new NewMessage(new byte[] {1}, Map.of());
-            bad = new NewMessage(nullOf(byte[].class), Map.of());
+            ok = NewMessage.of(new byte[] {1}, Map.of());
+            bad = NewMessage.of(new byte[] {2}, Map.of());
             evaluate(captureThrowable(() -> s.publish("q", List.of(ok, bad), InstantSource.fixed(Instant.EPOCH))));
             assertionValue2Argument2 = s.counts("q").ready();
             Assertions.assertEquals(0L, assertionValue2Argument2, "Ready should match the expected value.");
@@ -1120,7 +1119,7 @@ class SqliteStorageTest {
     }
 
     private static NewMessage message() {
-        return new NewMessage(new byte[] {1}, Map.of());
+        return NewMessage.of(new byte[] {1}, Map.of());
     }
 
     @Test

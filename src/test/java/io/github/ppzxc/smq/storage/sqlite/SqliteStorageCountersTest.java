@@ -36,7 +36,7 @@ class SqliteStorageCountersTest {
     Path dir;
 
     private static NewMessage message(final int i, final Duration delay) {
-        return new NewMessage(new byte[] {(byte) i}, Map.of(), delay);
+        return NewMessage.of(new byte[] {(byte) i}, Map.of(), delay);
     }
 
     private static boolean matchesStored(final SqliteStorage s, final String queue) {

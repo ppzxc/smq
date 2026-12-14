@@ -47,7 +47,7 @@ abstract class StorageContractClockTest {
     abstract StorageFactory factory();
 
     private static NewMessage message(final int b) {
-        return new NewMessage(new byte[] {(byte) b}, Map.of());
+        return NewMessage.of(new byte[] {(byte) b}, Map.of());
     }
 
     @BeforeEach
@@ -66,7 +66,7 @@ abstract class StorageContractClockTest {
         final boolean assertionValue1Argument1;
         this.storage.declare("q", QueueOptions.defaults());
         this.afterLockWait(clock -> {
-            this.storage.publish("q", List.of(new NewMessage(new byte[] {1}, Map.of(), Duration.ofSeconds(5L))), clock);
+            this.storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of(), Duration.ofSeconds(5L))), clock);
             return null;
         });
         assertionValue1Argument1 = this.storage
@@ -89,7 +89,7 @@ abstract class StorageContractClockTest {
         final Instant assertionValue2Argument2;
         this.storage.declare("q", QueueOptions.defaults());
         this.afterLockWait(clock -> {
-            this.storage.publish("q", List.of(new NewMessage(new byte[] {1}, Map.of(), Duration.ofSeconds(5L))), clock);
+            this.storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of(), Duration.ofSeconds(5L))), clock);
             return null;
         });
         evaluate(this.storage

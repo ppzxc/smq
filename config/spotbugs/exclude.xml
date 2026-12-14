@@ -10,9 +10,4 @@
         <Method name="attemptUnlessClosed"/>
         <Bug pattern="THROWS_METHOD_THROWS_RUNTIMEEXCEPTION"/>
     </Match>
-    <Match>
-        <Class name="io.github.ppzxc.smq.storage.sqlite.StatementCachingConnection"/>
-        <Method name="invoke"/>
-        <Bug pattern="THROWS_METHOD_THROWS_CLAUSE_THROWABLE"/>
-    </Match>
 </FindBugsFilter>

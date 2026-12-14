@@ -17,15 +17,9 @@ abstract class SmqConformancePublishTest extends SmqConformanceFixture {
         batch.add(msg("a"));
         batch.add(null);
         batch.add(msg("c"));
-        try {
-            queue.publish(batch);
-            return Long.MAX_VALUE;
-        } catch (RuntimeException expected) {
-            if (!(expected instanceof NullPointerException)) {
-                throw expected;
-            }
-            return queue.counts().ready();
-        }
+        Assertions.assertThrows(
+                NullPointerException.class, () -> queue.publish(batch), "Publishing a null batch element should fail.");
+        return queue.counts().ready();
     }
 
     @Test
@@ -72,7 +66,7 @@ abstract class SmqConformancePublishTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("payload와 헤더가 그대로 전달된다 — published Payload Is Preserved")
-    void publishedPayloadIsPreserved() throws Exception {
+    void publishedPayloadIsPreserved() throws InterruptedException {
         final Queue q;
         final byte[] payload;
         final Map<String, String> headers;
@@ -87,7 +81,7 @@ abstract class SmqConformancePublishTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("payload와 헤더가 그대로 전달된다 — published Headers Are Preserved")
-    void publishedHeadersArePreserved() throws Exception {
+    void publishedHeadersArePreserved() throws InterruptedException {
         final Queue q;
         final byte[] payload;
         final Map<String, String> headers;
@@ -102,7 +96,7 @@ abstract class SmqConformancePublishTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("발행 뒤 외부 payload와 헤더를 바꿔도 메시지는 그대로다 — published Payload Is Defensively Copied")
-    void publishedPayloadIsDefensivelyCopied() throws Exception {
+    void publishedPayloadIsDefensivelyCopied() throws InterruptedException {
         final Queue q;
         final byte[] payload;
         final Map<String, String> headers;
@@ -122,7 +116,7 @@ abstract class SmqConformancePublishTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("발행 뒤 외부 payload와 헤더를 바꿔도 메시지는 그대로다 — published Headers Are Defensively Copied")
-    void publishedHeadersAreDefensivelyCopied() throws Exception {
+    void publishedHeadersAreDefensivelyCopied() throws InterruptedException {
         final Queue q;
         final byte[] payload;
         final Map<String, String> headers;
@@ -174,7 +168,7 @@ abstract class SmqConformancePublishTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("FIFO 순서는 발행 순서와 배치 경계를 넘어 유지된다")
-    void fifoOrderFollowsPublishOrderAcrossBatches() throws Exception {
+    void fifoOrderFollowsPublishOrderAcrossBatches() throws InterruptedException {
         final Queue q;
         final List<String> got;
         q = this.open().declare("q", QueueOptions.defaults());

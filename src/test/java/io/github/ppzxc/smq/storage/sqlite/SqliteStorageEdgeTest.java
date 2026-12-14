@@ -5,6 +5,7 @@ import io.github.ppzxc.smq.QueueOptions;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.Duration;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
@@ -44,7 +45,7 @@ final class SqliteStorageEdgeTest {
 
     @Test
     @DisplayName("realPathOf는 정상적인 스냅샷 경로를 처리한다")
-    void realPathOfHandlesValidSnapshotPath() throws Exception {
+    void realPathOfHandlesValidSnapshotPath() {
         try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("realpath.db"), Durability.PROCESS_CRASH)) {
             s.declare("q", QueueOptions.defaults());
             final Path target = this.dir.resolve("snapshot-realpath.db");
@@ -55,7 +56,7 @@ final class SqliteStorageEdgeTest {
 
     @Test
     @DisplayName("releaseStatements는 프록시가 아닌 연결을 거부한다")
-    void releaseStatementsRejectsNonProxyConnection() throws Exception {
+    void releaseStatementsRejectsNonProxyConnection() throws SQLException {
         try (Connection raw = SqliteStorage.connect(this.dir.resolve("raw.db"), Durability.PROCESS_CRASH)) {
             Assertions.assertThrows(
                     IllegalStateException.class,

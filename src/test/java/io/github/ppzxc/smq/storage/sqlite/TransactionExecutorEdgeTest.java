@@ -20,6 +20,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import java.util.logging.Handler;
@@ -43,7 +44,7 @@ class TransactionExecutorEdgeTest {
     private Connection connection;
 
     @BeforeEach
-    void setUp() throws Exception {
+    void setUp() throws SQLException {
         this.connection = SqliteStorage.connect(this.dir.resolve("t.db"), Durability.PROCESS_CRASH);
         try (Statement s = this.connection.createStatement()) {
             TransactionExecutor.configureWal(s);
@@ -52,14 +53,14 @@ class TransactionExecutorEdgeTest {
     }
 
     @AfterEach
-    void tearDown() throws Exception {
+    void tearDown() throws SQLException {
         if (this.connection != null) {
             this.connection.close();
         }
     }
 
     @Test
-    void closeLogsWarningWhenConnectionCloseFails() throws Exception {
+    void closeLogsWarningWhenConnectionCloseFails() {
         final List<LogRecord> warnings;
         final Connection failingClose;
         final TransactionExecutor ex;
@@ -76,7 +77,7 @@ class TransactionExecutorEdgeTest {
     }
 
     @Test
-    void closeReleasesLockForOtherThreads() throws Exception {
+    void closeReleasesLockForOtherThreads() throws InterruptedException, TimeoutException {
         final TransactionExecutor ex;
         final @Nullable Throwable cause;
         ex = new TransactionExecutor(this.connection);
@@ -91,7 +92,7 @@ class TransactionExecutorEdgeTest {
     }
 
     private static @Nullable Throwable readFailureAfterClose(
-            final ExecutorService threads, final TransactionExecutor ex) throws Exception {
+            final ExecutorService threads, final TransactionExecutor ex) throws InterruptedException, TimeoutException {
         try {
             evaluate(threads.submit(() -> ex.read(
                             c -> {
@@ -129,7 +130,7 @@ class TransactionExecutorEdgeTest {
     }
 
     @Test
-    void afterCommitHookFailureLogsErrorAndReturnsCommitResult() throws Exception {
+    void afterCommitHookFailureLogsErrorAndReturnsCommitResult() {
         final List<LogRecord> errors;
         final TransactionExecutor ex;
         final int[] result;
@@ -187,7 +188,7 @@ class TransactionExecutorEdgeTest {
     }
 
     @Test
-    void busyCheckpointResultLogsWarningWithoutCause() throws Exception {
+    void busyCheckpointResultLogsWarningWithoutCause() {
         final List<LogRecord> warnings;
         final TransactionExecutor ex;
         warnings = new ArrayList<>();
@@ -204,7 +205,7 @@ class TransactionExecutorEdgeTest {
     }
 
     @Test
-    void checkpointFailureLogsWarningWithCauseAttached() throws Exception {
+    void checkpointFailureLogsWarningWithCauseAttached() {
         final List<LogRecord> warnings;
         final SQLException injected;
         final TransactionExecutor ex;
@@ -236,7 +237,7 @@ class TransactionExecutorEdgeTest {
     private static Connection interceptQuery(
             final Connection real,
             final String fragment,
-            final Supplier<@Nullable Throwable> onMatch,
+            final Supplier<@Nullable SQLException> onMatch,
             final boolean busyResult) {
         return proxyOf(Connection.class, (proxy, method, args) -> {
             final Object result;
@@ -255,11 +256,11 @@ class TransactionExecutorEdgeTest {
             final Statement st,
             final @Nullable Object[] args,
             final String fragment,
-            final Supplier<@Nullable Throwable> onMatch,
+            final Supplier<@Nullable SQLException> onMatch,
             final boolean busyResult)
-            throws Throwable {
+            throws SQLException {
         if (matchesSql(m, args, fragment)) {
-            final Throwable failure;
+            final @Nullable SQLException failure;
             failure = onMatch.get();
             if (failure != null) {
                 throw failure;
@@ -288,16 +289,18 @@ class TransactionExecutorEdgeTest {
     }
 
     private static @Nullable Object invoke(final Method method, final Object target, final @Nullable Object[] args)
-            throws Throwable {
+            throws SQLException {
         try {
             return method.invoke(target, args);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
         } catch (InvocationTargetException e) {
-            throw e.getCause();
+            SqliteJdbcProxies.rethrow(Objects.requireNonNull(e.getCause()));
+            return null;
         }
     }
 
-    private static void withLogs(final Level minLevel, final List<LogRecord> records, final ThrowingRunnable body)
-            throws Exception {
+    private static void withLogs(final Level minLevel, final List<LogRecord> records, final ThrowingRunnable body) {
         final Handler handler;
         handler = new Handler() {
 
@@ -324,7 +327,7 @@ class TransactionExecutorEdgeTest {
 
     @FunctionalInterface
     private interface ThrowingRunnable {
-        void run() throws Exception;
+        void run();
     }
 
     private static @Nullable Object evaluate(final @Nullable Object value) {

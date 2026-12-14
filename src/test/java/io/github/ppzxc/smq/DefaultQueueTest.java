@@ -165,7 +165,7 @@ class DefaultQueueTest {
 
     @Test
     @DisplayName("대기 기한에 정확히 도달하면 다시 꺼내지 않는다")
-    void anEmptyPullAtTheExactDeadlineDoesNotPullAgain() throws Exception {
+    void anEmptyPullAtTheExactDeadlineDoesNotPullAgain() throws InterruptedException {
         final AtomicLong now;
         final ScriptedStorage storage;
         final ChangeHint hint;
@@ -221,7 +221,7 @@ class DefaultQueueTest {
 
     @Test
     @DisplayName("청크 문자열은 큐와 메시지 수를 보여 준다")
-    void chunkToStringShowsTheQueueAndMessageCount() throws Exception {
+    void chunkToStringShowsTheQueueAndMessageCount() throws InterruptedException {
         final DefaultQueue queue;
         queue = memoryQueue(new CountingHint());
         queue.publish(OutgoingMessage.of(new byte[] {1}));
@@ -242,7 +242,7 @@ class DefaultQueueTest {
 
     @Test
     @DisplayName("연장은 기다리는 소비자를 깨운다")
-    void extendWakesWaitingConsumers() throws Exception {
+    void extendWakesWaitingConsumers() throws InterruptedException {
         final CountingHint hint;
         final DefaultQueue queue;
         final Chunk chunk;
@@ -258,7 +258,7 @@ class DefaultQueueTest {
 
     @Test
     @DisplayName("정산은 기다리는 소비자를 깨운다")
-    void settleWakesWaitingConsumers() throws Exception {
+    void settleWakesWaitingConsumers() throws InterruptedException {
         final CountingHint hint;
         final DefaultQueue queue;
         final Chunk chunk;
@@ -280,7 +280,7 @@ class DefaultQueueTest {
 
     @Test
     @DisplayName("남은 dead letter가 없으면 빈 청크를 반환한다")
-    void emptyWithoutDeadLettersReturnsEmptyChunk() throws Exception {
+    void emptyWithoutDeadLettersReturnsEmptyChunk() throws InterruptedException {
         try (ScriptedStorage storage = new ScriptedStorage(PullResult.empty())) {
             final Chunk chunk;
             chunk = queueOver(storage).pull(1, Duration.ZERO);
@@ -290,7 +290,7 @@ class DefaultQueueTest {
 
     @Test
     @DisplayName("남은 dead letter가 없으면 빈 청크의 리스 기한이 없다")
-    void emptyWithoutDeadLettersHasNoLeaseDeadline() throws Exception {
+    void emptyWithoutDeadLettersHasNoLeaseDeadline() throws InterruptedException {
         try (ScriptedStorage storage = new ScriptedStorage(PullResult.empty())) {
             final Chunk chunk;
             chunk = queueOver(storage).pull(1, Duration.ZERO);
@@ -300,7 +300,7 @@ class DefaultQueueTest {
 
     @Test
     @DisplayName("남은 dead letter가 없으면 한 번만 꺼낸다")
-    void emptyWithoutDeadLettersPullsOnce() throws Exception {
+    void emptyWithoutDeadLettersPullsOnce() throws InterruptedException {
         try (ScriptedStorage storage = new ScriptedStorage(PullResult.empty())) {
             queueOver(storage).pull(1, Duration.ZERO);
             assertEquals(1, storage.pulls, "Storage should be queried once.");
@@ -309,7 +309,7 @@ class DefaultQueueTest {
 
     @Test
     @DisplayName("남은 dead letter 처리가 끝나면 빈 청크를 반환한다")
-    void deadLetterRetriesReturnEmptyChunk() throws Exception {
+    void deadLetterRetriesReturnEmptyChunk() throws InterruptedException {
         try (ScriptedStorage storage = new ScriptedStorage(
                 PullResult.emptyDeadLettersRemain(), PullResult.emptyDeadLettersRemain(), PullResult.empty())) {
             final Chunk chunk;
@@ -320,7 +320,7 @@ class DefaultQueueTest {
 
     @Test
     @DisplayName("남은 dead letter가 있는 동안 즉시 다시 꺼낸다")
-    void deadLetterRetriesContinueUntilComplete() throws Exception {
+    void deadLetterRetriesContinueUntilComplete() throws InterruptedException {
         try (ScriptedStorage storage = new ScriptedStorage(
                 PullResult.emptyDeadLettersRemain(), PullResult.emptyDeadLettersRemain(), PullResult.empty())) {
             queueOver(storage).pull(1, Duration.ZERO);
@@ -330,7 +330,7 @@ class DefaultQueueTest {
 
     @Test
     @DisplayName("dead letter 처리 뒤 메시지가 나오면 그 메시지를 반환한다")
-    void messageAfterDeadLettersIsReturned() throws Exception {
+    void messageAfterDeadLettersIsReturned() throws InterruptedException {
         try (ScriptedStorage storage = new ScriptedStorage(PullResult.emptyDeadLettersRemain(), delivered())) {
             final Chunk chunk;
             chunk = queueOver(storage).pull(1, Duration.ZERO);
@@ -343,7 +343,7 @@ class DefaultQueueTest {
 
     @Test
     @DisplayName("dead letter 처리 뒤 메시지가 나오면 더 꺼내지 않는다")
-    void messageAfterDeadLettersStopsFurtherPulls() throws Exception {
+    void messageAfterDeadLettersStopsFurtherPulls() throws InterruptedException {
         try (ScriptedStorage storage = new ScriptedStorage(PullResult.emptyDeadLettersRemain(), delivered())) {
             queueOver(storage).pull(1, Duration.ZERO);
             assertEquals(2, storage.pulls, "Storage should not be queried after delivery.");
@@ -352,7 +352,7 @@ class DefaultQueueTest {
 
     @Test
     @DisplayName("빈 저장소를 기다리면 빈 청크를 반환한다")
-    void emptyPollReturnsEmptyChunk() throws Exception {
+    void emptyPollReturnsEmptyChunk() throws InterruptedException {
         try (ScriptedStorage storage = new ScriptedStorage()) {
             final Chunk chunk;
             chunk = queueOver(storage).pull(1, Duration.ofMillis(30));
@@ -362,7 +362,7 @@ class DefaultQueueTest {
 
     @Test
     @DisplayName("빈 저장소를 기다리는 동안 다시 조회한다")
-    void emptyPollRetriesWhileWaiting() throws Exception {
+    void emptyPollRetriesWhileWaiting() throws InterruptedException {
         try (ScriptedStorage storage = new ScriptedStorage()) {
             queueOver(storage).pull(1, Duration.ofMillis(30));
             assertTrue(storage.pulls >= 2, "Storage should be queried more than once.");

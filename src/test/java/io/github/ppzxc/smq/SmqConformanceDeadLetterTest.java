@@ -7,10 +7,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
@@ -314,7 +316,8 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("최대 전달 횟수 이동은 dead letter 꺼내기를 깨운다")
-    void movingTheMaximumNumberOfDeliveriesWakesUpTheDeadLetterDequeueOperation() throws Exception {
+    void movingTheMaximumNumberOfDeliveriesWakesUpTheDeadLetterDequeueOperation()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final Smq smq;
         final Queue dead;
         final Queue q;
@@ -339,7 +342,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("reject한 메시지는 dead letter 큐로 옮겨지고 payload와 헤더를 유지하며 smq 헤더를 갖는다 — check 1")
     void rejectedMessagesAreMovedToTheDeadLetterQueueRetainTheirPayloadAndHeaderAndHaveAnSMQHeaderCheck1()
-            throws Exception {
+            throws InterruptedException {
         final Smq smq;
         final Queue dead;
         final Queue q;
@@ -377,7 +380,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("reject한 메시지는 dead letter 큐로 옮겨지고 payload와 헤더를 유지하며 smq 헤더를 갖는다 — check 2")
     void rejectedMessagesAreMovedToTheDeadLetterQueueRetainTheirPayloadAndHeaderAndHaveAnSMQHeaderCheck2()
-            throws Exception {
+            throws InterruptedException {
         final Smq smq;
         final Queue dead;
         final Queue q;
@@ -414,7 +417,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("reject한 메시지는 dead letter 큐로 옮겨지고 payload와 헤더를 유지하며 smq 헤더를 갖는다 — check 3")
     void rejectedMessagesAreMovedToTheDeadLetterQueueRetainTheirPayloadAndHeaderAndHaveAnSMQHeaderCheck3()
-            throws Exception {
+            throws InterruptedException {
         final Smq smq;
         final Queue dead;
         final Queue q;
@@ -454,7 +457,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("reject한 메시지는 dead letter 큐로 옮겨지고 payload와 헤더를 유지하며 smq 헤더를 갖는다 — check 4")
     void rejectedMessagesAreMovedToTheDeadLetterQueueRetainTheirPayloadAndHeaderAndHaveAnSMQHeaderCheck4()
-            throws Exception {
+            throws InterruptedException {
         final Smq smq;
         final Queue dead;
         final Queue q;
@@ -494,7 +497,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("reject한 메시지는 dead letter 큐로 옮겨지고 payload와 헤더를 유지하며 smq 헤더를 갖는다 — check 5")
     void rejectedMessagesAreMovedToTheDeadLetterQueueRetainTheirPayloadAndHeaderAndHaveAnSMQHeaderCheck5()
-            throws Exception {
+            throws InterruptedException {
         final Smq smq;
         final Queue dead;
         final Queue q;
@@ -533,7 +536,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("reject한 메시지는 dead letter 큐로 옮겨지고 payload와 헤더를 유지하며 smq 헤더를 갖는다 — check 6")
     void rejectedMessagesAreMovedToTheDeadLetterQueueRetainTheirPayloadAndHeaderAndHaveAnSMQHeaderCheck6()
-            throws Exception {
+            throws InterruptedException {
         final Smq smq;
         final Queue dead;
         final Queue q;
@@ -572,7 +575,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("reject한 메시지는 dead letter 큐로 옮겨지고 payload와 헤더를 유지하며 smq 헤더를 갖는다 — check 7")
     void rejectedMessagesAreMovedToTheDeadLetterQueueRetainTheirPayloadAndHeaderAndHaveAnSMQHeaderCheck7()
-            throws Exception {
+            throws InterruptedException {
         final Smq smq;
         final Queue dead;
         final Queue q;
@@ -611,7 +614,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("reject한 메시지는 dead letter 큐로 옮겨지고 payload와 헤더를 유지하며 smq 헤더를 갖는다 — check 8")
     void rejectedMessagesAreMovedToTheDeadLetterQueueRetainTheirPayloadAndHeaderAndHaveAnSMQHeaderCheck8()
-            throws Exception {
+            throws InterruptedException {
         final Smq smq;
         final Queue dead;
         final Queue q;
@@ -651,7 +654,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("reject한 메시지의 이전 리스로 다시 정산하면 STALE이다 — check 1")
-    void ifARejectedMessageIsSettledAgainWithItsPreviousLeaseItBecomesSTALECheck1() throws Exception {
+    void ifARejectedMessageIsSettledAgainWithItsPreviousLeaseItBecomesSTALECheck1() throws InterruptedException {
         final Smq smq;
         final Queue q;
         final MessageId id;
@@ -671,7 +674,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("reject한 메시지의 이전 리스로 다시 정산하면 STALE이다 — check 2")
-    void ifARejectedMessageIsSettledAgainWithItsPreviousLeaseItBecomesSTALECheck2() throws Exception {
+    void ifARejectedMessageIsSettledAgainWithItsPreviousLeaseItBecomesSTALECheck2() throws InterruptedException {
         final Smq smq;
         final Queue q;
         final MessageId id;
@@ -692,7 +695,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("reject한 메시지의 이전 리스로 다시 정산하면 STALE이다 — check 3")
-    void ifARejectedMessageIsSettledAgainWithItsPreviousLeaseItBecomesSTALECheck3() throws Exception {
+    void ifARejectedMessageIsSettledAgainWithItsPreviousLeaseItBecomesSTALECheck3() throws InterruptedException {
         final Smq smq;
         final Queue q;
         final MessageId id;
@@ -716,7 +719,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("다른 컨슈머가 다시 꺼간 메시지의 reject는 STALE이고 dead letter 큐에 아무것도 넣지 않는다 — check 1")
     void
             theRejectOfAMessageThatHasBeenRetrievedAgainByAnotherConsumerIsSTALEAndNothingIsPlacedInTheDeadLetterQueueCheck1()
-                    throws Exception {
+                    throws InterruptedException {
         final Smq smq;
         final Queue q;
         final MessageId id;
@@ -744,7 +747,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("다른 컨슈머가 다시 꺼간 메시지의 reject는 STALE이고 dead letter 큐에 아무것도 넣지 않는다 — check 2")
     void
             theRejectOfAMessageThatHasBeenRetrievedAgainByAnotherConsumerIsSTALEAndNothingIsPlacedInTheDeadLetterQueueCheck2()
-                    throws Exception {
+                    throws InterruptedException {
         final Smq smq;
         final Queue dead;
         final Queue q;
@@ -773,7 +776,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("다른 컨슈머가 다시 꺼간 메시지의 reject는 STALE이고 dead letter 큐에 아무것도 넣지 않는다 — check 3")
     void
             theRejectOfAMessageThatHasBeenRetrievedAgainByAnotherConsumerIsSTALEAndNothingIsPlacedInTheDeadLetterQueueCheck3()
-                    throws Exception {
+                    throws InterruptedException {
         final Smq smq;
         final Queue q;
         final MessageId id;
@@ -801,7 +804,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("다른 컨슈머가 다시 꺼간 메시지의 reject는 STALE이고 dead letter 큐에 아무것도 넣지 않는다 — check 4")
     void
             theRejectOfAMessageThatHasBeenRetrievedAgainByAnotherConsumerIsSTALEAndNothingIsPlacedInTheDeadLetterQueueCheck4()
-                    throws Exception {
+                    throws InterruptedException {
         final Smq smq;
         final Queue q;
         final MessageId id;
@@ -826,7 +829,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("dead letter 큐가 없는 큐에서 reject하면 NoDeadLetterQueueException이고 섞인 정산 전체가 반영되지 않는다 — check 1")
     void
             ifYouRejectInAQueueWithoutADeadLetterQueueANoDeadLetterQueueExceptionIsThrownAndTheEntireMixedSettlementIsNotReflectedCheck1()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue q;
         final MessageId a;
         final MessageId b;
@@ -849,7 +852,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("dead letter 큐가 없는 큐에서 reject하면 NoDeadLetterQueueException이고 섞인 정산 전체가 반영되지 않는다 — check 2")
     void
             ifYouRejectInAQueueWithoutADeadLetterQueueANoDeadLetterQueueExceptionIsThrownAndTheEntireMixedSettlementIsNotReflectedCheck2()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue q;
         final MessageId a;
         final MessageId b;
@@ -876,7 +879,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("dead letter 큐가 없는 큐에서 reject하면 NoDeadLetterQueueException이고 섞인 정산 전체가 반영되지 않는다 — check 3")
     void
             ifYouRejectInAQueueWithoutADeadLetterQueueANoDeadLetterQueueExceptionIsThrownAndTheEntireMixedSettlementIsNotReflectedCheck3()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue q;
         final MessageId a;
         final MessageId b;
@@ -900,7 +903,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("dead letter 큐가 없는 큐에서 reject하면 NoDeadLetterQueueException이고 섞인 정산 전체가 반영되지 않는다 — check 4")
     void
             ifYouRejectInAQueueWithoutADeadLetterQueueANoDeadLetterQueueExceptionIsThrownAndTheEntireMixedSettlementIsNotReflectedCheck4()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue q;
         final MessageId a;
         final MessageId b;
@@ -925,7 +928,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("dead letter 큐가 없는 큐에서 reject하면 NoDeadLetterQueueException이고 섞인 정산 전체가 반영되지 않는다 — check 5")
     void
             ifYouRejectInAQueueWithoutADeadLetterQueueANoDeadLetterQueueExceptionIsThrownAndTheEntireMixedSettlementIsNotReflectedCheck5()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue q;
         final List<MessageId> ids;
         final Chunk c;
@@ -956,7 +959,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("dead letter 큐가 없는 큐에서도 다른 컨슈머가 다시 꺼간 메시지의 reject는 예외가 아니라 STALE이다 — check 1")
     void
             evenInAQueueWithoutADeadLetterQueueTheRejectOfAMessageThatAnotherConsumerHasRetrievedAgainIsNotAnExceptionButSTALECheck1()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue q;
         final MessageId id;
         final Chunk slow;
@@ -980,7 +983,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("dead letter 큐가 없는 큐에서도 다른 컨슈머가 다시 꺼간 메시지의 reject는 예외가 아니라 STALE이다 — check 2")
     void
             evenInAQueueWithoutADeadLetterQueueTheRejectOfAMessageThatAnotherConsumerHasRetrievedAgainIsNotAnExceptionButSTALECheck2()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue q;
         final MessageId id;
         final Chunk slow;
@@ -1004,7 +1007,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("dead letter 큐가 없는 큐에서도 다른 컨슈머가 다시 꺼간 메시지의 reject는 예외가 아니라 STALE이다 — check 3")
     void
             evenInAQueueWithoutADeadLetterQueueTheRejectOfAMessageThatAnotherConsumerHasRetrievedAgainIsNotAnExceptionButSTALECheck3()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue q;
         final MessageId id;
         final Chunk slow;
@@ -1024,7 +1027,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 1")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck1()
-            throws Exception {
+            throws InterruptedException {
         final Smq smq;
         final Queue last;
         final Queue middle;
@@ -1057,7 +1060,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 2")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck2()
-            throws Exception {
+            throws InterruptedException {
         final Smq smq;
         final Queue last;
         final Queue middle;
@@ -1090,7 +1093,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 3")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck3()
-            throws Exception {
+            throws InterruptedException {
         final Smq smq;
         final Queue last;
         final Queue middle;
@@ -1123,7 +1126,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 4")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck4()
-            throws Exception {
+            throws InterruptedException {
         final Smq smq;
         final Queue last;
         final Queue middle;
@@ -1156,7 +1159,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 5")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck5()
-            throws Exception {
+            throws InterruptedException {
         final Smq smq;
         final Queue last;
         final Queue middle;
@@ -1189,7 +1192,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 6")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck6()
-            throws Exception {
+            throws InterruptedException {
         final Smq smq;
         final Queue last;
         final Queue middle;
@@ -1223,7 +1226,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 7")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck7()
-            throws Exception {
+            throws InterruptedException {
         final Smq smq;
         final Queue last;
         final Queue middle;
@@ -1258,7 +1261,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 8")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck8()
-            throws Exception {
+            throws InterruptedException {
         final Smq smq;
         final Queue last;
         final Queue middle;
@@ -1293,7 +1296,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 9")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck9()
-            throws Exception {
+            throws InterruptedException {
         final Smq smq;
         final Queue last;
         final Queue middle;
@@ -1324,7 +1327,8 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("smq 접두사는 예약이라 같은 이름의 사용자 헤더는 시스템 값으로 덮어써진다 — check 1")
-    void theSmqPrefixIsReservedSoUserHeadersWithTheSameNameAreOverwrittenBySystemValuesCheck1() throws Exception {
+    void theSmqPrefixIsReservedSoUserHeadersWithTheSameNameAreOverwrittenBySystemValuesCheck1()
+            throws InterruptedException {
         final Smq smq;
         final Queue dead;
         final Queue q;
@@ -1342,7 +1346,8 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("smq 접두사는 예약이라 같은 이름의 사용자 헤더는 시스템 값으로 덮어써진다 — check 2")
-    void theSmqPrefixIsReservedSoUserHeadersWithTheSameNameAreOverwrittenBySystemValuesCheck2() throws Exception {
+    void theSmqPrefixIsReservedSoUserHeadersWithTheSameNameAreOverwrittenBySystemValuesCheck2()
+            throws InterruptedException {
         final Smq smq;
         final Queue dead;
         final Queue q;
@@ -1361,7 +1366,8 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("smq 접두사는 예약이라 같은 이름의 사용자 헤더는 시스템 값으로 덮어써진다 — check 3")
-    void theSmqPrefixIsReservedSoUserHeadersWithTheSameNameAreOverwrittenBySystemValuesCheck3() throws Exception {
+    void theSmqPrefixIsReservedSoUserHeadersWithTheSameNameAreOverwrittenBySystemValuesCheck3()
+            throws InterruptedException {
         final Smq smq;
         final Queue dead;
         final Queue q;
@@ -1382,7 +1388,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("최대 전달 횟수에 도달한 메시지는 다시 꺼낼 때 dead letter 큐로 옮겨지고 꺼내기는 다음 메시지로 진행한다 — check 1")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsAreMovedToTheDeadLetterQueueWhenTheyAreRetrievedAgainAndTheRetrievalProcessContinuesWithTheNextMessageCheck1()
-                    throws Exception {
+                    throws InterruptedException {
         final Smq smq;
         final Queue dead;
         final Queue q;
@@ -1421,7 +1427,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("최대 전달 횟수에 도달한 메시지는 다시 꺼낼 때 dead letter 큐로 옮겨지고 꺼내기는 다음 메시지로 진행한다 — check 2")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsAreMovedToTheDeadLetterQueueWhenTheyAreRetrievedAgainAndTheRetrievalProcessContinuesWithTheNextMessageCheck2()
-                    throws Exception {
+                    throws InterruptedException {
         final Smq smq;
         final Queue dead;
         final Queue q;
@@ -1460,7 +1466,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("최대 전달 횟수에 도달한 메시지는 다시 꺼낼 때 dead letter 큐로 옮겨지고 꺼내기는 다음 메시지로 진행한다 — check 3")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsAreMovedToTheDeadLetterQueueWhenTheyAreRetrievedAgainAndTheRetrievalProcessContinuesWithTheNextMessageCheck3()
-                    throws Exception {
+                    throws InterruptedException {
         final Smq smq;
         final Queue dead;
         final Queue q;
@@ -1504,7 +1510,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("최대 전달 횟수에 도달한 메시지는 다시 꺼낼 때 dead letter 큐로 옮겨지고 꺼내기는 다음 메시지로 진행한다 — check 4")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsAreMovedToTheDeadLetterQueueWhenTheyAreRetrievedAgainAndTheRetrievalProcessContinuesWithTheNextMessageCheck4()
-                    throws Exception {
+                    throws InterruptedException {
         final Smq smq;
         final Queue dead;
         final Queue q;
@@ -1544,7 +1550,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("최대 전달 횟수에 도달한 메시지는 다시 꺼낼 때 dead letter 큐로 옮겨지고 꺼내기는 다음 메시지로 진행한다 — check 5")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsAreMovedToTheDeadLetterQueueWhenTheyAreRetrievedAgainAndTheRetrievalProcessContinuesWithTheNextMessageCheck5()
-                    throws Exception {
+                    throws InterruptedException {
         final Smq smq;
         final Queue dead;
         final Queue q;
@@ -1585,7 +1591,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("최대 전달 횟수에 도달한 메시지는 다시 꺼낼 때 dead letter 큐로 옮겨지고 꺼내기는 다음 메시지로 진행한다 — check 6")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsAreMovedToTheDeadLetterQueueWhenTheyAreRetrievedAgainAndTheRetrievalProcessContinuesWithTheNextMessageCheck6()
-                    throws Exception {
+                    throws InterruptedException {
         final Smq smq;
         final Queue dead;
         final Queue q;
@@ -1625,7 +1631,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("최대 전달 횟수에 도달한 메시지는 다시 꺼낼 때 dead letter 큐로 옮겨지고 꺼내기는 다음 메시지로 진행한다 — check 7")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsAreMovedToTheDeadLetterQueueWhenTheyAreRetrievedAgainAndTheRetrievalProcessContinuesWithTheNextMessageCheck7()
-                    throws Exception {
+                    throws InterruptedException {
         final Smq smq;
         final Queue dead;
         final Queue q;
@@ -1665,7 +1671,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("최대 전달 횟수에 도달한 메시지는 다시 꺼낼 때 dead letter 큐로 옮겨지고 꺼내기는 다음 메시지로 진행한다 — check 8")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsAreMovedToTheDeadLetterQueueWhenTheyAreRetrievedAgainAndTheRetrievalProcessContinuesWithTheNextMessageCheck8()
-                    throws Exception {
+                    throws InterruptedException {
         final Smq smq;
         final Queue dead;
         final Queue q;

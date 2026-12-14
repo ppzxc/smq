@@ -24,7 +24,7 @@ class StatementCachingConnectionTest {
     private static final Logger CACHE_LOGGER = Logger.getLogger(StatementCachingConnection.class.getName());
 
     @Test
-    void reusedStatementClearsBoundParameters() throws Exception {
+    void reusedStatementClearsBoundParameters() throws SQLException {
         final String secondValue;
         try (Connection raw = DriverManager.getConnection("jdbc:sqlite::memory:");
                 Connection wrapped = StatementCachingConnection.wrap(raw)) {
@@ -48,7 +48,7 @@ class StatementCachingConnectionTest {
     }
 
     @Test
-    void twoArgGeneratedKeysPrepareStatementReusesCachedStatement() throws Exception {
+    void twoArgGeneratedKeysPrepareStatementReusesCachedStatement() throws SQLException {
         final AtomicInteger prepares;
         prepares = new AtomicInteger();
         try (Connection wrapped = StatementCachingConnection.wrap(stubConnection(prepares, null))) {
@@ -63,7 +63,7 @@ class StatementCachingConnectionTest {
     }
 
     @Test
-    void twoArgNonIntegerPrepareStatementBypassesCache() throws Exception {
+    void twoArgNonIntegerPrepareStatementBypassesCache() throws SQLException {
         final AtomicInteger prepares;
         prepares = new AtomicInteger();
         try (Connection wrapped = StatementCachingConnection.wrap(stubConnection(prepares, null))) {
@@ -78,7 +78,7 @@ class StatementCachingConnectionTest {
     }
 
     @Test
-    void threeArgPrepareStatementBypassesCache() throws Exception {
+    void threeArgPrepareStatementBypassesCache() throws SQLException {
         final AtomicInteger prepares;
         prepares = new AtomicInteger();
         try (Connection wrapped = StatementCachingConnection.wrap(stubConnection(prepares, null))) {
@@ -95,7 +95,7 @@ class StatementCachingConnectionTest {
     }
 
     @Test
-    void closeLogsWarningWhenCachedStatementCloseFails() throws Exception {
+    void closeLogsWarningWhenCachedStatementCloseFails() throws SQLException {
         final List<LogRecord> warnings;
         final Handler handler;
         final AtomicInteger prepares;

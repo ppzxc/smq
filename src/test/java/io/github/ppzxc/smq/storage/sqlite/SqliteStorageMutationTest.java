@@ -18,6 +18,7 @@ import io.github.ppzxc.smq.storage.Disposition.Kind;
 import io.github.ppzxc.smq.storage.NewMessage;
 import io.github.ppzxc.smq.storage.PullResult;
 import io.github.ppzxc.smq.storage.Result;
+import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
@@ -75,7 +76,7 @@ class SqliteStorageMutationTest {
     }
 
     @Test
-    void connectSetsZeroBusyTimeout() throws Exception {
+    void connectSetsZeroBusyTimeout() throws SQLException {
         final String busyTimeout;
         try (Connection c = SqliteStorage.connect(this.dir.resolve("bt.db"), Durability.PROCESS_CRASH);
                 Statement s = c.createStatement();
@@ -89,7 +90,7 @@ class SqliteStorageMutationTest {
     }
 
     @Test
-    void openRejectsNonSqliteFileAsIncompatibleStorage() throws Exception {
+    void openRejectsNonSqliteFileAsIncompatibleStorage() throws IOException {
         final Path garbage;
         garbage = this.dir.resolve("garbage.db");
         Files.write(garbage, "not a sqlite file".getBytes(StandardCharsets.UTF_8));
@@ -404,7 +405,7 @@ class SqliteStorageMutationTest {
     private static SqliteStorage.Connector failingInitAndCloseConnector(final Throwable closeFailure) {
         return (path, durability) -> proxyOf(Connection.class, (proxy, method, args) -> {
             if ("close".equals(method.getName())) {
-                throw closeFailure;
+                        SqliteJdbcProxies.rethrow(closeFailure);
             }
             if ("createStatement".equals(method.getName())) {
                 throw new SQLException("init fail");
@@ -423,7 +424,7 @@ class SqliteStorageMutationTest {
 
     private static @Nullable Object handleBeginCountingCall(
             final Connection real, final Method m, final @Nullable Object[] a, final AtomicInteger begins)
-            throws Throwable {
+            throws SQLException {
         final Object result;
         final Statement st;
         result = invoke(m, real, a);
@@ -448,7 +449,7 @@ class SqliteStorageMutationTest {
     }
 
     private static @Nullable Object handleReversePrepareCall(
-            final Connection real, final Method m, final @Nullable Object[] a) throws Throwable {
+            final Connection real, final Method m, final @Nullable Object[] a) throws SQLException {
         final Object result;
         final PreparedStatement ps;
         result = invoke(m, real, a);
@@ -488,11 +489,14 @@ class SqliteStorageMutationTest {
     }
 
     private static @Nullable Object invoke(final Method method, final Object target, final @Nullable Object[] args)
-            throws Throwable {
+            throws SQLException {
         try {
             return method.invoke(target, args);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
         } catch (InvocationTargetException e) {
-            throw e.getCause();
+            SqliteJdbcProxies.rethrow(Objects.requireNonNull(e.getCause()));
+            return null;
         }
     }
 

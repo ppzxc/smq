@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -16,13 +17,15 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
@@ -60,7 +63,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("이름이 memory인 경로도 파일에 저장한다")
-    void pathsNamedMemoryAreAlsoSavedToTheFile() throws Exception {
+    void pathsNamedMemoryAreAlsoSavedToTheFile() throws InterruptedException {
         final Path path;
         Assumptions.assumeFalse(System.getProperty("os.name").startsWith("Windows"));
         path = this.dir.resolve(":memory:");
@@ -77,7 +80,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("같은 SQLite 파일을 다시 열면 이전 세션의 청크를 거부한다 — check 1")
-    void reopeningTheSameSQLiteFileRejectsChunksFromThePreviousSessionCheck1() throws Exception {
+    void reopeningTheSameSQLiteFileRejectsChunksFromThePreviousSessionCheck1() throws InterruptedException {
         final Settlement oldSettlement;
         final Chunk oldChunk;
         try (Smq first = this.builder()
@@ -107,7 +110,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("같은 SQLite 파일을 다시 열면 이전 세션의 청크를 거부한다 — check 2")
-    void reopeningTheSameSQLiteFileRejectsChunksFromThePreviousSessionCheck2() throws Exception {
+    void reopeningTheSameSQLiteFileRejectsChunksFromThePreviousSessionCheck2() throws InterruptedException {
         final Settlement oldSettlement;
         final Chunk oldChunk;
         try (Smq first = this.builder()
@@ -137,7 +140,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("같은 SQLite 파일을 다시 열면 이전 세션의 청크를 거부한다 — check 3")
-    void reopeningTheSameSQLiteFileRejectsChunksFromThePreviousSessionCheck3() throws Exception {
+    void reopeningTheSameSQLiteFileRejectsChunksFromThePreviousSessionCheck3() throws InterruptedException {
         final Settlement oldSettlement;
         final Chunk oldChunk;
         try (Smq first = this.builder()
@@ -169,7 +172,8 @@ class SqliteSmqTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 메시지는 준비 상태로 남는다 — check 1")
-    void ifARetrievalOperationWaitingForALockIsInterruptedTheMessageRemainsInTheReadyState() throws Exception {
+    void ifARetrievalOperationWaitingForALockIsInterruptedTheMessageRemainsInTheReadyState()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicBoolean hold;
@@ -187,41 +191,30 @@ class SqliteSmqTest extends SmqConformanceFixture {
                 })
                 .open()) {
             final Queue q;
-            final AtomicReference<Throwable> failure;
             final AtomicBoolean interrupted;
             q = smq.declare("q", QueueOptions.defaults());
             q.publish(msg("a"));
             hold.set(true);
-            failure = new AtomicReference<>();
             interrupted = new AtomicBoolean(true);
             try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
                 final Future<?> holder;
                 final Thread puller;
+                final FutureTask<Chunk> pulling;
                 holder = executor.submit(() -> q.publish(msg("b")));
                 final var assertionValue7Argument1 = locked.await(5L, TimeUnit.SECONDS);
                 Assertions.assertTrue(assertionValue7Argument1, "The operation should complete before the timeout.");
-                puller = new Thread(() -> {
-                    try {
-                        q.pull(1, Duration.ofSeconds(30L));
-                    } catch (Throwable e) {
-                        failure.set(e);
-                        interrupted.set(Thread.currentThread().isInterrupted());
-                    }
-                });
+                pulling = pullTask(q, interrupted);
+                puller = new Thread(pulling);
                 try {
-                    final long deadline;
                     puller.start();
-                    deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5L);
-                    while (puller.getState() != State.TIMED_WAITING && System.nanoTime() < deadline) {
-                        Thread.onSpinWait();
-                    }
+                    awaitTimedWaiting(puller);
                     final var assertionValue6Argument2 = puller.getState();
                     evaluatePmdArgument(assertionValue6Argument2);
                     puller.interrupt();
                     puller.join(5000L);
                     final var assertionValue5Argument1 = puller.isAlive();
                     evaluatePmdArgument(assertionValue5Argument1);
-                    final var assertionValue4Argument2 = failure.get();
+                    final var assertionValue4Argument2 = failureOf(pulling);
                     evaluatePmdArgument(assertionValue4Argument2);
                     final var assertionValue3Argument1 = interrupted.get();
                     evaluatePmdArgument(assertionValue3Argument1);
@@ -243,7 +236,8 @@ class SqliteSmqTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 메시지는 준비 상태로 남는다 — check 2")
-    void ifARetrievalOperationWaitingForALockIsInterruptedTheMessageRemainsInTheReadyStateCheck2() throws Exception {
+    void ifARetrievalOperationWaitingForALockIsInterruptedTheMessageRemainsInTheReadyStateCheck2()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicBoolean hold;
@@ -261,34 +255,23 @@ class SqliteSmqTest extends SmqConformanceFixture {
                 })
                 .open()) {
             final Queue q;
-            final AtomicReference<Throwable> failure;
             final AtomicBoolean interrupted;
             q = smq.declare("q", QueueOptions.defaults());
             q.publish(msg("a"));
             hold.set(true);
-            failure = new AtomicReference<>();
             interrupted = new AtomicBoolean(true);
             try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
                 final Future<?> holder;
                 final Thread puller;
+                final FutureTask<Chunk> pulling;
                 holder = executor.submit(() -> q.publish(msg("b")));
                 final var assertionValue7Argument1 = locked.await(5L, TimeUnit.SECONDS);
                 evaluatePmdArgument(assertionValue7Argument1);
-                puller = new Thread(() -> {
-                    try {
-                        q.pull(1, Duration.ofSeconds(30L));
-                    } catch (Throwable e) {
-                        failure.set(e);
-                        interrupted.set(Thread.currentThread().isInterrupted());
-                    }
-                });
+                pulling = pullTask(q, interrupted);
+                puller = new Thread(pulling);
                 try {
-                    final long deadline;
                     puller.start();
-                    deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5L);
-                    while (puller.getState() != State.TIMED_WAITING && System.nanoTime() < deadline) {
-                        Thread.onSpinWait();
-                    }
+                    awaitTimedWaiting(puller);
                     final var assertionValue6Argument2 = puller.getState();
                     Assertions.assertEquals(
                             State.TIMED_WAITING, assertionValue6Argument2, "State should match the expected value.");
@@ -296,7 +279,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
                     puller.join(5000L);
                     final var assertionValue5Argument1 = puller.isAlive();
                     evaluatePmdArgument(assertionValue5Argument1);
-                    final var assertionValue4Argument2 = failure.get();
+                    final var assertionValue4Argument2 = failureOf(pulling);
                     evaluatePmdArgument(assertionValue4Argument2);
                     final var assertionValue3Argument1 = interrupted.get();
                     evaluatePmdArgument(assertionValue3Argument1);
@@ -318,7 +301,8 @@ class SqliteSmqTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 메시지는 준비 상태로 남는다 — check 3")
-    void ifARetrievalOperationWaitingForALockIsInterruptedTheMessageRemainsInTheReadyStateCheck3() throws Exception {
+    void ifARetrievalOperationWaitingForALockIsInterruptedTheMessageRemainsInTheReadyStateCheck3()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicBoolean hold;
@@ -336,41 +320,30 @@ class SqliteSmqTest extends SmqConformanceFixture {
                 })
                 .open()) {
             final Queue q;
-            final AtomicReference<Throwable> failure;
             final AtomicBoolean interrupted;
             q = smq.declare("q", QueueOptions.defaults());
             q.publish(msg("a"));
             hold.set(true);
-            failure = new AtomicReference<>();
             interrupted = new AtomicBoolean(true);
             try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
                 final Future<?> holder;
                 final Thread puller;
+                final FutureTask<Chunk> pulling;
                 holder = executor.submit(() -> q.publish(msg("b")));
                 final var assertionValue7Argument1 = locked.await(5L, TimeUnit.SECONDS);
                 evaluatePmdArgument(assertionValue7Argument1);
-                puller = new Thread(() -> {
-                    try {
-                        q.pull(1, Duration.ofSeconds(30L));
-                    } catch (Throwable e) {
-                        failure.set(e);
-                        interrupted.set(Thread.currentThread().isInterrupted());
-                    }
-                });
+                pulling = pullTask(q, interrupted);
+                puller = new Thread(pulling);
                 try {
-                    final long deadline;
                     puller.start();
-                    deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5L);
-                    while (puller.getState() != State.TIMED_WAITING && System.nanoTime() < deadline) {
-                        Thread.onSpinWait();
-                    }
+                    awaitTimedWaiting(puller);
                     final var assertionValue6Argument2 = puller.getState();
                     evaluatePmdArgument(assertionValue6Argument2);
                     puller.interrupt();
                     puller.join(5000L);
                     final var assertionValue5Argument1 = puller.isAlive();
                     Assertions.assertFalse(assertionValue5Argument1, "Puller should not be alive.");
-                    final var assertionValue4Argument2 = failure.get();
+                    final var assertionValue4Argument2 = failureOf(pulling);
                     evaluatePmdArgument(assertionValue4Argument2);
                     final var assertionValue3Argument1 = interrupted.get();
                     evaluatePmdArgument(assertionValue3Argument1);
@@ -392,7 +365,8 @@ class SqliteSmqTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 메시지는 준비 상태로 남는다 — check 4")
-    void ifARetrievalOperationWaitingForALockIsInterruptedTheMessageRemainsInTheReadyStateCheck4() throws Exception {
+    void ifARetrievalOperationWaitingForALockIsInterruptedTheMessageRemainsInTheReadyStateCheck4()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicBoolean hold;
@@ -410,41 +384,30 @@ class SqliteSmqTest extends SmqConformanceFixture {
                 })
                 .open()) {
             final Queue q;
-            final AtomicReference<Throwable> failure;
             final AtomicBoolean interrupted;
             q = smq.declare("q", QueueOptions.defaults());
             q.publish(msg("a"));
             hold.set(true);
-            failure = new AtomicReference<>();
             interrupted = new AtomicBoolean(true);
             try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
                 final Future<?> holder;
                 final Thread puller;
+                final FutureTask<Chunk> pulling;
                 holder = executor.submit(() -> q.publish(msg("b")));
                 final var assertionValue7Argument1 = locked.await(5L, TimeUnit.SECONDS);
                 evaluatePmdArgument(assertionValue7Argument1);
-                puller = new Thread(() -> {
-                    try {
-                        q.pull(1, Duration.ofSeconds(30L));
-                    } catch (Throwable e) {
-                        failure.set(e);
-                        interrupted.set(Thread.currentThread().isInterrupted());
-                    }
-                });
+                pulling = pullTask(q, interrupted);
+                puller = new Thread(pulling);
                 try {
-                    final long deadline;
                     puller.start();
-                    deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5L);
-                    while (puller.getState() != State.TIMED_WAITING && System.nanoTime() < deadline) {
-                        Thread.onSpinWait();
-                    }
+                    awaitTimedWaiting(puller);
                     final var assertionValue6Argument2 = puller.getState();
                     evaluatePmdArgument(assertionValue6Argument2);
                     puller.interrupt();
                     puller.join(5000L);
                     final var assertionValue5Argument1 = puller.isAlive();
                     evaluatePmdArgument(assertionValue5Argument1);
-                    final var assertionValue4Argument2 = failure.get();
+                    final var assertionValue4Argument2 = failureOf(pulling);
                     Assertions.assertInstanceOf(
                             InterruptedException.class,
                             assertionValue4Argument2,
@@ -469,7 +432,8 @@ class SqliteSmqTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 메시지는 준비 상태로 남는다 — check 5")
-    void ifARetrievalOperationWaitingForALockIsInterruptedTheMessageRemainsInTheReadyStateCheck5() throws Exception {
+    void ifARetrievalOperationWaitingForALockIsInterruptedTheMessageRemainsInTheReadyStateCheck5()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicBoolean hold;
@@ -487,41 +451,30 @@ class SqliteSmqTest extends SmqConformanceFixture {
                 })
                 .open()) {
             final Queue q;
-            final AtomicReference<Throwable> failure;
             final AtomicBoolean interrupted;
             q = smq.declare("q", QueueOptions.defaults());
             q.publish(msg("a"));
             hold.set(true);
-            failure = new AtomicReference<>();
             interrupted = new AtomicBoolean(true);
             try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
                 final Future<?> holder;
                 final Thread puller;
+                final FutureTask<Chunk> pulling;
                 holder = executor.submit(() -> q.publish(msg("b")));
                 final var assertionValue7Argument1 = locked.await(5L, TimeUnit.SECONDS);
                 evaluatePmdArgument(assertionValue7Argument1);
-                puller = new Thread(() -> {
-                    try {
-                        q.pull(1, Duration.ofSeconds(30L));
-                    } catch (Throwable e) {
-                        failure.set(e);
-                        interrupted.set(Thread.currentThread().isInterrupted());
-                    }
-                });
+                pulling = pullTask(q, interrupted);
+                puller = new Thread(pulling);
                 try {
-                    final long deadline;
                     puller.start();
-                    deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5L);
-                    while (puller.getState() != State.TIMED_WAITING && System.nanoTime() < deadline) {
-                        Thread.onSpinWait();
-                    }
+                    awaitTimedWaiting(puller);
                     final var assertionValue6Argument2 = puller.getState();
                     evaluatePmdArgument(assertionValue6Argument2);
                     puller.interrupt();
                     puller.join(5000L);
                     final var assertionValue5Argument1 = puller.isAlive();
                     evaluatePmdArgument(assertionValue5Argument1);
-                    final var assertionValue4Argument2 = failure.get();
+                    final var assertionValue4Argument2 = failureOf(pulling);
                     evaluatePmdArgument(assertionValue4Argument2);
                     final var assertionValue3Argument1 = interrupted.get();
                     Assertions.assertFalse(assertionValue3Argument1, "The worker should not be interrupted.");
@@ -543,7 +496,8 @@ class SqliteSmqTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 메시지는 준비 상태로 남는다 — check 6")
-    void ifARetrievalOperationWaitingForALockIsInterruptedTheMessageRemainsInTheReadyStateCheck6() throws Exception {
+    void ifARetrievalOperationWaitingForALockIsInterruptedTheMessageRemainsInTheReadyStateCheck6()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicBoolean hold;
@@ -561,41 +515,30 @@ class SqliteSmqTest extends SmqConformanceFixture {
                 })
                 .open()) {
             final Queue q;
-            final AtomicReference<Throwable> failure;
             final AtomicBoolean interrupted;
             q = smq.declare("q", QueueOptions.defaults());
             q.publish(msg("a"));
             hold.set(true);
-            failure = new AtomicReference<>();
             interrupted = new AtomicBoolean(true);
             try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
                 final Future<?> holder;
                 final Thread puller;
+                final FutureTask<Chunk> pulling;
                 holder = executor.submit(() -> q.publish(msg("b")));
                 final var assertionValue7Argument1 = locked.await(5L, TimeUnit.SECONDS);
                 evaluatePmdArgument(assertionValue7Argument1);
-                puller = new Thread(() -> {
-                    try {
-                        q.pull(1, Duration.ofSeconds(30L));
-                    } catch (Throwable e) {
-                        failure.set(e);
-                        interrupted.set(Thread.currentThread().isInterrupted());
-                    }
-                });
+                pulling = pullTask(q, interrupted);
+                puller = new Thread(pulling);
                 try {
-                    final long deadline;
                     puller.start();
-                    deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5L);
-                    while (puller.getState() != State.TIMED_WAITING && System.nanoTime() < deadline) {
-                        Thread.onSpinWait();
-                    }
+                    awaitTimedWaiting(puller);
                     final var assertionValue6Argument2 = puller.getState();
                     evaluatePmdArgument(assertionValue6Argument2);
                     puller.interrupt();
                     puller.join(5000L);
                     final var assertionValue5Argument1 = puller.isAlive();
                     evaluatePmdArgument(assertionValue5Argument1);
-                    final var assertionValue4Argument2 = failure.get();
+                    final var assertionValue4Argument2 = failureOf(pulling);
                     evaluatePmdArgument(assertionValue4Argument2);
                     final var assertionValue3Argument1 = interrupted.get();
                     evaluatePmdArgument(assertionValue3Argument1);
@@ -617,7 +560,8 @@ class SqliteSmqTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 메시지는 준비 상태로 남는다 — check 7")
-    void ifARetrievalOperationWaitingForALockIsInterruptedTheMessageRemainsInTheReadyStateCheck7() throws Exception {
+    void ifARetrievalOperationWaitingForALockIsInterruptedTheMessageRemainsInTheReadyStateCheck7()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicBoolean hold;
@@ -635,41 +579,30 @@ class SqliteSmqTest extends SmqConformanceFixture {
                 })
                 .open()) {
             final Queue q;
-            final AtomicReference<Throwable> failure;
             final AtomicBoolean interrupted;
             q = smq.declare("q", QueueOptions.defaults());
             q.publish(msg("a"));
             hold.set(true);
-            failure = new AtomicReference<>();
             interrupted = new AtomicBoolean(true);
             try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
                 final Future<?> holder;
                 final Thread puller;
+                final FutureTask<Chunk> pulling;
                 holder = executor.submit(() -> q.publish(msg("b")));
                 final var assertionValue7Argument1 = locked.await(5L, TimeUnit.SECONDS);
                 evaluatePmdArgument(assertionValue7Argument1);
-                puller = new Thread(() -> {
-                    try {
-                        q.pull(1, Duration.ofSeconds(30L));
-                    } catch (Throwable e) {
-                        failure.set(e);
-                        interrupted.set(Thread.currentThread().isInterrupted());
-                    }
-                });
+                pulling = pullTask(q, interrupted);
+                puller = new Thread(pulling);
                 try {
-                    final long deadline;
                     puller.start();
-                    deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5L);
-                    while (puller.getState() != State.TIMED_WAITING && System.nanoTime() < deadline) {
-                        Thread.onSpinWait();
-                    }
+                    awaitTimedWaiting(puller);
                     final var assertionValue6Argument2 = puller.getState();
                     evaluatePmdArgument(assertionValue6Argument2);
                     puller.interrupt();
                     puller.join(5000L);
                     final var assertionValue5Argument1 = puller.isAlive();
                     evaluatePmdArgument(assertionValue5Argument1);
-                    final var assertionValue4Argument2 = failure.get();
+                    final var assertionValue4Argument2 = failureOf(pulling);
                     evaluatePmdArgument(assertionValue4Argument2);
                     final var assertionValue3Argument1 = interrupted.get();
                     evaluatePmdArgument(assertionValue3Argument1);
@@ -691,7 +624,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("리스하는 동안 interrupt되어도 청크를 돌려준다 — check 1")
-    void evenIfInterruptedDuringTheLeaseTheChunkIsReturned() throws Exception {
+    void evenIfInterruptedDuringTheLeaseTheChunkIsReturned() throws InterruptedException {
         final AtomicInteger reads;
         final AtomicBoolean pulling;
         reads = new AtomicInteger();
@@ -723,7 +656,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("리스하는 동안 interrupt되어도 청크를 돌려준다 — check 2")
-    void evenIfInterruptedDuringTheLeaseTheChunkIsReturnedCheck2() throws Exception {
+    void evenIfInterruptedDuringTheLeaseTheChunkIsReturnedCheck2() throws InterruptedException {
         final AtomicInteger reads;
         final AtomicBoolean pulling;
         reads = new AtomicInteger();
@@ -844,7 +777,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
     @Test
     @DisplayName("닫아도 정산하지 않은 리스는 남고 다시 연 뒤 만료되면 재전달된다 — check 1")
     void evenIfYouCloseItAnyUnsettledLeasesRemainAndTheyAreRetransmittedWhenTheyExpireAfterBeingReopenedCheck1()
-            throws Exception {
+            throws InterruptedException {
         final Chunk lost;
         try (Smq first = this.builder().clock(this.clock).open()) {
             final Queue q;
@@ -874,7 +807,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
     @Test
     @DisplayName("닫아도 정산하지 않은 리스는 남고 다시 연 뒤 만료되면 재전달된다 — check 2")
     void evenIfYouCloseItAnyUnsettledLeasesRemainAndTheyAreRetransmittedWhenTheyExpireAfterBeingReopenedCheck2()
-            throws Exception {
+            throws InterruptedException {
         final Chunk lost;
         try (Smq first = this.builder().clock(this.clock).open()) {
             final Queue q;
@@ -901,7 +834,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
     @Test
     @DisplayName("닫아도 정산하지 않은 리스는 남고 다시 연 뒤 만료되면 재전달된다 — check 3")
     void evenIfYouCloseItAnyUnsettledLeasesRemainAndTheyAreRetransmittedWhenTheyExpireAfterBeingReopenedCheck3()
-            throws Exception {
+            throws InterruptedException {
         final Chunk lost;
         try (Smq first = this.builder().clock(this.clock).open()) {
             final Queue q;
@@ -931,7 +864,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
     @Test
     @DisplayName("닫아도 정산하지 않은 리스는 남고 다시 연 뒤 만료되면 재전달된다 — check 4")
     void evenIfYouCloseItAnyUnsettledLeasesRemainAndTheyAreRetransmittedWhenTheyExpireAfterBeingReopenedCheck4()
-            throws Exception {
+            throws InterruptedException {
         final MessageId id;
         final Chunk lost;
         try (Smq first = this.builder().clock(this.clock).open()) {
@@ -960,7 +893,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
     @Test
     @DisplayName("닫아도 정산하지 않은 리스는 남고 다시 연 뒤 만료되면 재전달된다 — check 5")
     void evenIfYouCloseItAnyUnsettledLeasesRemainAndTheyAreRetransmittedWhenTheyExpireAfterBeingReopenedCheck5()
-            throws Exception {
+            throws InterruptedException {
         final Chunk lost;
         try (Smq first = this.builder().clock(this.clock).open()) {
             final Queue q;
@@ -988,7 +921,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
     @Test
     @DisplayName("닫아도 정산하지 않은 리스는 남고 다시 연 뒤 만료되면 재전달된다 — check 6")
     void evenIfYouCloseItAnyUnsettledLeasesRemainAndTheyAreRetransmittedWhenTheyExpireAfterBeingReopenedCheck6()
-            throws Exception {
+            throws InterruptedException {
         final Chunk lost;
         try (Smq first = this.builder().clock(this.clock).open()) {
             final Queue q;
@@ -1016,7 +949,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
     @Test
     @DisplayName("닫아도 정산하지 않은 리스는 남고 다시 연 뒤 만료되면 재전달된다 — check 7")
     void evenIfYouCloseItAnyUnsettledLeasesRemainAndTheyAreRetransmittedWhenTheyExpireAfterBeingReopenedCheck7()
-            throws Exception {
+            throws InterruptedException {
         final Chunk lost;
         try (Smq first = this.builder().clock(this.clock).open()) {
             final Queue q;
@@ -1042,7 +975,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("다시 연 세션에서는 이전 세션의 청크를 정산하거나 연장할 수 없다 — check 1")
-    void inAReopenedSessionChunksFromThePreviousSessionCannotBeSettledOrExtendedCheck1() throws Exception {
+    void inAReopenedSessionChunksFromThePreviousSessionCannotBeSettledOrExtendedCheck1() throws InterruptedException {
         final Chunk held;
         try (Smq first = this.builder().clock(this.clock).open()) {
             final Queue q;
@@ -1064,7 +997,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("다시 연 세션에서는 이전 세션의 청크를 정산하거나 연장할 수 없다 — check 2")
-    void inAReopenedSessionChunksFromThePreviousSessionCannotBeSettledOrExtendedCheck2() throws Exception {
+    void inAReopenedSessionChunksFromThePreviousSessionCannotBeSettledOrExtendedCheck2() throws InterruptedException {
         final Chunk held;
         try (Smq first = this.builder().clock(this.clock).open()) {
             final Queue q;
@@ -1086,7 +1019,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("다시 연 세션에서는 이전 세션의 청크를 정산하거나 연장할 수 없다 — check 3")
-    void inAReopenedSessionChunksFromThePreviousSessionCannotBeSettledOrExtendedCheck3() throws Exception {
+    void inAReopenedSessionChunksFromThePreviousSessionCannotBeSettledOrExtendedCheck3() throws InterruptedException {
         final Chunk held;
         try (Smq first = this.builder().clock(this.clock).open()) {
             final Queue q;
@@ -1159,7 +1092,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("자동 회수 옵션은 새 DB에만 적용된다 — check 1")
-    void theAutoCleanupOptionAppliesOnlyToNewDBsCheck1() throws Exception {
+    void theAutoCleanupOptionAppliesOnlyToNewDBsCheck1() throws SQLException {
         final Path path;
         path = this.dir.resolve("vacuum-option.db");
         Smq.sqlite(path).autoVacuum(false).open().close();
@@ -1186,7 +1119,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("자동 회수 옵션은 새 DB에만 적용된다 — check 2")
-    void theAutoCleanupOptionAppliesOnlyToNewDBsCheck2() throws Exception {
+    void theAutoCleanupOptionAppliesOnlyToNewDBsCheck2() throws SQLException {
         final Path path;
         path = this.dir.resolve("vacuum-option.db");
         Smq.sqlite(path).autoVacuum(false).open().close();
@@ -1233,7 +1166,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("두 내구성 수준 모두 발행과 꺼내기가 동작한다")
-    void bothDurabilityLevelsSupportIssuingAndRetrieving() throws Exception {
+    void bothDurabilityLevelsSupportIssuingAndRetrieving() throws InterruptedException {
         for (final Durability d : Durability.values()) {
             try (Smq smq = Smq.sqlite(this.dir.resolve(d + ".db")).durability(d).open()) {
                 final Queue q;
@@ -1249,7 +1182,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
     @DisplayName("lock 대기 하한을 없애 빈 청크가 실제로 나오는 조건에서도 동시 꺼내기 계약을 지킨다")
     void
             byRemovingTheLockWaitLowerLimitTheConcurrentRetrievalContractIsUpheldEvenUnderConditionsWhereEmptyChunksActuallyAppear()
-                    throws Exception {
+                    throws InterruptedException {
         final Smq smq;
         final int attempts;
         final List<String> failures;
@@ -1289,10 +1222,11 @@ class SqliteSmqTest extends SmqConformanceFixture {
 
     @FunctionalInterface
     interface ThrowingRunnable {
-        void run() throws Exception;
+        void run() throws InterruptedException;
     }
 
-    static ConcurrentPullResult collectConcurrentPullResult(final Smq smq, final String queuePrefix) throws Exception {
+    static ConcurrentPullResult collectConcurrentPullResult(final Smq smq, final String queuePrefix)
+            throws InterruptedException {
         int roundsWithEmptyChunk;
         final List<String> failures;
         roundsWithEmptyChunk = 0;
@@ -1358,28 +1292,62 @@ class SqliteSmqTest extends SmqConformanceFixture {
                 .toString();
     }
 
+    private static void awaitTimedWaiting(final Thread puller) {
+        final long deadline;
+        deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5L);
+        while (puller.getState() != State.TIMED_WAITING && System.nanoTime() < deadline) {
+            Thread.onSpinWait();
+        }
+    }
+
+    private static FutureTask<Chunk> pullTask(final Queue q, final AtomicBoolean interrupted) {
+        return new FutureTask<>(() -> {
+            try {
+                return q.pull(1, Duration.ofSeconds(30L));
+            } catch (InterruptedException e) {
+                interrupted.set(Thread.currentThread().isInterrupted());
+                throw e;
+            }
+        });
+    }
+
+    private static @Nullable Throwable failureOf(final FutureTask<?> task) throws InterruptedException {
+        try {
+            task.get();
+            return null;
+        } catch (ExecutionException e) {
+            return e.getCause();
+        }
+    }
+
     static void runConcurrently(final List<ThrowingRunnable> tasks) throws InterruptedException {
         final CountDownLatch start;
-        final AtomicReference<Throwable> failure;
+        final List<FutureTask<Void>> running;
         final List<Thread> threads;
         start = new CountDownLatch(1);
-        failure = new AtomicReference<>();
+        running = new ArrayList<>();
         threads = new ArrayList<>();
         for (final ThrowingRunnable task : tasks) {
-            threads.add(Thread.ofPlatform().start(() -> {
-                try {
-                    start.await();
-                    task.run();
-                } catch (Throwable e) {
-                    failure.set(e);
-                }
-            }));
+            final FutureTask<Void> future;
+            future = new FutureTask<>(() -> {
+                start.await();
+                task.run();
+                return null;
+            });
+            running.add(future);
+            threads.add(Thread.ofPlatform().start(future));
         }
         start.countDown();
         for (final Thread t : threads) {
             t.join(30_000L);
             Assertions.assertFalse(t.isAlive(), "Thread should not be alive.");
         }
-        Assertions.assertNull(failure.get(), "Failure should be null.");
+        for (final FutureTask<Void> future : running) {
+            try {
+                future.get();
+            } catch (ExecutionException expected) {
+                throw new AssertionError("Worker thread failed.", expected);
+            }
+        }
     }
 }

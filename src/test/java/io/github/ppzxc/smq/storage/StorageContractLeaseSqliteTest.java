@@ -67,7 +67,8 @@ class StorageContractLeaseSqliteTest extends StorageContractLeaseTest {
     @Override
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 1")
-    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeased() throws Exception {
+    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeased()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicReference<Throwable> failure;
@@ -89,10 +90,11 @@ class StorageContractLeaseSqliteTest extends StorageContractLeaseTest {
             puller = new Thread(() -> {
                 try {
                     storage.pull("q", 1, LEASE, InstantSource.fixed(T0), Duration.ofSeconds(30));
-                } catch (Throwable e) {
+                } catch (InterruptedException e) {
                     failure.set(e);
                 }
             });
+            puller.setUncaughtExceptionHandler((thread, error) -> failure.set(error));
             try {
                 final long deadline;
                 final InterruptedException interrupted;

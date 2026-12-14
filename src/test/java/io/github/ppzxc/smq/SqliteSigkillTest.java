@@ -2,6 +2,7 @@ package io.github.ppzxc.smq;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.SeekableByteChannel;
 import java.nio.file.Files;
@@ -23,7 +24,7 @@ class SqliteSigkillTest {
     @Test
     @Timeout(120)
     @DisplayName("쓰기 도중 SIGKILL 뒤 다시 열면 락이 풀려 있고 응답받은 발행이 남고 wal이 복구되며 shm이 없다")
-    void recoversAcknowledgedPublishesAfterSigkill() throws Exception {
+    void recoversAcknowledgedPublishesAfterSigkill() throws IOException, InterruptedException {
         final Path db;
         final Path wal;
         final Path shm;
@@ -40,14 +41,14 @@ class SqliteSigkillTest {
     }
 
     private static void assertRecoveryState(final long received, final Path db, final Path wal, final Path shm)
-            throws Exception {
+            throws IOException {
         assertTrue(received >= RECEIVED_BEFORE_KILL, "Received should be at least RECEIVED_BEFORE_KILL.");
         assertWalSurvivedCrash(wal, shm);
         assertRecoveredMessages(db, shm, received);
     }
 
     private static long awaitAcknowledgedWritesThenKill(final Process child, final LineCounter counter)
-            throws Exception {
+            throws IOException, InterruptedException {
         try {
             final long deadline;
             deadline = System.nanoTime() + Duration.ofSeconds(60).toNanos();
@@ -64,7 +65,7 @@ class SqliteSigkillTest {
         return counter.count() - 1;
     }
 
-    private static void assertWalSurvivedCrash(final Path wal, final Path shm) throws Exception {
+    private static void assertWalSurvivedCrash(final Path wal, final Path shm) throws IOException {
         assertTrue(Files.exists(wal) && Files.size(wal) > 0, "죽은 뒤 복구할 -wal이 남아 있어야 이 테스트가 복구를 본다");
         assertFalse(Files.exists(shm), "처음부터 -shm 없이 열었으므로 죽은 뒤에도 없다");
     }
@@ -94,7 +95,7 @@ class SqliteSigkillTest {
             this.file = file;
         }
 
-        long count() throws Exception {
+        long count() throws IOException {
             try (SeekableByteChannel ch = Files.newByteChannel(file)) {
                 final ByteBuffer buf;
                 int n;
@@ -116,7 +117,7 @@ class SqliteSigkillTest {
         }
     }
 
-    private Process startWriter(final Path db, final Path out) throws Exception {
+    private Process startWriter(final Path db, final Path out) throws IOException {
         final String java;
         java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
         return new ProcessBuilder(

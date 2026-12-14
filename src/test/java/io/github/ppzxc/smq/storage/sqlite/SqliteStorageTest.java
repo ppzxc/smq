@@ -15,6 +15,7 @@ import io.github.ppzxc.smq.storage.NewMessage;
 import io.github.ppzxc.smq.storage.PullResult;
 import io.github.ppzxc.smq.storage.sqlite.SqliteJdbcProxies.QueueLookupCheckResult;
 import io.github.ppzxc.smq.storage.sqlite.SqliteJdbcProxies.SingleActiveLeaseCheckResult;
+import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Files;
@@ -75,7 +76,7 @@ class SqliteStorageTest {
         ResultSet execute(Statement statement) throws SQLException;
     }
 
-    private Path createExistingNoneDatabase() throws Exception {
+    private Path createExistingNoneDatabase() throws SQLException {
         final Path existing;
         existing = this.dir.resolve("existing.db");
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + existing);
@@ -96,7 +97,7 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("새 DB를 열면 저장소를 반환한다")
-    void openingNewDatabaseReturnsStorage() throws Exception {
+    void openingNewDatabaseReturnsStorage() {
         try (SqliteStorage storage = SqliteStorage.open(this.dir.resolve("fresh.db"), Durability.PROCESS_CRASH)) {
             Assertions.assertNotNull(storage, "Opening a new database should return storage.");
         }
@@ -104,7 +105,7 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("새 DB는 FULL 자동 vacuum을 사용한다")
-    void newDatabaseUsesFullAutoVacuum() throws Exception {
+    void newDatabaseUsesFullAutoVacuum() throws SQLException {
         final Path fresh;
         fresh = this.dir.resolve("fresh.db");
         SqliteStorage.open(fresh, Durability.PROCESS_CRASH).close();
@@ -116,7 +117,7 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("기존 NONE DB를 열면 저장소를 반환한다")
-    void openingExistingNoneDatabaseReturnsStorage() throws Exception {
+    void openingExistingNoneDatabaseReturnsStorage() throws SQLException {
         try (SqliteStorage storage = SqliteStorage.open(this.createExistingNoneDatabase(), Durability.PROCESS_CRASH)) {
             Assertions.assertNotNull(storage, "Opening an existing database should return storage.");
         }
@@ -124,7 +125,7 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("기존 DB의 NONE 자동 vacuum을 유지한다")
-    void existingDatabaseRetainsNoneAutoVacuum() throws Exception {
+    void existingDatabaseRetainsNoneAutoVacuum() throws SQLException {
         final Path existing;
         existing = this.createExistingNoneDatabase();
         SqliteStorage.open(existing, Durability.PROCESS_CRASH).close();
@@ -136,7 +137,7 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("두 dead letter 이동 경로가 커밋된 목적지를 알린다 — check 1")
-    void theTwoDeadLetterMigrationPathsIndicateTheCommittedDestinationCheck1() throws Exception {
+    void theTwoDeadLetterMigrationPathsIndicateTheCommittedDestinationCheck1() throws InterruptedException {
         final InstantSource clock;
         final Duration wait;
         final List<Optional<String>> destinations;
@@ -168,7 +169,7 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("두 dead letter 이동 경로가 커밋된 목적지를 알린다 — check 2")
-    void theTwoDeadLetterMigrationPathsIndicateTheCommittedDestinationCheck2() throws Exception {
+    void theTwoDeadLetterMigrationPathsIndicateTheCommittedDestinationCheck2() throws InterruptedException {
         final InstantSource clock;
         final Duration wait;
         final List<Optional<String>> destinations;
@@ -200,7 +201,7 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("두 dead letter 이동 경로가 커밋된 목적지를 알린다 — check 3")
-    void theTwoDeadLetterMigrationPathsIndicateTheCommittedDestinationCheck3() throws Exception {
+    void theTwoDeadLetterMigrationPathsIndicateTheCommittedDestinationCheck3() throws InterruptedException {
         final InstantSource clock;
         final Duration wait;
         final List<Optional<String>> destinations;
@@ -231,7 +232,7 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("단일 활성 큐는 앞선 지연 메시지 뒤에서도 소진된 메시지를 먼저 옮긴다")
-    void aSingleActiveQueueMovesDepletedMessagesFirstEvenAfterPrecedingDelayedMessages() throws Exception {
+    void aSingleActiveQueueMovesDepletedMessagesFirstEvenAfterPrecedingDelayedMessages() throws InterruptedException {
         final InstantSource clock;
         clock = InstantSource.fixed(Instant.EPOCH);
         try (SqliteStorage storage =
@@ -260,7 +261,7 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("다음 준비 시각은 지연 종료와 리스 만료 중 이른 쪽이다 — next Ready Time Prefers Delay End")
-    void nextReadyTimePrefersDelayEnd() throws Exception {
+    void nextReadyTimePrefersDelayEnd() throws InterruptedException {
         final Instant now;
         final InstantSource clock;
         final Duration wait;
@@ -281,7 +282,7 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("다음 준비 시각은 지연 종료와 리스 만료 중 이른 쪽이다 — next Ready Time Uses Lease Expiry After Delay End")
-    void nextReadyTimeUsesLeaseExpiryAfterDelayEnd() throws Exception {
+    void nextReadyTimeUsesLeaseExpiryAfterDelayEnd() throws InterruptedException {
         final Instant now;
         final InstantSource clock;
         final Duration wait;
@@ -425,7 +426,7 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("새 파일에 스키마 v2와 표식을 기록한다 — new File Has Application Id")
-    void newFileHasApplicationId() throws Exception {
+    void newFileHasApplicationId() throws SQLException {
         final Path db;
         db = this.dir.resolve("smq.db");
         SqliteStorage.open(db, Durability.POWER_LOSS).close();
@@ -439,7 +440,7 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("새 파일에 스키마 v2와 표식을 기록한다 — new File Has Schema Version Two")
-    void newFileHasSchemaVersionTwo() throws Exception {
+    void newFileHasSchemaVersionTwo() throws SQLException {
         final Path db;
         db = this.dir.resolve("smq.db");
         SqliteStorage.open(db, Durability.POWER_LOSS).close();
@@ -450,7 +451,7 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("새 파일에 스키마 v2와 표식을 기록한다 — new File Uses Wal Journal")
-    void newFileUsesWalJournal() throws Exception {
+    void newFileUsesWalJournal() throws SQLException {
         final Path db;
         db = this.dir.resolve("smq.db");
         SqliteStorage.open(db, Durability.POWER_LOSS).close();
@@ -461,7 +462,7 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("다시 열어도 같은 파일로 열린다")
-    void evenIfYouOpenItAgainItOpensAsTheSameFile() throws Exception {
+    void evenIfYouOpenItAgainItOpensAsTheSameFile() {
         final Path db;
         db = this.dir.resolve("smq.db");
         try (SqliteStorage s = SqliteStorage.open(db, Durability.POWER_LOSS)) {
@@ -474,7 +475,7 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("smq가 아닌 비어 있지 않은 파일은 열지 않는다")
-    void nonEmptyFilesThatAreNotSmqFilesAreNotOpened() throws Exception {
+    void nonEmptyFilesThatAreNotSmqFilesAreNotOpened() throws SQLException {
         final Path db;
         db = this.dir.resolve("other.db");
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db);
@@ -489,7 +490,7 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("연결은 WAL synchronous FULL을 쓴다 — connection Uses Wal Journal")
-    void connectionUsesWalJournal() throws Exception {
+    void connectionUsesWalJournal() {
         try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.POWER_LOSS)) {
             Assertions.assertEquals(
                     "wal",
@@ -500,7 +501,7 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("연결은 WAL synchronous FULL을 쓴다 — connection Uses Full Synchronous Mode")
-    void connectionUsesFullSynchronousMode() throws Exception {
+    void connectionUsesFullSynchronousMode() {
         try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.POWER_LOSS)) {
             Assertions.assertEquals(
                     "2",
@@ -509,7 +510,7 @@ class SqliteStorageTest {
         }
     }
 
-    private Path copyV2SampleAfterIndexRollback() throws Exception {
+    private Path copyV2SampleAfterIndexRollback() throws IOException, SQLException {
         final Path db;
         db = this.dir.resolve("v2.db");
         try (InputStream sample = Objects.requireNonNull(
@@ -525,7 +526,7 @@ class SqliteStorageTest {
     }
 
     @Test
-    void v2SampleIsAvailable() throws Exception {
+    void v2SampleIsAvailable() throws IOException {
         try (InputStream sample =
                 this.getClass().getResourceAsStream("/schema-samples/schema-v2-before-delayed-index.db")) {
             Assertions.assertNotNull(sample, "The version 2 sample should be available.");
@@ -533,7 +534,7 @@ class SqliteStorageTest {
     }
 
     @Test
-    void rolledBackDelayedIndexIsAbsent() throws Exception {
+    void rolledBackDelayedIndexIsAbsent() throws IOException, SQLException {
         final Path db;
         db = this.copyV2SampleAfterIndexRollback();
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db);
@@ -548,7 +549,7 @@ class SqliteStorageTest {
     }
 
     @Test
-    void reopeningV2SampleInstallsDelayedIndex() throws Exception {
+    void reopeningV2SampleInstallsDelayedIndex() throws IOException, SQLException {
         final Path db;
         db = this.copyV2SampleAfterIndexRollback();
         try (SqliteStorage storage = SqliteStorage.open(db, Durability.POWER_LOSS)) {
@@ -566,7 +567,7 @@ class SqliteStorageTest {
     }
 
     @Test
-    void reopeningV2SamplePreservesSchemaVersion() throws Exception {
+    void reopeningV2SamplePreservesSchemaVersion() throws IOException, SQLException {
         final Path db;
         db = this.copyV2SampleAfterIndexRollback();
         try (SqliteStorage storage = SqliteStorage.open(db, Durability.POWER_LOSS)) {
@@ -722,7 +723,7 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("파일이 생성된다")
-    void aFileIsCreated() throws Exception {
+    void aFileIsCreated() {
         final Path db;
         db = this.dir.resolve("smq.db");
         SqliteStorage.open(db, Durability.POWER_LOSS).close();
@@ -731,7 +732,7 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("발행 배치 중간에 실패하면 저장소가 하나도 반영하지 않는다 — check 1")
-    void ifThePublishBatchFailsInTheMiddleNoChangesAreReflectedInTheRepositoryCheck1() throws Exception {
+    void ifThePublishBatchFailsInTheMiddleNoChangesAreReflectedInTheRepositoryCheck1() {
         try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.POWER_LOSS)) {
             final NewMessage ok;
             final NewMessage bad;
@@ -748,7 +749,7 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("발행 배치 중간에 실패하면 저장소가 하나도 반영하지 않는다 — check 2")
-    void ifThePublishBatchFailsInTheMiddleNoChangesAreReflectedInTheRepositoryCheck2() throws Exception {
+    void ifThePublishBatchFailsInTheMiddleNoChangesAreReflectedInTheRepositoryCheck2() {
         try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.POWER_LOSS)) {
             final NewMessage ok;
             final NewMessage bad;
@@ -830,7 +831,7 @@ class SqliteStorageTest {
     }
 
     @Test
-    void cachedStatementIsReusedAndClosedWithStorageCheck1() throws Exception {
+    void cachedStatementIsReusedAndClosedWithStorageCheck1() throws SQLException {
         final List<PreparedStatement> prepared;
         prepared = new ArrayList<>();
         try (SqliteStorage storage = SqliteStorage.open(
@@ -867,7 +868,7 @@ class SqliteStorageTest {
     }
 
     @Test
-    void cachedStatementIsReusedAndClosedWithStorageCheck2() throws Exception {
+    void cachedStatementIsReusedAndClosedWithStorageCheck2() throws SQLException {
         final List<PreparedStatement> prepared;
         prepared = new ArrayList<>();
         try (SqliteStorage storage = SqliteStorage.open(
@@ -903,7 +904,7 @@ class SqliteStorageTest {
     }
 
     @Test
-    void cachedStatementIsReusedAndClosedWithStorageCheck3() throws Exception {
+    void cachedStatementIsReusedAndClosedWithStorageCheck3() throws SQLException {
         final List<PreparedStatement> prepared;
         final boolean assertionValue3Argument1;
         prepared = new ArrayList<>();
@@ -1158,7 +1159,7 @@ class SqliteStorageTest {
 
     @Test
     @DisplayName("연결을 열면 locking mode가 exclusive다")
-    void whenAConnectionIsOpenedTheLockingModeIsExclusive() throws Exception {
+    void whenAConnectionIsOpenedTheLockingModeIsExclusive() throws SQLException {
         try (Connection c = SqliteStorage.connect(this.dir.resolve("x.db"), Durability.POWER_LOSS);
                 Statement s = c.createStatement();
                 ResultSet rs = s.executeQuery("PRAGMA locking_mode")) {

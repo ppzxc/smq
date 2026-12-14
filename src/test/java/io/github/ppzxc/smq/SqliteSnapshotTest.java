@@ -69,7 +69,7 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("작은따옴표가 있는 경로에 스냅샷을 만들고 기존 파일을 보존한다 — check 1")
-    void createASnapshotInAPathWithSingleQuotesAndPreserveTheExistingFileCheck1() throws Exception {
+    void createASnapshotInAPathWithSingleQuotesAndPreserveTheExistingFileCheck1() throws IOException, SQLException {
         final Path quotedDir;
         final Path target;
         quotedDir = Files.createDirectory(this.dir.resolve("consumer's snapshots"));
@@ -91,7 +91,7 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("작은따옴표가 있는 경로에 스냅샷을 만들고 기존 파일을 보존한다 — check 2")
-    void createASnapshotInAPathWithSingleQuotesAndPreserveTheExistingFileCheck2() throws Exception {
+    void createASnapshotInAPathWithSingleQuotesAndPreserveTheExistingFileCheck2() throws IOException, SQLException {
         final Path quotedDir;
         final Path target;
         quotedDir = Files.createDirectory(this.dir.resolve("consumer's snapshots"));
@@ -114,7 +114,7 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("작은따옴표가 있는 경로에 스냅샷을 만들고 기존 파일을 보존한다 — check 3")
-    void createASnapshotInAPathWithSingleQuotesAndPreserveTheExistingFileCheck3() throws Exception {
+    void createASnapshotInAPathWithSingleQuotesAndPreserveTheExistingFileCheck3() throws IOException, SQLException {
         final Path quotedDir;
         final Path target;
         quotedDir = Files.createDirectory(this.dir.resolve("consumer's snapshots"));
@@ -138,7 +138,7 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷은 외부 SQLite로 열어 원본과 같은 메시지를 보여 준다 — external Snapshot Passes Integrity Check")
-    void externalSnapshotPassesIntegrityCheck() throws Exception {
+    void externalSnapshotPassesIntegrityCheck() throws SQLException {
         final Path target;
         target = this.dir.resolve("snap.db");
         try (Smq smq = this.open()) {
@@ -155,7 +155,7 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷은 외부 SQLite로 열어 원본과 같은 메시지를 보여 준다 — external Snapshot Preserves Messages")
-    void externalSnapshotPreservesMessages() throws Exception {
+    void externalSnapshotPreservesMessages() throws SQLException {
         final Path target;
         target = this.dir.resolve("snap.db");
         try (Smq smq = this.open()) {
@@ -171,7 +171,7 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷은 외부 SQLite로 열어 원본과 같은 메시지를 보여 준다 — external Snapshot Preserves Queue Name")
-    void externalSnapshotPreservesQueueName() throws Exception {
+    void externalSnapshotPreservesQueueName() throws SQLException {
         final Path target;
         target = this.dir.resolve("snap.db");
         try (Smq smq = this.open()) {
@@ -205,7 +205,7 @@ class SqliteSnapshotTest {
     @Test
     @DisplayName("대상이 이미 있으면 예외를 던지고 기존 파일과 디렉터리를 그대로 둔다 — check 1")
     void ifTheTargetAlreadyExistsAnExceptionIsThrownAndTheExistingFilesAndDirectoriesAreLeftAsTheyAreCheck1()
-            throws Exception {
+            throws IOException {
         final Path target;
         final byte[] existing;
         target = this.dir.resolve("snap.db");
@@ -226,7 +226,7 @@ class SqliteSnapshotTest {
     @Test
     @DisplayName("대상이 이미 있으면 예외를 던지고 기존 파일과 디렉터리를 그대로 둔다 — check 2")
     void ifTheTargetAlreadyExistsAnExceptionIsThrownAndTheExistingFilesAndDirectoriesAreLeftAsTheyAreCheck2()
-            throws Exception {
+            throws IOException {
         final Path target;
         final byte[] existing;
         target = this.dir.resolve("snap.db");
@@ -247,7 +247,7 @@ class SqliteSnapshotTest {
     @Test
     @DisplayName("대상이 이미 있으면 예외를 던지고 기존 파일과 디렉터리를 그대로 둔다 — check 3")
     void ifTheTargetAlreadyExistsAnExceptionIsThrownAndTheExistingFilesAndDirectoriesAreLeftAsTheyAreCheck3()
-            throws Exception {
+            throws IOException {
         final Path target;
         final byte[] existing;
         target = this.dir.resolve("snap.db");
@@ -268,7 +268,7 @@ class SqliteSnapshotTest {
     @Test
     @DisplayName("대상이 실행 중인 DB와 WAL과 락 파일과 겹치면 어떤 경로로 가리켜도 거부한다 — check 1")
     void ifTheTargetOverlapsWithTheRunningDBWALAndLockFileItIsRejectedRegardlessOfThePathItPointsToCheck1()
-            throws Exception {
+            throws IOException {
         final Path alias;
         alias = symlink(this.dir.resolveSibling(this.dir.getFileName() + "-alias"), this.dir);
         try (Smq smq = this.open()) {
@@ -290,7 +290,7 @@ class SqliteSnapshotTest {
     @Test
     @DisplayName("대상이 실행 중인 DB와 WAL과 락 파일과 겹치면 어떤 경로로 가리켜도 거부한다 — check 2")
     void ifTheTargetOverlapsWithTheRunningDBWALAndLockFileItIsRejectedRegardlessOfThePathItPointsToCheck2()
-            throws Exception {
+            throws IOException {
         final Path alias;
         alias = symlink(this.dir.resolveSibling(this.dir.getFileName() + "-alias"), this.dir);
         try (Smq smq = this.open()) {
@@ -312,7 +312,7 @@ class SqliteSnapshotTest {
     @Test
     @DisplayName("대상이 실행 중인 DB와 WAL과 락 파일과 겹치면 어떤 경로로 가리켜도 거부한다 — check 3")
     void ifTheTargetOverlapsWithTheRunningDBWALAndLockFileItIsRejectedRegardlessOfThePathItPointsToCheck3()
-            throws Exception {
+            throws IOException {
         final Path alias;
         alias = symlink(this.dir.resolveSibling(this.dir.getFileName() + "-alias"), this.dir);
         try (Smq smq = this.open()) {
@@ -335,7 +335,7 @@ class SqliteSnapshotTest {
     @Test
     @DisplayName("대상이 실행 중인 DB와 WAL과 락 파일과 겹치면 어떤 경로로 가리켜도 거부한다 — check 4")
     void ifTheTargetOverlapsWithTheRunningDBWALAndLockFileItIsRejectedRegardlessOfThePathItPointsToCheck4()
-            throws Exception {
+            throws IOException {
         final Path alias;
         alias = symlink(this.dir.resolveSibling(this.dir.getFileName() + "-alias"), this.dir);
         try (Smq smq = this.open()) {
@@ -357,8 +357,7 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("대상의 부모 디렉터리가 없으면 예외를 던지고 디렉터리를 만들지 않는다 — check 1")
-    void ifTheTargetSParentDirectoryDoesNotExistAnExceptionIsThrownAndTheDirectoryIsNotCreatedCheck1()
-            throws Exception {
+    void ifTheTargetSParentDirectoryDoesNotExistAnExceptionIsThrownAndTheDirectoryIsNotCreatedCheck1() {
         final Path missing;
         missing = this.dir.resolve("no-such-dir");
         try (Smq smq = this.open()) {
@@ -373,8 +372,7 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("대상의 부모 디렉터리가 없으면 예외를 던지고 디렉터리를 만들지 않는다 — check 2")
-    void ifTheTargetSParentDirectoryDoesNotExistAnExceptionIsThrownAndTheDirectoryIsNotCreatedCheck2()
-            throws Exception {
+    void ifTheTargetSParentDirectoryDoesNotExistAnExceptionIsThrownAndTheDirectoryIsNotCreatedCheck2() {
         final Path missing;
         missing = this.dir.resolve("no-such-dir");
         try (Smq smq = this.open()) {
@@ -388,7 +386,7 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("대상 경로의 부모가 파일이면 I/O 실패를 저장소 예외로 변환한다")
-    void ifTheTargetParentIsAFileTheIoFailureBecomesAStorageException() throws Exception {
+    void ifTheTargetParentIsAFileTheIoFailureBecomesAStorageException() throws IOException {
         final Path parent;
         parent = this.dir.resolve("parent-file");
         Files.writeString(parent, "not a directory");
@@ -413,7 +411,7 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("임시 파일을 만든 뒤 연결에 실패하면 임시 파일을 남기지 않는다 — check 1")
-    void ifTheConnectionFailsAfterCreatingATemporaryFileTheTemporaryFileIsNotLeftBehindCheck1() throws Exception {
+    void ifTheConnectionFailsAfterCreatingATemporaryFileTheTemporaryFileIsNotLeftBehindCheck1() throws IOException {
         final Path dangling;
         dangling = symlink(this.dir.resolve("snap.db"), this.dir.resolve("nowhere"));
         try (Smq smq = this.open()) {
@@ -431,7 +429,7 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("임시 파일을 만든 뒤 연결에 실패하면 임시 파일을 남기지 않는다 — check 2")
-    void ifTheConnectionFailsAfterCreatingATemporaryFileTheTemporaryFileIsNotLeftBehindCheck2() throws Exception {
+    void ifTheConnectionFailsAfterCreatingATemporaryFileTheTemporaryFileIsNotLeftBehindCheck2() throws IOException {
         final Path dangling;
         dangling = symlink(this.dir.resolve("snap.db"), this.dir.resolve("nowhere"));
         try (Smq smq = this.open()) {
@@ -449,7 +447,7 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("임시 파일을 만든 뒤 연결에 실패하면 임시 파일을 남기지 않는다 — check 3")
-    void ifTheConnectionFailsAfterCreatingATemporaryFileTheTemporaryFileIsNotLeftBehindCheck3() throws Exception {
+    void ifTheConnectionFailsAfterCreatingATemporaryFileTheTemporaryFileIsNotLeftBehindCheck3() throws IOException {
         final Path dangling;
         dangling = symlink(this.dir.resolve("snap.db"), this.dir.resolve("nowhere"));
         try (Smq smq = this.open()) {
@@ -470,7 +468,7 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷을 뜬 뒤에도 같은 Smq로 발행하고 꺼내고 정산할 수 있다 — check 1")
-    void evenAfterTakingASnapshotYouCanPublishRetrieveAndSettleWithTheSameSmqCheck1() throws Exception {
+    void evenAfterTakingASnapshotYouCanPublishRetrieveAndSettleWithTheSameSmqCheck1() throws InterruptedException {
         try (Smq smq = this.open()) {
             final Queue q;
             final Chunk chunk;
@@ -488,7 +486,7 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷을 뜬 뒤에도 같은 Smq로 발행하고 꺼내고 정산할 수 있다 — check 2")
-    void evenAfterTakingASnapshotYouCanPublishRetrieveAndSettleWithTheSameSmqCheck2() throws Exception {
+    void evenAfterTakingASnapshotYouCanPublishRetrieveAndSettleWithTheSameSmqCheck2() throws InterruptedException {
         try (Smq smq = this.open()) {
             final Queue q;
             final Chunk chunk;
@@ -505,7 +503,7 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("스냅샷을 뜬 뒤에도 같은 Smq로 발행하고 꺼내고 정산할 수 있다 — check 3")
-    void evenAfterTakingASnapshotYouCanPublishRetrieveAndSettleWithTheSameSmqCheck3() throws Exception {
+    void evenAfterTakingASnapshotYouCanPublishRetrieveAndSettleWithTheSameSmqCheck3() throws InterruptedException {
         try (Smq smq = this.open()) {
             final Queue q;
             final Chunk chunk;
@@ -523,7 +521,7 @@ class SqliteSnapshotTest {
 
     @Test
     @DisplayName("대상 디렉터리 이름에 작은따옴표가 있어도 스냅샷을 만든다")
-    void aSnapshotIsCreatedEvenIfTheTargetDirectoryNameContainsSingleQuotes() throws Exception {
+    void aSnapshotIsCreatedEvenIfTheTargetDirectoryNameContainsSingleQuotes() throws IOException, SQLException {
         final Path quoted;
         final Path target;
         quoted = Files.createDirectory(this.dir.resolve("it's here"));
@@ -540,7 +538,7 @@ class SqliteSnapshotTest {
     @Test
     @DisplayName("닫힌 뒤 스냅샷은 예외가 나고 대상 파일도 임시 파일도 남지 않는다 — check 1")
     void afterClosingTheSnapshotThrowsAnExceptionAndNeitherTheTargetFileNorTheTemporaryFileRemainsCheck1()
-            throws Exception {
+            throws IOException {
         final Path target;
         target = this.dir.resolve("snap.db");
         try (Smq smq = this.open()) {
@@ -559,7 +557,7 @@ class SqliteSnapshotTest {
     @Test
     @DisplayName("닫힌 뒤 스냅샷은 예외가 나고 대상 파일도 임시 파일도 남지 않는다 — check 2")
     void afterClosingTheSnapshotThrowsAnExceptionAndNeitherTheTargetFileNorTheTemporaryFileRemainsCheck2()
-            throws Exception {
+            throws IOException {
         final Path target;
         target = this.dir.resolve("snap.db");
         try (Smq smq = this.open()) {
@@ -577,7 +575,7 @@ class SqliteSnapshotTest {
     @Test
     @DisplayName("닫힌 뒤 스냅샷은 예외가 나고 대상 파일도 임시 파일도 남지 않는다 — check 3")
     void afterClosingTheSnapshotThrowsAnExceptionAndNeitherTheTargetFileNorTheTemporaryFileRemainsCheck3()
-            throws Exception {
+            throws IOException {
         final Path target;
         target = this.dir.resolve("snap.db");
         try (Smq smq = this.open()) {

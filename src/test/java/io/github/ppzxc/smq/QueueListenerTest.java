@@ -24,7 +24,7 @@ class QueueListenerTest {
     Path dir;
 
     @Test
-    void synchronousListenerNacksFailureThenAcksSuccess() throws Exception {
+    void synchronousListenerNacksFailureThenAcksSuccess() {
         assertAll(
                 () -> verifySynchronousRetry(Smq.inMemory().open()),
                 () -> verifySynchronousRetry(
@@ -32,7 +32,7 @@ class QueueListenerTest {
     }
 
     @Test
-    void synchronousListenerMovesMaxDeliveriesToDeadLetterQueue() throws Exception {
+    void synchronousListenerMovesMaxDeliveriesToDeadLetterQueue() {
         assertAll(
                 () -> verifyMaxDeliveries(Smq.inMemory().open()),
                 () -> verifyMaxDeliveries(
@@ -40,7 +40,7 @@ class QueueListenerTest {
     }
 
     @Test
-    void synchronousListenerHonorsConcurrencyLimit() throws Exception {
+    void synchronousListenerHonorsConcurrencyLimit() {
         assertAll(
                 () -> verifyConcurrencyLimit(Smq.inMemory().open()),
                 () -> verifyConcurrencyLimit(
@@ -48,7 +48,7 @@ class QueueListenerTest {
     }
 
     @Test
-    void chunkListenerAppliesPartialSettlement() throws Exception {
+    void chunkListenerAppliesPartialSettlement() {
         assertAll(
                 () -> verifyChunkPartialSettlement(Smq.inMemory().open()),
                 () -> verifyChunkPartialSettlement(
@@ -56,14 +56,14 @@ class QueueListenerTest {
     }
 
     @Test
-    void chunkListenerReportsHandlerFailureAndRetriesAfterLeaseExpires() throws Exception {
+    void chunkListenerReportsHandlerFailureAndRetriesAfterLeaseExpires() {
         assertAll(
                 () -> verifyChunkRetry(Smq.inMemory().open()),
                 () -> verifyChunkRetry(Smq.sqlite(dir.resolve("chunk-retry.db")).open()));
     }
 
     @Test
-    void chunkListenerReportsStaleSettlementInBothStores() throws Exception {
+    void chunkListenerReportsStaleSettlementInBothStores() {
         assertAll(
                 () -> verifyChunkStaleSettlement(Smq.inMemory().open()),
                 () -> verifyChunkStaleSettlement(
@@ -71,28 +71,28 @@ class QueueListenerTest {
     }
 
     @Test
-    void chunkListenerWaitsForActiveSettlementDuringCloseInBothStores() throws Exception {
+    void chunkListenerWaitsForActiveSettlementDuringCloseInBothStores() {
         assertAll(
                 () -> verifyChunkClose(Smq.inMemory().open()),
                 () -> verifyChunkClose(Smq.sqlite(dir.resolve("chunk-close.db")).open()));
     }
 
     @Test
-    void asyncListenerWaitsForCompletionBeforeCloseReturns() throws Exception {
+    void asyncListenerWaitsForCompletionBeforeCloseReturns() {
         assertAll(
                 () -> verifyAsyncClose(Smq.inMemory().open()),
                 () -> verifyAsyncClose(Smq.sqlite(dir.resolve("async-close.db")).open()));
     }
 
     @Test
-    void asyncListenerNacksFailedStageThenAcksRetry() throws Exception {
+    void asyncListenerNacksFailedStageThenAcksRetry() {
         assertAll(
                 () -> verifyAsyncRetry(Smq.inMemory().open()),
                 () -> verifyAsyncRetry(Smq.sqlite(dir.resolve("async-retry.db")).open()));
     }
 
     @Test
-    void asyncListenerKeepsSlotUntilCompletionInBothStores() throws Exception {
+    void asyncListenerKeepsSlotUntilCompletionInBothStores() {
         assertAll(
                 () -> verifyAsyncConcurrency(Smq.inMemory().open()),
                 () -> verifyAsyncConcurrency(
@@ -100,7 +100,7 @@ class QueueListenerTest {
     }
 
     @Test
-    void asyncListenerExtendsLeaseUntilCompletion() throws Exception {
+    void asyncListenerExtendsLeaseUntilCompletion() {
         assertAll(
                 () -> verifyAsyncExtension(Smq.inMemory().open()),
                 () -> verifyAsyncExtension(
@@ -108,7 +108,7 @@ class QueueListenerTest {
     }
 
     @Test
-    void asyncCompletionWaitsForAnInFlightLeaseExtension() throws Exception {
+    void asyncCompletionWaitsForAnInFlightLeaseExtension() {
         final Smq smq;
         final Queue delegate;
         final Queue queue;
@@ -184,14 +184,14 @@ class QueueListenerTest {
     }
 
     @Test
-    void asyncListenerReportsStaleLeaseExtensionAndLateSettlementInBothStores() throws Exception {
+    void asyncListenerReportsStaleLeaseExtensionAndLateSettlementInBothStores() {
         assertAll(
                 () -> verifyStaleAsyncCompletion(Smq.inMemory().open()),
                 () -> verifyStaleAsyncCompletion(
                         Smq.sqlite(dir.resolve("async-stale.db")).open()));
     }
 
-    private static void verifyStaleAsyncCompletion(final Smq smq) throws Exception {
+    private static void verifyStaleAsyncCompletion(final Smq smq) throws InterruptedException {
         final Queue delegate;
         final Queue queue;
         final CompletableFuture<Void> completion;
@@ -264,7 +264,7 @@ class QueueListenerTest {
     }
 
     @Test
-    void synchronousListenerReportsStaleSettlement() throws Exception {
+    void synchronousListenerReportsStaleSettlement() {
         final Smq smq;
         final Queue queue;
         final CountDownLatch stale;
@@ -306,7 +306,7 @@ class QueueListenerTest {
     }
 
     @Test
-    void synchronousListenerReportsSettlementFailureAfterQueueCloses() throws Exception {
+    void synchronousListenerReportsSettlementFailureAfterQueueCloses() {
         final Smq smq;
         final Queue queue;
         final CountDownLatch started;
@@ -371,7 +371,7 @@ class QueueListenerTest {
     }
 
     @Test
-    void emptyQueueListenerClosesAfterAnEmptyPull() throws Exception {
+    void emptyQueueListenerClosesAfterAnEmptyPull() throws InterruptedException {
         final Smq smq;
         final Queue queue;
         final QueueListener listener;
@@ -386,7 +386,7 @@ class QueueListenerTest {
     }
 
     @Test
-    void interruptedPullIsReportedAndStopsWorker() throws Exception {
+    void interruptedPullIsReportedAndStopsWorker() {
         final CountDownLatch failed;
         final Queue queue;
         final ListenerOptions options;
@@ -411,7 +411,7 @@ class QueueListenerTest {
     }
 
     @Test
-    void closeRacingWithPullReturnsPulledMessageToQueue() throws Exception {
+    void closeRacingWithPullReturnsPulledMessageToQueue() throws InterruptedException {
         final Smq smq;
         final Queue delegate;
         final CountDownLatch pulled;
@@ -470,7 +470,7 @@ class QueueListenerTest {
         return new ListenerOptions(1, 1, Duration.ZERO, lease, observer);
     }
 
-    private static void verifyAsyncConcurrency(final Smq smq) throws Exception {
+    private static void verifyAsyncConcurrency(final Smq smq) {
         final Queue queue;
         final CompletableFuture<Void> firstCompletion;
         final CompletableFuture<Void> secondCompletion;
@@ -519,7 +519,7 @@ class QueueListenerTest {
         }
     }
 
-    private static void verifyAsyncRetry(final Smq smq) throws Exception {
+    private static void verifyAsyncRetry(final Smq smq) {
         final Queue queue;
         final CountDownLatch failed;
         final CountDownLatch completed;
@@ -558,7 +558,7 @@ class QueueListenerTest {
         }
     }
 
-    private static void verifyAsyncClose(final Smq smq) throws Exception {
+    private static void verifyAsyncClose(final Smq smq) {
         final Queue queue;
         final CompletableFuture<Void> completion;
         final CountDownLatch started;
@@ -591,7 +591,7 @@ class QueueListenerTest {
         }
     }
 
-    private static void verifyAsyncExtension(final Smq smq) throws Exception {
+    private static void verifyAsyncExtension(final Smq smq) {
         final Queue queue;
         final CompletableFuture<Void> completion;
         final CountDownLatch started;
@@ -631,7 +631,7 @@ class QueueListenerTest {
         }
     }
 
-    private static void verifySynchronousRetry(final Smq smq) throws Exception {
+    private static void verifySynchronousRetry(final Smq smq) {
         final Queue queue;
         final CountDownLatch handled;
         final CountDownLatch failed;
@@ -669,7 +669,7 @@ class QueueListenerTest {
         }
     }
 
-    private static void verifyMaxDeliveries(final Smq smq) throws Exception {
+    private static void verifyMaxDeliveries(final Smq smq) throws InterruptedException {
         final Queue queue;
         final Queue deadLetterQueue;
         final CountDownLatch failedTwice;
@@ -707,7 +707,7 @@ class QueueListenerTest {
         }
     }
 
-    private static void verifyChunkRetry(final Smq smq) throws Exception {
+    private static void verifyChunkRetry(final Smq smq) {
         final Queue queue;
         final CountDownLatch failed;
         final CountDownLatch completed;
@@ -745,7 +745,7 @@ class QueueListenerTest {
         }
     }
 
-    private static void verifyChunkStaleSettlement(final Smq smq) throws Exception {
+    private static void verifyChunkStaleSettlement(final Smq smq) {
         final Queue queue;
         final CountDownLatch stale;
         final CountDownLatch handled;
@@ -791,7 +791,7 @@ class QueueListenerTest {
         }
     }
 
-    private static void verifyChunkClose(final Smq smq) throws Exception {
+    private static void verifyChunkClose(final Smq smq) {
         final Queue queue;
         final CountDownLatch started;
         final CountDownLatch release;
@@ -830,7 +830,7 @@ class QueueListenerTest {
         }
     }
 
-    private static void verifyConcurrencyLimit(final Smq smq) throws Exception {
+    private static void verifyConcurrencyLimit(final Smq smq) {
         final Queue queue;
         final CountDownLatch completed;
         final CountDownLatch entered;
@@ -873,7 +873,7 @@ class QueueListenerTest {
         }
     }
 
-    private static void verifyChunkPartialSettlement(final Smq smq) throws Exception {
+    private static void verifyChunkPartialSettlement(final Smq smq) {
         final Queue queue;
         final Queue deadLetterQueue;
         final CountDownLatch settled;

@@ -15,13 +15,16 @@ public final class NewMessage {
 
     private final Duration delay;
 
-    public NewMessage(final byte[] payload, final Map<String, String> headers, final Duration delay) {
+    private int hash;
+
+    public NewMessage(
+            final byte @Nullable [] payload, final @Nullable Map<String, String> headers, final Duration delay) {
         this.payload = payload == null ? null : payload.clone();
         this.headers = headers == null ? null : Map.copyOf(headers);
         this.delay = Objects.requireNonNull(delay, "delay");
     }
 
-    public NewMessage(final byte[] payload, final Map<String, String> headers) {
+    public NewMessage(final byte @Nullable [] payload, final @Nullable Map<String, String> headers) {
         this(payload, headers, Duration.ZERO);
     }
 
@@ -51,7 +54,13 @@ public final class NewMessage {
 
     @Override
     public int hashCode() {
-        return Objects.hash(Arrays.hashCode(payload), headers, delay);
+        int result;
+        result = this.hash;
+        if (result == 0) {
+            result = Objects.hash(Arrays.hashCode(this.payload), this.headers, this.delay);
+            this.hash = result;
+        }
+        return result;
     }
 
     @Override

@@ -73,6 +73,30 @@ class NewMessageTest {
     }
 
     @Test
+    void defaultDelayIsZero() {
+        final NewMessage message;
+        message = new NewMessage(new byte[] {1}, Map.of());
+        assertEquals(Duration.ZERO, message.delay(), "Default delay should be zero.");
+    }
+
+    @Test
+    void differentDelayIsNotEqual() {
+        final NewMessage message;
+        message = new NewMessage(new byte[] {1}, Map.of("key", "value"));
+        assertNotEquals(
+                message,
+                new NewMessage(new byte[] {1}, Map.of("key", "value"), Duration.ofSeconds(1L)),
+                "Messages with different delays should not be equal.");
+    }
+
+    @Test
+    void unrelatedTypeIsNotEqual() {
+        final NewMessage message;
+        message = new NewMessage(new byte[] {1}, Map.of("key", "value"));
+        assertNotEquals(message, new Object(), "A message should not equal an unrelated type.");
+    }
+
+    @Test
     void toStringDescribesTheContent() {
         final NewMessage message;
         message = new NewMessage(new byte[] {1}, Map.of("key", "value"));

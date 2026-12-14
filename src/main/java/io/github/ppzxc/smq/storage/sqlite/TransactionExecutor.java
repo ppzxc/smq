@@ -9,6 +9,7 @@ import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
 import org.jspecify.annotations.Nullable;
@@ -128,35 +129,56 @@ final class TransactionExecutor {
         }
     }
 
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     private <T> T runOnce(final TxBody<T> body, final Runnable afterCommit) throws SQLException {
-        final T result;
+        final Captured<T> attempt;
+        final Throwable primary;
+        final Captured<Boolean> hook;
+        final Throwable hookFailure;
         try (Statement s = connection.createStatement()) {
             s.execute("BEGIN IMMEDIATE");
         }
 
-        try {
+        attempt = Captured.of(() -> {
+            final T result;
             result = body.apply(connection);
             try (Statement s = connection.createStatement()) {
                 s.execute("COMMIT");
             }
-        } catch (Throwable t) {
-            try {
+            return result;
+        });
+        primary = attempt.failure();
+        if (primary != null) {
+            final Captured<Boolean> rollback;
+            final Throwable rollbackFailure;
+            rollback = Captured.of(() -> {
                 rollback();
-            } catch (Throwable rollbackFailure) {
-                failure = t;
-                t.addSuppressed(rollbackFailure);
+                return Boolean.TRUE;
+            });
+            rollbackFailure = rollback.failure();
+            if (rollbackFailure != null) {
+                failure = primary;
+                primary.addSuppressed(rollbackFailure);
             }
-            throw t;
+            Captured.rethrowFailure(primary);
         }
 
-        try {
+        hook = Captured.of(() -> {
             afterCommit.run();
-        } catch (RuntimeException e) {
-            LOG.log(System.Logger.Level.ERROR, "after-commit hook failed; in-memory state may lag the database", e);
+            return Boolean.TRUE;
+        });
+        hookFailure = hook.failure();
+        if (hookFailure != null) {
+            if (hookFailure instanceof RuntimeException) {
+                LOG.log(
+                        System.Logger.Level.ERROR,
+                        "after-commit hook failed; in-memory state may lag the database",
+                        hookFailure);
+            } else {
+                Captured.rethrowUnchecked(hookFailure);
+            }
         }
         checkpointIfWalIsLarge();
-        return result;
+        return Objects.requireNonNull(attempt.value());
     }
 
     @SuppressWarnings("PMD.AvoidCatchingGenericException")

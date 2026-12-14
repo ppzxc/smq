@@ -515,8 +515,5 @@ abstract class StorageContractDeadLetterTest {
         return Assertions.assertThrows(Throwable.class, action);
     }
 
-    private static @org.jspecify.annotations.Nullable Object evaluate(
-            final @org.jspecify.annotations.Nullable Object value) {
-        return value;
-    }
+    private static void evaluate(@org.jspecify.annotations.Nullable final Object ignored) {}
 }

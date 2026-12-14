@@ -130,17 +130,26 @@ class NewMessageTest {
         assertArrayEquals(new byte[] {1, 2}, message.payload(), "Payload should match the outgoing snapshot.");
         assertEquals(Map.of("key", "value"), message.headers(), "Headers should match the outgoing snapshot.");
         assertEquals(Duration.ofSeconds(1L), message.delay(), "Delay should match the outgoing snapshot.");
+        final byte[] exposed;
+        exposed = message.payload();
+        exposed[1] = 9;
+        assertArrayEquals(new byte[] {1, 2}, message.payload(), "Exposed payload should not change the message.");
     }
 
     @Test
     void withHeadersKeepsPayloadAndReplacesHeaders() {
+        final Map<String, String> headers;
         final NewMessage original;
         final NewMessage derived;
-        original = NewMessage.of(new byte[] {1, 2}, Map.of("key", "original"));
-        derived = original.withHeaders(Map.of("key", "derived"));
+        headers = new HashMap<>();
+        headers.put("key", "derived");
+        original = NewMessage.of(new byte[] {1, 2}, Map.of("key", "original"), Duration.ofSeconds(2L));
+        derived = original.withHeaders(headers);
+        headers.put("key", "changed");
         assertArrayEquals(new byte[] {1, 2}, derived.payload(), "Derived payload should match the original.");
         assertEquals(Map.of("key", "original"), original.headers(), "Original headers should be unchanged.");
         assertEquals(Map.of("key", "derived"), derived.headers(), "Derived headers should use the new values.");
+        assertEquals(Duration.ofSeconds(2L), derived.delay(), "Derived delay should be preserved.");
     }
 
     @Test

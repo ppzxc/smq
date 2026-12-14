@@ -1,5 +1,7 @@
 package io.github.ppzxc.smq;
 
+import static io.github.ppzxc.smq.TypeCasts.requireType;
+
 import java.time.Duration;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -28,7 +30,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
         final var assertionValue5Argument2 = smq.declare("ordered", single).options();
         evaluatePmdArgument(assertionValue5Argument2);
         final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-        e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+        e = requireType(assertionValue4, QueueDeclarationConflictException.class);
         final var assertionValue3Argument2 = e.existing();
         evaluatePmdArgument(assertionValue3Argument2);
         final var assertionValue2Argument1 =
@@ -55,7 +57,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
         final var assertionValue5Argument2 = smq.declare("ordered", single).options();
         evaluatePmdArgument(assertionValue5Argument2);
         final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-        e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+        e = requireType(assertionValue4, QueueDeclarationConflictException.class);
         final var assertionValue3Argument2 = e.existing();
         evaluatePmdArgument(assertionValue3Argument2);
         final var assertionValue2Argument1 =
@@ -82,7 +84,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
         final var assertionValue5Argument2 = smq.declare("ordered", single).options();
         Assertions.assertEquals(single, assertionValue5Argument2, "Options should match the expected value.");
         final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-        e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+        e = requireType(assertionValue4, QueueDeclarationConflictException.class);
         final var assertionValue3Argument2 = e.existing();
         evaluatePmdArgument(assertionValue3Argument2);
         final var assertionValue2Argument1 =
@@ -113,7 +115,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
                 QueueDeclarationConflictException.class,
                 assertionValue4,
                 "Declare should throw QueueDeclarationConflictException.");
-        e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+        e = requireType(assertionValue4, QueueDeclarationConflictException.class);
         final var assertionValue3Argument2 = e.existing();
         evaluatePmdArgument(assertionValue3Argument2);
         final var assertionValue2Argument1 =
@@ -140,7 +142,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
         final var assertionValue5Argument2 = smq.declare("ordered", single).options();
         evaluatePmdArgument(assertionValue5Argument2);
         final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-        e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+        e = requireType(assertionValue4, QueueDeclarationConflictException.class);
         final var assertionValue3Argument2 = e.existing();
         Assertions.assertEquals(single, assertionValue3Argument2, "Existing should match the expected value.");
         final var assertionValue2Argument1 =
@@ -167,7 +169,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
         final var assertionValue5Argument2 = smq.declare("ordered", single).options();
         evaluatePmdArgument(assertionValue5Argument2);
         final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-        e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+        e = requireType(assertionValue4, QueueDeclarationConflictException.class);
         final var assertionValue3Argument2 = e.existing();
         evaluatePmdArgument(assertionValue3Argument2);
         final var assertionValue2Argument1 =
@@ -194,7 +196,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
         final var assertionValue5Argument2 = smq.declare("ordered", single).options();
         evaluatePmdArgument(assertionValue5Argument2);
         final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-        e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+        e = requireType(assertionValue4, QueueDeclarationConflictException.class);
         final var assertionValue3Argument2 = e.existing();
         evaluatePmdArgument(assertionValue3Argument2);
         final var assertionValue2Argument1 =

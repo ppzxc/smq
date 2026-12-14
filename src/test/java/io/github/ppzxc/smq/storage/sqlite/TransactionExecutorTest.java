@@ -1,11 +1,13 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
+import static io.github.ppzxc.smq.TypeCasts.proxyOf;
+import static io.github.ppzxc.smq.TypeCasts.requireType;
+
 import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.SmqStorageException;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.NoSuchFileException;
@@ -201,7 +203,7 @@ class TransactionExecutorTest {
             throw failure;
         }));
         Assertions.assertInstanceOf(AssertionError.class, assertionValue3, "Execute should throw AssertionError.");
-        final var assertionValue4Argument2 = (AssertionError) assertionValue3;
+        final var assertionValue4Argument2 = requireType(assertionValue3, AssertionError.class);
         evaluatePmdArgument(assertionValue4Argument2);
         final var assertionValue2Argument2 = this.count();
         evaluatePmdArgument(assertionValue2Argument2);
@@ -228,7 +230,7 @@ class TransactionExecutorTest {
             }
             throw failure;
         }));
-        final var assertionValue4Argument2 = (AssertionError) assertionValue3;
+        final var assertionValue4Argument2 = requireType(assertionValue3, AssertionError.class);
         Assertions.assertSame(failure, assertionValue4Argument2, "Assert throws should be the same instance.");
         final var assertionValue2Argument2 = this.count();
         evaluatePmdArgument(assertionValue2Argument2);
@@ -255,7 +257,7 @@ class TransactionExecutorTest {
             }
             throw failure;
         }));
-        final var assertionValue4Argument2 = (AssertionError) assertionValue3;
+        final var assertionValue4Argument2 = requireType(assertionValue3, AssertionError.class);
         evaluatePmdArgument(assertionValue4Argument2);
         final var assertionValue2Argument2 = this.count();
         Assertions.assertEquals(0, assertionValue2Argument2, "Count should match the expected value.");
@@ -282,7 +284,7 @@ class TransactionExecutorTest {
             }
             throw failure;
         }));
-        final var assertionValue4Argument2 = (AssertionError) assertionValue3;
+        final var assertionValue4Argument2 = requireType(assertionValue3, AssertionError.class);
         evaluatePmdArgument(assertionValue4Argument2);
         final var assertionValue2Argument2 = this.count();
         evaluatePmdArgument(assertionValue2Argument2);
@@ -311,13 +313,16 @@ class TransactionExecutorTest {
         Assertions.assertInstanceOf(
                 SmqStorageException.class, assertionValue7, "Execute should throw SmqStorageException.");
         final var assertionValue5 = captureThrowable(() -> ex.execute(c -> 1));
-        final var assertionValue6Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue5).getCause();
+        final var assertionValue6Argument2 =
+                requireType(assertionValue5, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue6Argument2);
         final var assertionValue3 = captureThrowable(() -> ex.anyOrUncertain(c -> true));
-        final var assertionValue4Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue3).getCause();
+        final var assertionValue4Argument2 =
+                requireType(assertionValue3, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue4Argument2);
         final var assertionValue1 = captureThrowable(() -> ex.executeOutsideTransaction(_ -> 1));
-        final var assertionValue2Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue1).getCause();
+        final var assertionValue2Argument2 =
+                requireType(assertionValue1, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue2Argument2);
         ex.close();
     }
@@ -338,13 +343,16 @@ class TransactionExecutorTest {
         final var assertionValue5 = captureThrowable(() -> ex.execute(c -> 1));
         Assertions.assertInstanceOf(
                 SmqStorageException.class, assertionValue5, "Execute should throw SmqStorageException.");
-        final var assertionValue6Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue5).getCause();
+        final var assertionValue6Argument2 =
+                requireType(assertionValue5, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue6Argument2);
         final var assertionValue3 = captureThrowable(() -> ex.anyOrUncertain(c -> true));
-        final var assertionValue4Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue3).getCause();
+        final var assertionValue4Argument2 =
+                requireType(assertionValue3, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue4Argument2);
         final var assertionValue1 = captureThrowable(() -> ex.executeOutsideTransaction(_ -> 1));
-        final var assertionValue2Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue1).getCause();
+        final var assertionValue2Argument2 =
+                requireType(assertionValue1, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue2Argument2);
         ex.close();
     }
@@ -363,13 +371,16 @@ class TransactionExecutorTest {
         }));
         evaluatePmdArgument(assertionValue7);
         final var assertionValue5 = captureThrowable(() -> ex.execute(c -> 1));
-        final var assertionValue6Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue5).getCause();
+        final var assertionValue6Argument2 =
+                requireType(assertionValue5, SmqStorageException.class).getCause();
         Assertions.assertSame(original, assertionValue6Argument2, "Exception cause should be the same instance.");
         final var assertionValue3 = captureThrowable(() -> ex.anyOrUncertain(c -> true));
-        final var assertionValue4Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue3).getCause();
+        final var assertionValue4Argument2 =
+                requireType(assertionValue3, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue4Argument2);
         final var assertionValue1 = captureThrowable(() -> ex.executeOutsideTransaction(_ -> 1));
-        final var assertionValue2Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue1).getCause();
+        final var assertionValue2Argument2 =
+                requireType(assertionValue1, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue2Argument2);
         ex.close();
     }
@@ -388,15 +399,18 @@ class TransactionExecutorTest {
         }));
         evaluatePmdArgument(assertionValue7);
         final var assertionValue5 = captureThrowable(() -> ex.execute(c -> 1));
-        final var assertionValue6Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue5).getCause();
+        final var assertionValue6Argument2 =
+                requireType(assertionValue5, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue6Argument2);
         final var assertionValue3 = captureThrowable(() -> ex.anyOrUncertain(c -> true));
         Assertions.assertInstanceOf(
                 SmqStorageException.class, assertionValue3, "Any or uncertain should throw SmqStorageException.");
-        final var assertionValue4Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue3).getCause();
+        final var assertionValue4Argument2 =
+                requireType(assertionValue3, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue4Argument2);
         final var assertionValue1 = captureThrowable(() -> ex.executeOutsideTransaction(_ -> 1));
-        final var assertionValue2Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue1).getCause();
+        final var assertionValue2Argument2 =
+                requireType(assertionValue1, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue2Argument2);
         ex.close();
     }
@@ -415,13 +429,16 @@ class TransactionExecutorTest {
         }));
         evaluatePmdArgument(assertionValue7);
         final var assertionValue5 = captureThrowable(() -> ex.execute(c -> 1));
-        final var assertionValue6Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue5).getCause();
+        final var assertionValue6Argument2 =
+                requireType(assertionValue5, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue6Argument2);
         final var assertionValue3 = captureThrowable(() -> ex.anyOrUncertain(c -> true));
-        final var assertionValue4Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue3).getCause();
+        final var assertionValue4Argument2 =
+                requireType(assertionValue3, SmqStorageException.class).getCause();
         Assertions.assertSame(original, assertionValue4Argument2, "Exception cause should be the same instance.");
         final var assertionValue1 = captureThrowable(() -> ex.executeOutsideTransaction(_ -> 1));
-        final var assertionValue2Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue1).getCause();
+        final var assertionValue2Argument2 =
+                requireType(assertionValue1, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue2Argument2);
         ex.close();
     }
@@ -440,17 +457,20 @@ class TransactionExecutorTest {
         }));
         evaluatePmdArgument(assertionValue7);
         final var assertionValue5 = captureThrowable(() -> ex.execute(c -> 1));
-        final var assertionValue6Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue5).getCause();
+        final var assertionValue6Argument2 =
+                requireType(assertionValue5, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue6Argument2);
         final var assertionValue3 = captureThrowable(() -> ex.anyOrUncertain(c -> true));
-        final var assertionValue4Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue3).getCause();
+        final var assertionValue4Argument2 =
+                requireType(assertionValue3, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue4Argument2);
         final var assertionValue1 = captureThrowable(() -> ex.executeOutsideTransaction(_ -> 1));
         Assertions.assertInstanceOf(
                 SmqStorageException.class,
                 assertionValue1,
                 "Execute outside transaction should throw SmqStorageException.");
-        final var assertionValue2Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue1).getCause();
+        final var assertionValue2Argument2 =
+                requireType(assertionValue1, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue2Argument2);
         ex.close();
     }
@@ -469,13 +489,16 @@ class TransactionExecutorTest {
         }));
         evaluatePmdArgument(assertionValue7);
         final var assertionValue5 = captureThrowable(() -> ex.execute(c -> 1));
-        final var assertionValue6Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue5).getCause();
+        final var assertionValue6Argument2 =
+                requireType(assertionValue5, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue6Argument2);
         final var assertionValue3 = captureThrowable(() -> ex.anyOrUncertain(c -> true));
-        final var assertionValue4Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue3).getCause();
+        final var assertionValue4Argument2 =
+                requireType(assertionValue3, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue4Argument2);
         final var assertionValue1 = captureThrowable(() -> ex.executeOutsideTransaction(_ -> 1));
-        final var assertionValue2Argument2 = ((SmqStorageException) (SmqStorageException) assertionValue1).getCause();
+        final var assertionValue2Argument2 =
+                requireType(assertionValue1, SmqStorageException.class).getCause();
         Assertions.assertSame(original, assertionValue2Argument2, "Exception cause should be the same instance.");
         ex.close();
     }
@@ -1123,24 +1146,21 @@ class TransactionExecutorTest {
             final TransactionExecutor ex;
             final Connection counting;
             lookups = new AtomicInteger();
-            counting = (Connection) Proxy.newProxyInstance(
-                    Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
-                        final Object result;
-                        final Statement st;
-                        result = invoke(method, memory, args);
-                        if (!method.getName().equals("createStatement")) {
-                            return result;
-                        }
-                        st = (Statement) result;
-                        return Proxy.newProxyInstance(
-                                Statement.class.getClassLoader(), new Class<?>[] {Statement.class}, (p, m, a) -> {
-                                    if (m.getName().equals("executeQuery")
-                                            && ((String) a[0]).contains("database_list")) {
-                                        lookups.incrementAndGet();
-                                    }
-                                    return invoke(m, st, a);
-                                });
-                    });
+            counting = proxyOf(Connection.class, (proxy, method, args) -> {
+                final Object result;
+                final Statement st;
+                result = invoke(method, memory, args);
+                if (!method.getName().equals("createStatement")) {
+                    return result;
+                }
+                st = requireType(result, Statement.class);
+                return proxyOf(Statement.class, (p, m, a) -> {
+                    if (m.getName().equals("executeQuery") && ((String) a[0]).contains("database_list")) {
+                        lookups.incrementAndGet();
+                    }
+                    return invoke(m, st, a);
+                });
+            });
             try (Statement s = memory.createStatement()) {
                 s.execute("CREATE TABLE t (v INTEGER)");
             }
@@ -1193,32 +1213,29 @@ class TransactionExecutorTest {
 
     private static Connection failingQuery(
             final Connection real, final String fragment, final Supplier<Throwable> failure) {
-        return (Connection) Proxy.newProxyInstance(
-                Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
-                    final Object result;
-                    final Statement st;
-                    result = invoke(method, real, args);
-                    if (!method.getName().equals("createStatement")) {
-                        return result;
+        return proxyOf(Connection.class, (proxy, method, args) -> {
+            final Object result;
+            final Statement st;
+            result = invoke(method, real, args);
+            if (!method.getName().equals("createStatement")) {
+                return result;
+            }
+            st = requireType(result, Statement.class);
+            return proxyOf(Statement.class, (p, m, a) -> {
+                if ((m.getName().equals("executeQuery") || m.getName().equals("execute"))
+                        && a != null
+                        && a.length > 0
+                        && a[0] instanceof String
+                        && ((String) a[0]).contains(fragment)) {
+                    final Throwable t;
+                    t = failure.get();
+                    if (t != null) {
+                        throw t;
                     }
-                    st = (Statement) result;
-                    return Proxy.newProxyInstance(
-                            Statement.class.getClassLoader(), new Class<?>[] {Statement.class}, (p, m, a) -> {
-                                if ((m.getName().equals("executeQuery")
-                                                || m.getName().equals("execute"))
-                                        && a != null
-                                        && a.length > 0
-                                        && a[0] instanceof String
-                                        && ((String) a[0]).contains(fragment)) {
-                                    final Throwable t;
-                                    t = failure.get();
-                                    if (t != null) {
-                                        throw t;
-                                    }
-                                }
-                                return invoke(m, st, a);
-                            });
-                });
+                }
+                return invoke(m, st, a);
+            });
+        });
     }
 
     private static Object invoke(final Method method, final Object target, final Object[] args) throws Throwable {

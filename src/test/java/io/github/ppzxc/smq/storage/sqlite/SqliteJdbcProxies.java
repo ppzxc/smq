@@ -1,12 +1,14 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
+import static io.github.ppzxc.smq.TypeCasts.proxyOf;
+import static io.github.ppzxc.smq.TypeCasts.requireType;
+
 import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.QueueCounts;
 import io.github.ppzxc.smq.QueueOptions;
 import io.github.ppzxc.smq.storage.NewMessage;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -89,20 +91,14 @@ final class SqliteJdbcProxies {
             final Path path, final Durability durability, final AtomicInteger begins) throws SQLException {
         final Connection real;
         real = SqliteStorage.connect(path, durability);
-        return (Connection) Proxy.newProxyInstance(
-                Connection.class.getClassLoader(),
-                new Class<?>[] {Connection.class},
-                (p, m, a) -> interceptCreateStatement(real, m, a, begins));
+        return proxyOf(Connection.class, (p, m, a) -> interceptCreateStatement(real, m, a, begins));
     }
 
     private static Connection promotedCountConnection(final Path path, final Durability durability, final long promoted)
             throws SQLException {
         final Connection real;
         real = SqliteStorage.connect(path, durability);
-        return (Connection) Proxy.newProxyInstance(
-                Connection.class.getClassLoader(),
-                new Class<?>[] {Connection.class},
-                (p, m, a) -> interceptPromoteStatement(real, m, a, promoted));
+        return proxyOf(Connection.class, (p, m, a) -> interceptPromoteStatement(real, m, a, promoted));
     }
 
     private static @Nullable Object interceptCreateStatement(
@@ -116,17 +112,16 @@ final class SqliteJdbcProxies {
         if (!method.getName().equals("createStatement")) {
             return result;
         }
-        return countingImmediateBeginsStatement((Statement) Objects.requireNonNull(result), begins);
+        return countingImmediateBeginsStatement(requireType(Objects.requireNonNull(result), Statement.class), begins);
     }
 
     private static Statement countingImmediateBeginsStatement(final Statement st, final AtomicInteger begins) {
-        return (Statement) Proxy.newProxyInstance(
-                Statement.class.getClassLoader(), new Class<?>[] {Statement.class}, (p, m, a) -> {
-                    if (isBeginImmediateExecute(m, a)) {
-                        begins.incrementAndGet();
-                    }
-                    return invokeTarget(st, m, a);
-                });
+        return proxyOf(Statement.class, (p, m, a) -> {
+            if (isBeginImmediateExecute(m, a)) {
+                begins.incrementAndGet();
+            }
+            return invokeTarget(st, m, a);
+        });
     }
 
     private static boolean isBeginImmediateExecute(final Method method, final @Nullable Object @Nullable [] args) {
@@ -142,7 +137,8 @@ final class SqliteJdbcProxies {
         final Object result;
         result = invokeTarget(real, method, args);
         if (isPromoteAvailableStatement(method, args)) {
-            return promotedCountStatement((PreparedStatement) Objects.requireNonNull(result), promoted);
+            return promotedCountStatement(
+                    requireType(Objects.requireNonNull(result), PreparedStatement.class), promoted);
         }
         return result;
     }
@@ -155,10 +151,7 @@ final class SqliteJdbcProxies {
     }
 
     private static PreparedStatement promotedCountStatement(final PreparedStatement statement, final long promoted) {
-        return (PreparedStatement) Proxy.newProxyInstance(
-                PreparedStatement.class.getClassLoader(),
-                new Class<?>[] {PreparedStatement.class},
-                (p, m, a) -> invokePromotedCountStatement(statement, m, a, promoted));
+        return proxyOf(PreparedStatement.class, (p, m, a) -> invokePromotedCountStatement(statement, m, a, promoted));
     }
 
     private static @Nullable Object invokePromotedCountStatement(

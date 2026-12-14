@@ -1,5 +1,6 @@
 package io.github.ppzxc.smq;
 
+import static io.github.ppzxc.smq.TypeCasts.requireType;
 import static java.util.Objects.requireNonNull;
 
 import io.github.ppzxc.smq.storage.StorageFactory;
@@ -9,6 +10,7 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
@@ -26,13 +28,18 @@ class SqliteSchemaTest {
         return this.dir.resolve("smq.db");
     }
 
-    private static void jdbc(final Path db, final String... statements) throws Exception {
+    private static void jdbc(final Path db, final SqlStatement... statements) throws Exception {
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db);
                 Statement s = c.createStatement()) {
-            for (final String sql : statements) {
-                s.execute(sql);
+            for (final SqlStatement statement : statements) {
+                statement.execute(s);
             }
         }
+    }
+
+    @FunctionalInterface
+    private interface SqlStatement {
+        void execute(Statement statement) throws SQLException;
     }
 
     private static int userVersion(final Path db) throws Exception {
@@ -65,11 +72,11 @@ class SqliteSchemaTest {
         supported = this.supportedVersion();
         Smq.sqlite(this.db()).open().close();
         newer = supported + 5;
-        jdbc(this.db(), "PRAGMA user_version = " + newer);
+        jdbc(this.db(), s -> s.execute("PRAGMA user_version = " + newer));
         final var assertionValue4 = captureThrowable(() -> Smq.sqlite(this.db()).open());
         Assertions.assertInstanceOf(
                 IncompatibleStorageException.class, assertionValue4, "Open should throw IncompatibleStorageException.");
-        e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue4;
+        e = requireType(assertionValue4, IncompatibleStorageException.class);
         final var assertionValue3Argument1 = requireNonNull(e.getMessage()).contains("found " + newer);
         evaluatePmdArgument(assertionValue3Argument1);
         final var assertionValue3Argument2 = e.getMessage();
@@ -93,9 +100,9 @@ class SqliteSchemaTest {
         supported = this.supportedVersion();
         Smq.sqlite(this.db()).open().close();
         newer = supported + 5;
-        jdbc(this.db(), "PRAGMA user_version = " + newer);
+        jdbc(this.db(), s -> s.execute("PRAGMA user_version = " + newer));
         final var assertionValue4 = captureThrowable(() -> Smq.sqlite(this.db()).open());
-        e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue4;
+        e = requireType(assertionValue4, IncompatibleStorageException.class);
         final var assertionValue3Argument1 = requireNonNull(e.getMessage()).contains("found " + newer);
         final var assertionValue3Argument2 = e.getMessage();
         Assertions.assertTrue(assertionValue3Argument1, assertionValue3Argument2);
@@ -118,9 +125,9 @@ class SqliteSchemaTest {
         supported = this.supportedVersion();
         Smq.sqlite(this.db()).open().close();
         newer = supported + 5;
-        jdbc(this.db(), "PRAGMA user_version = " + newer);
+        jdbc(this.db(), s -> s.execute("PRAGMA user_version = " + newer));
         final var assertionValue4 = captureThrowable(() -> Smq.sqlite(this.db()).open());
-        e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue4;
+        e = requireType(assertionValue4, IncompatibleStorageException.class);
         final var assertionValue3Argument1 = requireNonNull(e.getMessage()).contains("found " + newer);
         evaluatePmdArgument(assertionValue3Argument1);
         final var assertionValue3Argument2 = e.getMessage();
@@ -143,9 +150,9 @@ class SqliteSchemaTest {
         supported = this.supportedVersion();
         Smq.sqlite(this.db()).open().close();
         newer = supported + 5;
-        jdbc(this.db(), "PRAGMA user_version = " + newer);
+        jdbc(this.db(), s -> s.execute("PRAGMA user_version = " + newer));
         final var assertionValue4 = captureThrowable(() -> Smq.sqlite(this.db()).open());
-        e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue4;
+        e = requireType(assertionValue4, IncompatibleStorageException.class);
         final var assertionValue3Argument1 = requireNonNull(e.getMessage()).contains("found " + newer);
         evaluatePmdArgument(assertionValue3Argument1);
         final var assertionValue3Argument2 = e.getMessage();
@@ -185,7 +192,10 @@ class SqliteSchemaTest {
     @DisplayName("smq가 아닌 비어 있지 않은 파일은 거부하고 망가뜨리지 않는다 — check 1")
     void nonEmptyFilesThatAreNotSmqFilesAreRejectedAndNotCorruptedCheck1() throws Exception {
         final Throwable assertionValue1;
-        jdbc(this.db(), "CREATE TABLE foreign_table(x)", "INSERT INTO foreign_table VALUES (1)");
+        jdbc(
+                this.db(),
+                s -> s.execute("CREATE TABLE foreign_table(x)"),
+                s -> s.execute("INSERT INTO foreign_table VALUES (1)"));
         assertionValue1 = captureThrowable(() -> Smq.sqlite(this.db()).open());
         Assertions.assertInstanceOf(
                 IncompatibleStorageException.class, assertionValue1, "Open should throw IncompatibleStorageException.");
@@ -199,7 +209,10 @@ class SqliteSchemaTest {
     @Test
     @DisplayName("smq가 아닌 비어 있지 않은 파일은 거부하고 망가뜨리지 않는다 — check 2")
     void nonEmptyFilesThatAreNotSmqFilesAreRejectedAndNotCorruptedCheck2() throws Exception {
-        jdbc(this.db(), "CREATE TABLE foreign_table(x)", "INSERT INTO foreign_table VALUES (1)");
+        jdbc(
+                this.db(),
+                s -> s.execute("CREATE TABLE foreign_table(x)"),
+                s -> s.execute("INSERT INTO foreign_table VALUES (1)"));
         evaluate(captureThrowable(() -> Smq.sqlite(this.db()).open()));
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + this.db());
                 Statement s = c.createStatement();
@@ -237,11 +250,11 @@ class SqliteSchemaTest {
         final int supported;
         final IncompatibleStorageException e;
         supported = this.supportedVersion();
-        jdbc(this.db(), "PRAGMA application_id = 12345");
+        jdbc(this.db(), s -> s.execute("PRAGMA application_id = 12345"));
         final var assertionValue3 = captureThrowable(() -> Smq.sqlite(this.db()).open());
         Assertions.assertInstanceOf(
                 IncompatibleStorageException.class, assertionValue3, "Open should throw IncompatibleStorageException.");
-        e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue3;
+        e = requireType(assertionValue3, IncompatibleStorageException.class);
         final var assertionValue2Argument1 = requireNonNull(e.getMessage()).contains("application_id=12345");
         evaluatePmdArgument(assertionValue2Argument1);
         final var assertionValue2Argument2 = e.getMessage();
@@ -258,9 +271,9 @@ class SqliteSchemaTest {
         final int supported;
         final IncompatibleStorageException e;
         supported = this.supportedVersion();
-        jdbc(this.db(), "PRAGMA application_id = 12345");
+        jdbc(this.db(), s -> s.execute("PRAGMA application_id = 12345"));
         final var assertionValue3 = captureThrowable(() -> Smq.sqlite(this.db()).open());
-        e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue3;
+        e = requireType(assertionValue3, IncompatibleStorageException.class);
         final var assertionValue2Argument1 = requireNonNull(e.getMessage()).contains("application_id=12345");
         final var assertionValue2Argument2 = e.getMessage();
         Assertions.assertTrue(assertionValue2Argument1, assertionValue2Argument2);
@@ -276,9 +289,9 @@ class SqliteSchemaTest {
         final int supported;
         final IncompatibleStorageException e;
         supported = this.supportedVersion();
-        jdbc(this.db(), "PRAGMA application_id = 12345");
+        jdbc(this.db(), s -> s.execute("PRAGMA application_id = 12345"));
         final var assertionValue3 = captureThrowable(() -> Smq.sqlite(this.db()).open());
-        e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue3;
+        e = requireType(assertionValue3, IncompatibleStorageException.class);
         final var assertionValue2Argument1 = requireNonNull(e.getMessage()).contains("application_id=12345");
         evaluatePmdArgument(assertionValue2Argument1);
         final var assertionValue2Argument2 = e.getMessage();
@@ -295,11 +308,14 @@ class SqliteSchemaTest {
         final int supported;
         final IncompatibleStorageException e;
         supported = this.supportedVersion();
-        jdbc(this.db(), "PRAGMA application_id = 12345", "PRAGMA user_version = " + supported);
+        jdbc(
+                this.db(),
+                s -> s.execute("PRAGMA application_id = 12345"),
+                s -> s.execute("PRAGMA user_version = " + supported));
         final var assertionValue2 = captureThrowable(() -> Smq.sqlite(this.db()).open());
         Assertions.assertInstanceOf(
                 IncompatibleStorageException.class, assertionValue2, "Open should throw IncompatibleStorageException.");
-        e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue2;
+        e = requireType(assertionValue2, IncompatibleStorageException.class);
         final var assertionValue1Argument1 = requireNonNull(e.getMessage()).contains("application_id=12345");
         evaluatePmdArgument(assertionValue1Argument1);
         final var assertionValue1Argument2 = e.getMessage();
@@ -313,9 +329,12 @@ class SqliteSchemaTest {
         final int supported;
         final IncompatibleStorageException e;
         supported = this.supportedVersion();
-        jdbc(this.db(), "PRAGMA application_id = 12345", "PRAGMA user_version = " + supported);
+        jdbc(
+                this.db(),
+                s -> s.execute("PRAGMA application_id = 12345"),
+                s -> s.execute("PRAGMA user_version = " + supported));
         final var assertionValue2 = captureThrowable(() -> Smq.sqlite(this.db()).open());
-        e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue2;
+        e = requireType(assertionValue2, IncompatibleStorageException.class);
         final var assertionValue1Argument1 = requireNonNull(e.getMessage()).contains("application_id=12345");
         final var assertionValue1Argument2 = e.getMessage();
         Assertions.assertTrue(assertionValue1Argument1, assertionValue1Argument2);
@@ -338,11 +357,11 @@ class SqliteSchemaTest {
         final IncompatibleStorageException e;
         supported = this.supportedVersion();
         Smq.sqlite(this.db()).open().close();
-        jdbc(this.db(), "PRAGMA user_version = 0");
+        jdbc(this.db(), s -> s.execute("PRAGMA user_version = 0"));
         final var assertionValue4 = captureThrowable(() -> Smq.sqlite(this.db()).open());
         Assertions.assertInstanceOf(
                 IncompatibleStorageException.class, assertionValue4, "Open should throw IncompatibleStorageException.");
-        e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue4;
+        e = requireType(assertionValue4, IncompatibleStorageException.class);
         final var assertionValue3Argument1 = requireNonNull(e.getMessage()).contains("found 0");
         evaluatePmdArgument(assertionValue3Argument1);
         final var assertionValue3Argument2 = e.getMessage();
@@ -364,9 +383,9 @@ class SqliteSchemaTest {
         final IncompatibleStorageException e;
         supported = this.supportedVersion();
         Smq.sqlite(this.db()).open().close();
-        jdbc(this.db(), "PRAGMA user_version = 0");
+        jdbc(this.db(), s -> s.execute("PRAGMA user_version = 0"));
         final var assertionValue4 = captureThrowable(() -> Smq.sqlite(this.db()).open());
-        e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue4;
+        e = requireType(assertionValue4, IncompatibleStorageException.class);
         final var assertionValue3Argument1 = requireNonNull(e.getMessage()).contains("found 0");
         final var assertionValue3Argument2 = e.getMessage();
         Assertions.assertTrue(assertionValue3Argument1, assertionValue3Argument2);
@@ -387,9 +406,9 @@ class SqliteSchemaTest {
         final IncompatibleStorageException e;
         supported = this.supportedVersion();
         Smq.sqlite(this.db()).open().close();
-        jdbc(this.db(), "PRAGMA user_version = 0");
+        jdbc(this.db(), s -> s.execute("PRAGMA user_version = 0"));
         final var assertionValue4 = captureThrowable(() -> Smq.sqlite(this.db()).open());
-        e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue4;
+        e = requireType(assertionValue4, IncompatibleStorageException.class);
         final var assertionValue3Argument1 = requireNonNull(e.getMessage()).contains("found 0");
         evaluatePmdArgument(assertionValue3Argument1);
         final var assertionValue3Argument2 = e.getMessage();
@@ -410,9 +429,9 @@ class SqliteSchemaTest {
         final IncompatibleStorageException e;
         supported = this.supportedVersion();
         Smq.sqlite(this.db()).open().close();
-        jdbc(this.db(), "PRAGMA user_version = 0");
+        jdbc(this.db(), s -> s.execute("PRAGMA user_version = 0"));
         final var assertionValue4 = captureThrowable(() -> Smq.sqlite(this.db()).open());
-        e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue4;
+        e = requireType(assertionValue4, IncompatibleStorageException.class);
         final var assertionValue3Argument1 = requireNonNull(e.getMessage()).contains("found 0");
         evaluatePmdArgument(assertionValue3Argument1);
         final var assertionValue3Argument2 = e.getMessage();
@@ -450,13 +469,14 @@ class SqliteSchemaTest {
         copy = StorageFactory.copyV1Sample(this.db());
         jdbc(
                 copy,
-                "UPDATE message SET available_at = lease_deadline WHERE lease_token IS NOT NULL",
-                "CREATE TRIGGER fail_upgrade BEFORE UPDATE OF available_at ON message\nWHEN OLD.lease_token IS NOT NULL\nBEGIN SELECT RAISE(ABORT, 'injected upgrade failure'); END\n");
+                s -> s.execute("UPDATE message SET available_at = lease_deadline WHERE lease_token IS NOT NULL"),
+                s -> s.execute(
+                        "CREATE TRIGGER fail_upgrade BEFORE UPDATE OF available_at ON message\nWHEN OLD.lease_token IS NOT NULL\nBEGIN SELECT RAISE(ABORT, 'injected upgrade failure'); END\n"));
         assertionValue1 = captureThrowable(() -> Smq.sqlite(copy).open());
         Assertions.assertInstanceOf(
                 SmqStorageException.class, assertionValue1, "Open should throw SmqStorageException.");
         evaluate(userVersion(copy));
-        jdbc(copy, "DROP TRIGGER fail_upgrade");
+        jdbc(copy, s -> s.execute("DROP TRIGGER fail_upgrade"));
         Smq.sqlite(copy).open().close();
         evaluate(userVersion(copy));
     }
@@ -469,12 +489,13 @@ class SqliteSchemaTest {
         copy = StorageFactory.copyV1Sample(this.db());
         jdbc(
                 copy,
-                "UPDATE message SET available_at = lease_deadline WHERE lease_token IS NOT NULL",
-                "CREATE TRIGGER fail_upgrade BEFORE UPDATE OF available_at ON message\nWHEN OLD.lease_token IS NOT NULL\nBEGIN SELECT RAISE(ABORT, 'injected upgrade failure'); END\n");
+                s -> s.execute("UPDATE message SET available_at = lease_deadline WHERE lease_token IS NOT NULL"),
+                s -> s.execute(
+                        "CREATE TRIGGER fail_upgrade BEFORE UPDATE OF available_at ON message\nWHEN OLD.lease_token IS NOT NULL\nBEGIN SELECT RAISE(ABORT, 'injected upgrade failure'); END\n"));
         evaluate(captureThrowable(() -> Smq.sqlite(copy).open()));
         assertionValue2Argument2 = userVersion(copy);
         Assertions.assertEquals(1, assertionValue2Argument2, "User version should match the expected value.");
-        jdbc(copy, "DROP TRIGGER fail_upgrade");
+        jdbc(copy, s -> s.execute("DROP TRIGGER fail_upgrade"));
         Smq.sqlite(copy).open().close();
         evaluate(userVersion(copy));
     }
@@ -487,11 +508,12 @@ class SqliteSchemaTest {
         copy = StorageFactory.copyV1Sample(this.db());
         jdbc(
                 copy,
-                "UPDATE message SET available_at = lease_deadline WHERE lease_token IS NOT NULL",
-                "CREATE TRIGGER fail_upgrade BEFORE UPDATE OF available_at ON message\nWHEN OLD.lease_token IS NOT NULL\nBEGIN SELECT RAISE(ABORT, 'injected upgrade failure'); END\n");
+                s -> s.execute("UPDATE message SET available_at = lease_deadline WHERE lease_token IS NOT NULL"),
+                s -> s.execute(
+                        "CREATE TRIGGER fail_upgrade BEFORE UPDATE OF available_at ON message\nWHEN OLD.lease_token IS NOT NULL\nBEGIN SELECT RAISE(ABORT, 'injected upgrade failure'); END\n"));
         evaluate(captureThrowable(() -> Smq.sqlite(copy).open()));
         evaluate(userVersion(copy));
-        jdbc(copy, "DROP TRIGGER fail_upgrade");
+        jdbc(copy, s -> s.execute("DROP TRIGGER fail_upgrade"));
         Smq.sqlite(copy).open().close();
         assertionValue3Argument2 = userVersion(copy);
         Assertions.assertEquals(2, assertionValue3Argument2, "User version should match the expected value.");

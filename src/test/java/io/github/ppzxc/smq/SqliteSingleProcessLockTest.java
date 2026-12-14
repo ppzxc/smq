@@ -1,5 +1,6 @@
 package io.github.ppzxc.smq;
 
+import static io.github.ppzxc.smq.TypeCasts.requireType;
 import static java.util.Objects.requireNonNull;
 
 import java.nio.file.Files;
@@ -34,7 +35,7 @@ class SqliteSingleProcessLockTest {
             final var assertionValue4 = captureThrowable(() -> Smq.sqlite(db).open());
             Assertions.assertInstanceOf(
                     StorageLockedException.class, assertionValue4, "Open should throw StorageLockedException.");
-            e = (StorageLockedException) (StorageLockedException) assertionValue4;
+            e = requireType(assertionValue4, StorageLockedException.class);
             final var assertionValue3Argument1 = requireNonNull(e.getMessage()).contains(db.toString());
             evaluatePmdArgument(assertionValue3Argument1);
             final var assertionValue3Argument2 = e.getMessage();
@@ -56,7 +57,7 @@ class SqliteSingleProcessLockTest {
             final StorageLockedException e;
             evaluatePmdArgument(first);
             final var assertionValue4 = captureThrowable(() -> Smq.sqlite(db).open());
-            e = (StorageLockedException) (StorageLockedException) assertionValue4;
+            e = requireType(assertionValue4, StorageLockedException.class);
             final var assertionValue3Argument1 = requireNonNull(e.getMessage()).contains(db.toString());
             final var assertionValue3Argument2 = e.getMessage();
             Assertions.assertTrue(assertionValue3Argument1, assertionValue3Argument2);
@@ -77,7 +78,7 @@ class SqliteSingleProcessLockTest {
             final StorageLockedException e;
             evaluatePmdArgument(first);
             final var assertionValue4 = captureThrowable(() -> Smq.sqlite(db).open());
-            e = (StorageLockedException) (StorageLockedException) assertionValue4;
+            e = requireType(assertionValue4, StorageLockedException.class);
             final var assertionValue3Argument1 = requireNonNull(e.getMessage()).contains(db.toString());
             evaluatePmdArgument(assertionValue3Argument1);
             final var assertionValue3Argument2 = e.getMessage();
@@ -97,7 +98,7 @@ class SqliteSingleProcessLockTest {
         try (Smq first = Smq.sqlite(db).open()) {
             final StorageLockedException e;
             final var assertionValue4 = captureThrowable(() -> Smq.sqlite(db).open());
-            e = (StorageLockedException) (StorageLockedException) assertionValue4;
+            e = requireType(assertionValue4, StorageLockedException.class);
             final var assertionValue3Argument1 = requireNonNull(e.getMessage()).contains(db.toString());
             evaluatePmdArgument(assertionValue3Argument1);
             final var assertionValue3Argument2 = e.getMessage();
@@ -261,7 +262,7 @@ class SqliteSingleProcessLockTest {
         final var assertionValue2 = captureThrowable(() -> Smq.sqlite(db).open());
         Assertions.assertInstanceOf(
                 SmqStorageException.class, assertionValue2, "Open should throw SmqStorageException.");
-        e = (SmqStorageException) (SmqStorageException) assertionValue2;
+        e = requireType(assertionValue2, SmqStorageException.class);
         final var assertionValue1Argument1 = requireNonNull(e.getMessage()).contains(db + ".lock");
         evaluatePmdArgument(assertionValue1Argument1);
         final var assertionValue1Argument2 = e.getMessage();
@@ -275,7 +276,7 @@ class SqliteSingleProcessLockTest {
         final SmqStorageException e;
         db = this.dir.resolve("없는_디렉터리").resolve("smq.db");
         final var assertionValue2 = captureThrowable(() -> Smq.sqlite(db).open());
-        e = (SmqStorageException) (SmqStorageException) assertionValue2;
+        e = requireType(assertionValue2, SmqStorageException.class);
         final var assertionValue1Argument1 = requireNonNull(e.getMessage()).contains(db + ".lock");
         final var assertionValue1Argument2 = e.getMessage();
         Assertions.assertTrue(assertionValue1Argument1, assertionValue1Argument2);

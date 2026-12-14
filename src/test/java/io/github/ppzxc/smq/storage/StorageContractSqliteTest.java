@@ -1,5 +1,6 @@
 package io.github.ppzxc.smq.storage;
 
+import static io.github.ppzxc.smq.TypeCasts.requireType;
 import static java.util.Objects.requireNonNull;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -129,7 +130,7 @@ class StorageContractSqliteTest {
                 final var assertionValue5Argument1 = puller.isAlive();
                 evaluatePmdArgument(assertionValue5Argument1);
                 final var assertionValue4 = failure.get();
-                interrupted = (InterruptedException) assertionValue4;
+                interrupted = requireType(assertionValue4, InterruptedException.class);
                 final var assertionValue3Argument1 = java.util.Arrays.stream(
                                 requireNonNull(interrupted).getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
@@ -189,7 +190,7 @@ class StorageContractSqliteTest {
                 final var assertionValue5Argument1 = puller.isAlive();
                 evaluatePmdArgument(assertionValue5Argument1);
                 final var assertionValue4 = failure.get();
-                interrupted = (InterruptedException) assertionValue4;
+                interrupted = requireType(assertionValue4, InterruptedException.class);
                 final var assertionValue3Argument1 = java.util.Arrays.stream(
                                 requireNonNull(interrupted).getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
@@ -248,7 +249,7 @@ class StorageContractSqliteTest {
                 final var assertionValue5Argument1 = puller.isAlive();
                 assertFalse(assertionValue5Argument1, "Puller should not be alive.");
                 final var assertionValue4 = failure.get();
-                interrupted = (InterruptedException) assertionValue4;
+                interrupted = requireType(assertionValue4, InterruptedException.class);
                 final var assertionValue3Argument1 = java.util.Arrays.stream(
                                 requireNonNull(interrupted).getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
@@ -311,7 +312,7 @@ class StorageContractSqliteTest {
                         InterruptedException.class,
                         assertionValue4,
                         "Value should be an instance of InterruptedException.");
-                interrupted = (InterruptedException) assertionValue4;
+                interrupted = requireType(assertionValue4, InterruptedException.class);
                 final var assertionValue3Argument1 = java.util.Arrays.stream(interrupted.getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
                 evaluatePmdArgument(assertionValue3Argument1);
@@ -368,7 +369,7 @@ class StorageContractSqliteTest {
                 final var assertionValue5Argument1 = puller.isAlive();
                 evaluatePmdArgument(assertionValue5Argument1);
                 final var assertionValue4 = failure.get();
-                interrupted = (InterruptedException) assertionValue4;
+                interrupted = requireType(assertionValue4, InterruptedException.class);
                 final var assertionValue3Argument1 = java.util.Arrays.stream(
                                 requireNonNull(interrupted).getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
@@ -427,7 +428,7 @@ class StorageContractSqliteTest {
                 final var assertionValue5Argument1 = puller.isAlive();
                 evaluatePmdArgument(assertionValue5Argument1);
                 final var assertionValue4 = failure.get();
-                interrupted = (InterruptedException) assertionValue4;
+                interrupted = requireType(assertionValue4, InterruptedException.class);
                 final var assertionValue3Argument1 = java.util.Arrays.stream(
                                 requireNonNull(interrupted).getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
@@ -486,7 +487,7 @@ class StorageContractSqliteTest {
                 final var assertionValue5Argument1 = puller.isAlive();
                 evaluatePmdArgument(assertionValue5Argument1);
                 final var assertionValue4 = failure.get();
-                interrupted = (InterruptedException) assertionValue4;
+                interrupted = requireType(assertionValue4, InterruptedException.class);
                 final var assertionValue3Argument1 = java.util.Arrays.stream(
                                 requireNonNull(interrupted).getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));

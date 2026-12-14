@@ -1,10 +1,12 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
+import static io.github.ppzxc.smq.TypeCasts.proxyOf;
+import static io.github.ppzxc.smq.TypeCasts.requireType;
+
 import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.SmqStorageException;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.ResultSet;
@@ -62,13 +64,12 @@ class TransactionExecutorEdgeTest {
         final Connection failingClose;
         final TransactionExecutor ex;
         warnings = new ArrayList<>();
-        failingClose = (Connection) Proxy.newProxyInstance(
-                Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
-                    if ("close".equals(method.getName())) {
-                        throw new SQLException("close fail");
-                    }
-                    return null;
-                });
+        failingClose = proxyOf(Connection.class, (proxy, method, args) -> {
+            if ("close".equals(method.getName())) {
+                throw new SQLException("close fail");
+            }
+            return null;
+        });
         ex = new TransactionExecutor(failingClose);
         withLogs(Level.WARNING, warnings, ex::close);
         Assertions.assertEquals(1, warnings.size(), "Connection close failure should log one warning.");
@@ -237,20 +238,16 @@ class TransactionExecutorEdgeTest {
             final String fragment,
             final Supplier<@Nullable Throwable> onMatch,
             final boolean busyResult) {
-        return (Connection) Proxy.newProxyInstance(
-                Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
-                    final Object result;
-                    final Statement st;
-                    result = invoke(method, real, args);
-                    if (!"createStatement".equals(method.getName())) {
-                        return result;
-                    }
-                    st = (Statement) Objects.requireNonNull(result);
-                    return Proxy.newProxyInstance(
-                            Statement.class.getClassLoader(),
-                            new Class<?>[] {Statement.class},
-                            (p, m, a) -> handleStatementCall(m, st, a, fragment, onMatch, busyResult));
-                });
+        return proxyOf(Connection.class, (proxy, method, args) -> {
+            final Object result;
+            final Statement st;
+            result = invoke(method, real, args);
+            if (!"createStatement".equals(method.getName())) {
+                return result;
+            }
+            st = requireType(Objects.requireNonNull(result), Statement.class);
+            return proxyOf(Statement.class, (p, m, a) -> handleStatementCall(m, st, a, fragment, onMatch, busyResult));
+        });
     }
 
     private static @Nullable Object handleStatementCall(
@@ -283,14 +280,11 @@ class TransactionExecutorEdgeTest {
     }
 
     private static ResultSet busyCheckpointResultSet() {
-        return (ResultSet) Proxy.newProxyInstance(
-                ResultSet.class.getClassLoader(),
-                new Class<?>[] {ResultSet.class},
-                (proxy, method, args) -> switch (method.getName()) {
-                    case "next" -> true;
-                    case "getInt" -> 1;
-                    default -> null;
-                });
+        return proxyOf(ResultSet.class, (proxy, method, args) -> switch (method.getName()) {
+            case "next" -> true;
+            case "getInt" -> 1;
+            default -> null;
+        });
     }
 
     private static @Nullable Object invoke(final Method method, final Object target, final @Nullable Object[] args)

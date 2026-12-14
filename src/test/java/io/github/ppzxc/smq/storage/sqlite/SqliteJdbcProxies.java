@@ -89,16 +89,22 @@ final class SqliteJdbcProxies {
 
     private static Connection countingImmediateBeginsConnection(
             final Path path, final Durability durability, final AtomicInteger begins) throws SQLException {
-        final Connection real;
-        real = SqliteStorage.connect(path, durability);
+        return countingImmediateBeginsConnection(SqliteStorage.connect(path, durability), begins);
+    }
+
+    private static Connection countingImmediateBeginsConnection(final Connection real, final AtomicInteger begins) {
         return proxyOf(Connection.class, (p, m, a) -> interceptCreateStatement(real, m, a, begins));
+    }
     }
 
     private static Connection promotedCountConnection(final Path path, final Durability durability, final long promoted)
             throws SQLException {
-        final Connection real;
-        real = SqliteStorage.connect(path, durability);
+        return promotedCountConnection(SqliteStorage.connect(path, durability), promoted);
+    }
+
+    private static Connection promotedCountConnection(final Connection real, final long promoted) {
         return proxyOf(Connection.class, (p, m, a) -> interceptPromoteStatement(real, m, a, promoted));
+    }
     }
 
     private static @Nullable Object interceptCreateStatement(

@@ -1183,27 +1183,34 @@ class SqliteSmqTest extends SmqConformanceFixture {
     void
             byRemovingTheLockWaitLowerLimitTheConcurrentRetrievalContractIsUpheldEvenUnderConditionsWhereEmptyChunksActuallyAppear()
                     throws InterruptedException {
-        final Smq smq;
         final int attempts;
-        final List<String> failures;
-        ConcurrentPullResult result;
-        smq = this.builder()
+        final ConcurrentPullResult result;
+        attempts = 10;
+        result = runConcurrentPullScenario(
+                this.builder()
                 .clock(this.clock)
                 .leaseDuration(Duration.ofMinutes(10L))
                 .lockWaitFloor(Duration.ZERO)
-                .open();
+                        .open(),
+                attempts);
+        Assertions.assertTrue(
+                result.roundsWithEmptyChunk() > 0 && result.failures().isEmpty(),
+                "하한을 없앤 동시 꺼내기 실패. 빈 청크 횟수=" + result.roundsWithEmptyChunk() + ", 위반="
+                        + String.join("; ", result.failures()) + "; " + attempts
+                        + "판 동안 빈 청크가 없으면 이 조건이 경합을 만들지 못한 것입니다.");
+    }
+
+    private ConcurrentPullResult runConcurrentPullScenario(final Smq smq, final int attempts) throws InterruptedException {
+        final List<String> failures;
+        ConcurrentPullResult result;
         this.direct.add(smq);
-        attempts = 10;
         failures = new ArrayList<>();
         result = new ConcurrentPullResult(0, List.of());
         for (int attempt = 0; attempt < attempts && result.roundsWithEmptyChunk() == 0; attempt++) {
             result = collectConcurrentPullResult(smq, "race" + attempt + "-");
             failures.addAll(result.failures());
         }
-        Assertions.assertTrue(
-                result.roundsWithEmptyChunk() > 0 && failures.isEmpty(),
-                "하한을 없앤 동시 꺼내기 실패. 빈 청크 횟수=" + result.roundsWithEmptyChunk() + ", 위반=" + String.join("; ", failures)
-                        + "; " + attempts + "판 동안 빈 청크가 없으면 이 조건이 경합을 만들지 못한 것입니다.");
+        return new ConcurrentPullResult(result.roundsWithEmptyChunk(), List.copyOf(failures));
     }
 
     private static Throwable captureThrowable(final Executable action) {

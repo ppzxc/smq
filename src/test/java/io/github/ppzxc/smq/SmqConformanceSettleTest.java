@@ -10,7 +10,6 @@ import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-@SuppressWarnings("PMD.UnitTestAssertionsShouldIncludeMessage")
 abstract class SmqConformanceSettleTest extends SmqConformanceFixture {
 
     @Test
@@ -471,6 +470,7 @@ abstract class SmqConformanceSettleTest extends SmqConformanceFixture {
         assertTrue(q.settle(chunk.settle().nack(id, Duration.ZERO).build()).allOk(), "Outcomes should succeed.");
         assertEquals(
                 List.of(id),
-                q.pull(1, Duration.ZERO).messages().stream().map(Message::id).toList());
+                q.pull(1, Duration.ZERO).messages().stream().map(Message::id).toList(),
+                "Message ids should match the expected value.");
     }
 }

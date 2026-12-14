@@ -20,13 +20,12 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     private CenturyScenario centuryScenario() throws Exception {
         final Queue q;
-        final MessageId id;
         final Chunk chunk;
         q = this.open(century()).declare("limits", QueueOptions.defaults());
         q.publish(msg("delayed").withDelay(century()));
-        id = q.publish(msg("ready"));
+        q.publish(msg("ready"));
         chunk = q.pull(1, Duration.ZERO, century());
-        return new CenturyScenario(q, id, chunk, chunk.settle());
+        return new CenturyScenario(q, chunk);
     }
 
     @Test

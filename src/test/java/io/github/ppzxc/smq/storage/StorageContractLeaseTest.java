@@ -1736,11 +1736,7 @@ abstract class StorageContractLeaseTest {
                 List.of(new Result(id, Outcome.STALE)), exactly.results(), "Results should match the expected value.");
     }
 
-    private static @Nullable Object evaluate(final @Nullable Object value) {
-        return value;
-    }
+    private static void evaluate(@Nullable final Object ignored) {}
 
-    private static @Nullable Object evaluatePmdArgument(final @Nullable Object value) {
-        return value;
-    }
+    private static void evaluatePmdArgument(@Nullable final Object ignored) {}
 }

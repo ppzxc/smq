@@ -434,7 +434,9 @@ abstract class SmqConformanceSettleTest extends SmqConformanceFixture {
         c = q.pull(1, Duration.ZERO);
         for (final Duration bad : new Duration[] {Duration.ofSeconds(-1L), null}) {
             org.junit.jupiter.api.Assertions.assertThrows(
-                    IllegalArgumentException.class, () -> msg("a").withDelay(bad), String.valueOf(bad));
+                    IllegalArgumentException.class,
+                    () -> org.junit.jupiter.api.Assertions.assertNotNull(msg("a").withDelay(bad), String.valueOf(bad)),
+                    String.valueOf(bad));
             org.junit.jupiter.api.Assertions.assertThrows(
                     IllegalArgumentException.class, () -> c.settle().nack(id, bad), String.valueOf(bad));
             org.junit.jupiter.api.Assertions.assertThrows(

@@ -153,7 +153,5 @@ class StatementCachingConnectionTest {
                 });
     }
 
-    private static @Nullable Object evaluate(final @Nullable Object value) {
-        return value;
-    }
+    private static void evaluate(@Nullable final Object ignored) {}
 }

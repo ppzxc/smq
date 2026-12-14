@@ -17,6 +17,7 @@ import io.github.ppzxc.smq.storage.Disposition;
 import io.github.ppzxc.smq.storage.Extended;
 import io.github.ppzxc.smq.storage.LeaseToken;
 import io.github.ppzxc.smq.storage.NewMessage;
+import io.github.ppzxc.smq.storage.NewMessageAccess;
 import io.github.ppzxc.smq.storage.PullResult;
 import io.github.ppzxc.smq.storage.Result;
 import io.github.ppzxc.smq.storage.Storage;
@@ -484,7 +485,7 @@ public final class SqliteStorage implements Storage {
                 for (final NewMessage m : batch) {
                     final Instant availableAt;
                     ps.setLong(1, queueId);
-                    ps.setBytes(2, m.payload());
+                    NewMessageAccess.bindPayload(m, ps, 2);
                     ps.setBytes(3, encodeHeaders(m.headers()));
                     ps.setLong(4, toNanos(now));
                     availableAt = m.availableAt(now);
@@ -860,19 +861,19 @@ public final class SqliteStorage implements Storage {
                 PreparedStatement delete = c.prepareStatement("DELETE FROM message WHERE id = ?")) {
             for (final Exhausted e : moving) {
                 insert.setLong(1, dlqId);
-                insert.setBytes(2, e.payload());
+                insert.setBytes(2, e.payload);
                 insert.setBytes(
                         3,
                         encodeHeaders(DeadLetters.headers(
-                                new DeadLetters.Origin(queue, new MessageId(e.id()), e.headers(), e.deliveryCount()),
+                                new DeadLetters.Origin(queue, new MessageId(e.id), e.headers, e.deliveryCount),
                                 DeadLetters.Reason.MAX_DELIVERIES,
                                 now)));
                 insert.setLong(4, toNanos(now));
                 insert.executeUpdate();
-                delete.setLong(1, e.id());
+                delete.setLong(1, e.id);
                 delete.executeUpdate();
 
-                if (e.leased()) {
+                if (e.leased) {
                     tx.leased(queueId, -1);
                 } else {
                     tx.ready(queueId, -1);
@@ -885,8 +886,31 @@ public final class SqliteStorage implements Storage {
 
     private record MoveResult(boolean remain, boolean moved) {}
 
-    @SuppressWarnings("ArrayRecordComponent")
-    private record Exhausted(long id, byte[] payload, Map<String, String> headers, int deliveryCount, boolean leased) {}
+    private static final class Exhausted {
+
+        private final long id;
+
+        private final byte[] payload;
+
+        private final Map<String, String> headers;
+
+        private final int deliveryCount;
+
+        private final boolean leased;
+
+        private Exhausted(
+                final long id,
+                final byte[] payload,
+                final Map<String, String> headers,
+                final int deliveryCount,
+                final boolean leased) {
+            this.id = id;
+            this.payload = payload;
+            this.headers = headers;
+            this.deliveryCount = deliveryCount;
+            this.leased = leased;
+        }
+    }
 
     private static long delayBarrier(final Connection c, final long queueId) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement(SELECT_DELAY_BARRIER)) {

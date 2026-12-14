@@ -8,7 +8,11 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.ppzxc.smq.Message;
+import io.github.ppzxc.smq.MessageId;
+import io.github.ppzxc.smq.OutgoingMessage;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -112,6 +116,45 @@ class NewMessageTest {
         final NewMessage message;
         message = NewMessage.of(new byte[] {1}, Map.of("key", "value"));
         assertNotEquals(message, new Object(), "A message should not equal an unrelated type.");
+    }
+
+    @Test
+    void fromOutgoingMessagePreservesTheSnapshot() {
+        final byte[] payload;
+        final OutgoingMessage outgoing;
+        final NewMessage message;
+        payload = new byte[] {1, 2};
+        outgoing = new OutgoingMessage(payload, Map.of("key", "value"), Duration.ofSeconds(1L));
+        message = NewMessage.from(outgoing);
+        payload[0] = 9;
+        assertArrayEquals(new byte[] {1, 2}, message.payload(), "Payload should match the outgoing snapshot.");
+        assertEquals(Map.of("key", "value"), message.headers(), "Headers should match the outgoing snapshot.");
+        assertEquals(Duration.ofSeconds(1L), message.delay(), "Delay should match the outgoing snapshot.");
+    }
+
+    @Test
+    void withHeadersKeepsPayloadAndReplacesHeaders() {
+        final NewMessage original;
+        final NewMessage derived;
+        original = NewMessage.of(new byte[] {1, 2}, Map.of("key", "original"));
+        derived = original.withHeaders(Map.of("key", "derived"));
+        assertArrayEquals(new byte[] {1, 2}, derived.payload(), "Derived payload should match the original.");
+        assertEquals(Map.of("key", "original"), original.headers(), "Original headers should be unchanged.");
+        assertEquals(Map.of("key", "derived"), derived.headers(), "Derived headers should use the new values.");
+    }
+
+    @Test
+    void toMessageCopiesPayloadAndHeaders() {
+        final NewMessage message;
+        final Message converted;
+        final byte[] exposed;
+        message = NewMessage.of(new byte[] {1, 2}, Map.of("key", "value"));
+        converted = message.toMessage(new MessageId(1L), 3, Instant.EPOCH);
+        exposed = converted.payload();
+        exposed[0] = 9;
+        assertArrayEquals(new byte[] {1, 2}, converted.payload(), "Converted payload should be immutable.");
+        assertArrayEquals(new byte[] {1, 2}, message.payload(), "Source payload should be unchanged.");
+        assertEquals(Map.of("key", "value"), converted.headers(), "Converted headers should match.");
     }
 
     @Test

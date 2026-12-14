@@ -179,7 +179,8 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
         tooLong = Duration.ofDays(36_500L).plusNanos(1L);
         Assertions.assertThrows(
                 IllegalArgumentException.class,
-                () -> msg("x").withDelay(tooLong),
+                () -> Assertions.assertNotNull(
+                        msg("x").withDelay(tooLong), "With delay should throw IllegalArgumentException."),
                 "With delay should throw IllegalArgumentException.");
     }
 
@@ -667,7 +668,8 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     void maxDeliveriesMustBePositive() {
         Assertions.assertThrows(
                 IllegalArgumentException.class,
-                () -> QueueOptions.defaults().maxDeliveries(0, "dead"),
+                () -> Assertions.assertNotNull(
+                        QueueOptions.defaults().maxDeliveries(0, "dead"), "The delivery limit should be positive."),
                 "The delivery limit should be positive.");
     }
 
@@ -1613,11 +1615,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
         throw new AssertionError("Expected an exception to be thrown.");
     }
 
-    private static @Nullable Object evaluate(final @Nullable Object value) {
-        return value;
-    }
+    private static void evaluate(@Nullable final Object ignored) {}
 
-    private static @Nullable Object evaluatePmdArgument(final @Nullable Object value) {
-        return value;
-    }
+    private static void evaluatePmdArgument(@Nullable final Object ignored) {}
 }

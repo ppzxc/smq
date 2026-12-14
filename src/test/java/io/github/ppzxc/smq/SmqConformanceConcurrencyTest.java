@@ -505,13 +505,9 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
         Assertions.assertNull(failure.get(), "Failure should be null.");
     }
 
-    private static @Nullable Object evaluate(final @Nullable Object value) {
-        return value;
-    }
+    private static void evaluate(@Nullable final Object ignored) {}
 
-    private static @Nullable Object evaluatePmdArgument(final @Nullable Object value) {
-        return value;
-    }
+    private static void evaluatePmdArgument(@Nullable final Object ignored) {}
 
     @FunctionalInterface
     interface ThrowingRunnable {

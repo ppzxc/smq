@@ -302,7 +302,5 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
         return Assertions.assertThrows(Throwable.class, action);
     }
 
-    private static @Nullable Object evaluatePmdArgument(final @Nullable Object value) {
-        return value;
-    }
+    private static void evaluatePmdArgument(@Nullable final Object ignored) {}
 }

@@ -36,7 +36,7 @@ class BuilderSmokeTest {
             boolean emptyBeforeExpiry,
             int redeliveryCount) {}
 
-    private RoundTripResult roundTrip(final Backend backend) throws Exception {
+    private RoundTripResult roundTrip(final Backend backend) throws InterruptedException {
         final MutableClock clock;
         final Smq smq;
         clock = new MutableClock(T0);
@@ -83,7 +83,7 @@ class BuilderSmokeTest {
 
     @ParameterizedTest
     @EnumSource(Backend.class)
-    void builderPreservesMessageId(final Backend backend) throws Exception {
+    void builderPreservesMessageId(final Backend backend) throws InterruptedException {
         final RoundTripResult result;
         result = roundTrip(backend);
         assertEquals(result.publishedId(), result.receivedId(), "The published message ID should be preserved.");
@@ -91,38 +91,38 @@ class BuilderSmokeTest {
 
     @ParameterizedTest
     @EnumSource(Backend.class)
-    void builderAppliesClock(final Backend backend) throws Exception {
+    void builderAppliesClock(final Backend backend) throws InterruptedException {
         assertEquals(T0, roundTrip(backend).publishedAt(), "The configured clock should set the publication time.");
     }
 
     @ParameterizedTest
     @EnumSource(Backend.class)
-    void builderAppliesLeaseDuration(final Backend backend) throws Exception {
+    void builderAppliesLeaseDuration(final Backend backend) throws InterruptedException {
         assertEquals(
                 T0.plus(LEASE), roundTrip(backend).leaseDeadline(), "The configured lease should set the deadline.");
     }
 
     @ParameterizedTest
     @EnumSource(Backend.class)
-    void builderSupportsSettlement(final Backend backend) throws Exception {
+    void builderSupportsSettlement(final Backend backend) throws InterruptedException {
         assertTrue(roundTrip(backend).settled(), "Settlement should succeed.");
     }
 
     @ParameterizedTest
     @EnumSource(Backend.class)
-    void builderRemovesSettledMessages(final Backend backend) throws Exception {
+    void builderRemovesSettledMessages(final Backend backend) throws InterruptedException {
         assertEquals(new QueueCounts(0, 0, 0), roundTrip(backend).counts(), "Settlement should clear the queue.");
     }
 
     @ParameterizedTest
     @EnumSource(Backend.class)
-    void builderDoesNotRedeliverBeforeExpiry(final Backend backend) throws Exception {
+    void builderDoesNotRedeliverBeforeExpiry(final Backend backend) throws InterruptedException {
         assertTrue(roundTrip(backend).emptyBeforeExpiry(), "The message should remain leased until the deadline.");
     }
 
     @ParameterizedTest
     @EnumSource(Backend.class)
-    void builderRedeliversAtExpiry(final Backend backend) throws Exception {
+    void builderRedeliversAtExpiry(final Backend backend) throws InterruptedException {
         assertEquals(2, roundTrip(backend).redeliveryCount(), "The message should be redelivered at expiry.");
     }
 

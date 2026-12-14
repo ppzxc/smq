@@ -110,7 +110,7 @@ final class SqliteJdbcProxies {
             final Method method,
             final @Nullable Object @Nullable [] args,
             final AtomicInteger begins)
-            throws Throwable {
+            throws SQLException {
         final Object result;
         result = invokeTarget(real, method, args);
         if (!method.getName().equals("createStatement")) {
@@ -138,7 +138,7 @@ final class SqliteJdbcProxies {
 
     private static @Nullable Object interceptPromoteStatement(
             final Connection real, final Method method, final @Nullable Object @Nullable [] args, final long promoted)
-            throws Throwable {
+            throws SQLException {
         final Object result;
         result = invokeTarget(real, method, args);
         if (isPromoteAvailableStatement(method, args)) {
@@ -166,7 +166,7 @@ final class SqliteJdbcProxies {
             final Method method,
             final @Nullable Object @Nullable [] args,
             final long promoted)
-            throws Throwable {
+            throws SQLException {
         if (method.getName().equals("executeLargeUpdate")) {
             statement.executeLargeUpdate();
             return promoted;
@@ -179,11 +179,26 @@ final class SqliteJdbcProxies {
     }
 
     private static @Nullable Object invokeTarget(
-            final Object target, final Method method, final @Nullable Object @Nullable [] args) throws Throwable {
+            final Object target, final Method method, final @Nullable Object @Nullable [] args) throws SQLException {
         try {
             return method.invoke(target, args);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
         } catch (InvocationTargetException e) {
-            throw e.getCause();
+            rethrow(Objects.requireNonNull(e.getCause()));
+            return null;
+        }
+    }
+
+    static void rethrow(final Throwable failure) throws SQLException {
+        switch (failure) {
+            case SQLException sqlException -> throw sqlException;
+            case Error error -> throw error;
+            case IllegalArgumentException illegalArgumentException -> throw illegalArgumentException;
+            case IllegalStateException illegalStateException -> throw illegalStateException;
+            case SecurityException securityException -> throw securityException;
+            case UnsupportedOperationException unsupportedOperationException -> throw unsupportedOperationException;
+            default -> throw new SQLException(failure);
         }
     }
 

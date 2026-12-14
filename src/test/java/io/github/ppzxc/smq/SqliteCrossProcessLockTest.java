@@ -1,6 +1,7 @@
 package io.github.ppzxc.smq;
 
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.lang.ProcessBuilder.Redirect;
 import java.nio.charset.StandardCharsets;
@@ -22,7 +23,8 @@ class SqliteCrossProcessLockTest {
     @Test
     @Timeout(60L)
     @DisplayName("다른 JVM이 쥔 파일은 열 수 없고 그 JVM이 죽으면 다시 열 수 있다 — check 1")
-    void filesHeldByAnotherJVMCannotBeOpenedButTheyCanBeOpenedAgainOnceThatJVMTerminatesCheck1() throws Exception {
+    void filesHeldByAnotherJVMCannotBeOpenedButTheyCanBeOpenedAgainOnceThatJVMTerminatesCheck1()
+            throws IOException, InterruptedException {
         final Path db;
         final Process child;
         db = this.dir.resolve("smq.db");
@@ -44,7 +46,8 @@ class SqliteCrossProcessLockTest {
     @Test
     @Timeout(60L)
     @DisplayName("다른 JVM이 쥔 파일은 열 수 없고 그 JVM이 죽으면 다시 열 수 있다 — check 2")
-    void filesHeldByAnotherJVMCannotBeOpenedButTheyCanBeOpenedAgainOnceThatJVMTerminatesCheck2() throws Exception {
+    void filesHeldByAnotherJVMCannotBeOpenedButTheyCanBeOpenedAgainOnceThatJVMTerminatesCheck2()
+            throws IOException, InterruptedException {
         final Path db;
         final Process child;
         db = this.dir.resolve("smq.db");
@@ -65,7 +68,8 @@ class SqliteCrossProcessLockTest {
     @Test
     @Timeout(60L)
     @DisplayName("다른 JVM이 쥔 파일은 열 수 없고 그 JVM이 죽으면 다시 열 수 있다 — check 3")
-    void filesHeldByAnotherJVMCannotBeOpenedButTheyCanBeOpenedAgainOnceThatJVMTerminatesCheck3() throws Exception {
+    void filesHeldByAnotherJVMCannotBeOpenedButTheyCanBeOpenedAgainOnceThatJVMTerminatesCheck3()
+            throws IOException, InterruptedException {
         final Path db;
         final Process child;
         db = this.dir.resolve("smq.db");
@@ -81,7 +85,7 @@ class SqliteCrossProcessLockTest {
         }
     }
 
-    private Process startHolder(final Path db) throws Exception {
+    private Process startHolder(final Path db) throws IOException {
         final String java;
         final Process p;
         java = Path.of(System.getProperty("java.home"), "bin", "java").toString();

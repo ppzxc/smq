@@ -2,6 +2,7 @@ package io.github.ppzxc.smq;
 
 import static java.util.Objects.requireNonNull;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -157,7 +158,8 @@ class SqliteSingleProcessLockTest {
     @Test
     @Timeout(20L)
     @DisplayName("외부 도구가 DB를 쥐고 있으면 기다리지 않고 즉시 StorageLockedException이다 — check 1")
-    void ifAnExternalToolHoldsTheDBAStorageLockedExceptionIsThrownImmediatelyWithoutWaitingCheck1() throws Exception {
+    void ifAnExternalToolHoldsTheDBAStorageLockedExceptionIsThrownImmediatelyWithoutWaitingCheck1()
+            throws SQLException {
         final Path db;
         db = this.dir.resolve("smq.db");
         try (Smq smq = Smq.sqlite(db).open()) {
@@ -177,7 +179,8 @@ class SqliteSingleProcessLockTest {
     @Test
     @Timeout(20L)
     @DisplayName("외부 도구가 DB를 쥐고 있으면 기다리지 않고 즉시 StorageLockedException이다 — check 2")
-    void ifAnExternalToolHoldsTheDBAStorageLockedExceptionIsThrownImmediatelyWithoutWaitingCheck2() throws Exception {
+    void ifAnExternalToolHoldsTheDBAStorageLockedExceptionIsThrownImmediatelyWithoutWaitingCheck2()
+            throws SQLException {
         final Path db;
         db = this.dir.resolve("smq.db");
         try (Smq smqResource = Smq.sqlite(db).open()) {
@@ -200,7 +203,8 @@ class SqliteSingleProcessLockTest {
     @Test
     @Timeout(20L)
     @DisplayName("외부 도구가 DB를 쥐고 있으면 기다리지 않고 즉시 StorageLockedException이다 — check 3")
-    void ifAnExternalToolHoldsTheDBAStorageLockedExceptionIsThrownImmediatelyWithoutWaitingCheck3() throws Exception {
+    void ifAnExternalToolHoldsTheDBAStorageLockedExceptionIsThrownImmediatelyWithoutWaitingCheck3()
+            throws SQLException {
         final Path db;
         db = this.dir.resolve("smq.db");
         try (Smq smqResource = Smq.sqlite(db).open()) {
@@ -222,7 +226,7 @@ class SqliteSingleProcessLockTest {
 
     @Test
     @DisplayName("smq가 열려 있는 동안 외부 연결은 읽을 수 없다")
-    void externalConnectionsCannotBeReadWhileTheSmqIsOpen() throws Exception {
+    void externalConnectionsCannotBeReadWhileTheSmqIsOpen() throws SQLException {
         final Path db;
         db = this.dir.resolve("smq.db");
         try (Smq smq = Smq.sqlite(db).open()) {
@@ -240,7 +244,7 @@ class SqliteSingleProcessLockTest {
 
     @Test
     @DisplayName("이전 다중 프로세스 사용이 남긴 shm 파일이 있어도 열린다")
-    void itOpensEvenIfThereIsAnShmFileLeftByPreviousMultiProcessUsage() throws Exception {
+    void itOpensEvenIfThereIsAnShmFileLeftByPreviousMultiProcessUsage() throws IOException {
         final Path db;
         db = this.dir.resolve("smq.db");
         try (Smq smq = Smq.sqlite(db).open()) {
@@ -285,7 +289,7 @@ class SqliteSingleProcessLockTest {
     @DisplayName("스키마 판정이 거부해도 BUSY로 오인하지 않고 락을 풀어 다시 열어도 같은 거부다 — check 1")
     void
             evenIfTheSchemaDeterminationIsRejectedItIsNotMistakenlyIdentifiedAsBUSYAndEvenIfTheLockIsReleasedAndReopenedTheSameRejectionOccursCheck1()
-                    throws Exception {
+                    throws SQLException {
         final Path newer;
         final Path foreign;
         newer = this.dir.resolve("newer.db");
@@ -312,7 +316,7 @@ class SqliteSingleProcessLockTest {
     @DisplayName("스키마 판정이 거부해도 BUSY로 오인하지 않고 락을 풀어 다시 열어도 같은 거부다 — check 2")
     void
             evenIfTheSchemaDeterminationIsRejectedItIsNotMistakenlyIdentifiedAsBUSYAndEvenIfTheLockIsReleasedAndReopenedTheSameRejectionOccursCheck2()
-                    throws Exception {
+                    throws SQLException {
         final Path newer;
         final Path foreign;
         newer = this.dir.resolve("newer.db");

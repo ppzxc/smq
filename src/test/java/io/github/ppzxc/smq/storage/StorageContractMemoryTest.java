@@ -47,7 +47,7 @@ class StorageContractMemoryTest {
 
     @Test
     @DisplayName("모든 연산은 끝나면 lock을 놓는다")
-    void everyOperationReleasesTheLockWhenItReturns() throws Exception {
+    void everyOperationReleasesTheLockWhenItReturns() throws InterruptedException {
         final var clock = InstantSource.fixed(T0);
         final var leaked = new ArrayList<String>();
         final LeaseToken token;
@@ -95,7 +95,7 @@ class StorageContractMemoryTest {
 
     @Test
     @DisplayName("변경 힌트는 wake하면 기다리던 스레드를 즉시 깨운다")
-    void whenAChangeHintIsWokenItImmediatelyWakesTheWaitingThread() throws Exception {
+    void whenAChangeHintIsWokenItImmediatelyWakesTheWaitingThread() throws InterruptedException {
         final ChangeHint hint;
         final long seen;
         hint = storage.changeHint().orElseThrow();
@@ -116,7 +116,7 @@ class StorageContractMemoryTest {
 
     @Test
     @DisplayName("힌트는 이미 바뀐 버전을 보고 기다리면 바로 돌아온다")
-    void theHintIsThatIfYouSeeTheAlreadyChangedVersionAndWaitItWillReturnImmediately() throws Exception {
+    void theHintIsThatIfYouSeeTheAlreadyChangedVersionAndWaitItWillReturnImmediately() throws InterruptedException {
         final ChangeHint hint;
         final long seen;
         final long start;

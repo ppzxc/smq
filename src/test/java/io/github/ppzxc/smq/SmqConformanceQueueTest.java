@@ -29,15 +29,9 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
         batch.add(msg("a"));
         batch.add(null);
         batch.add(msg("c"));
-        try {
-            queue.publish(batch);
-            return Long.MAX_VALUE;
-        } catch (RuntimeException expected) {
-            if (!(expected instanceof NullPointerException)) {
-                throw expected;
-            }
-            return queue.counts().ready();
-        }
+        Assertions.assertThrows(
+                NullPointerException.class, () -> queue.publish(batch), "Publishing a null batch element should fail.");
+        return queue.counts().ready();
     }
 
     @Test
@@ -55,7 +49,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @ParameterizedTest
     @EnumSource(ClosedOperation.class)
     @DisplayName("닫힌 뒤 조회와 큐 연산은 실패한다")
-    void afterClosingQueryAndQueueOperationsFail(final ClosedOperation operation) throws Exception {
+    void afterClosingQueryAndQueueOperationsFail(final ClosedOperation operation) throws InterruptedException {
         final Smq smq;
         final Queue q;
         final Chunk chunk;
@@ -92,7 +86,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("매우 긴 대기에도 메시지를 꺼낸다")
-    void retrievesMessagesEvenAfterAVeryLongWait() throws Exception {
+    void retrievesMessagesEvenAfterAVeryLongWait() throws InterruptedException {
         final Queue q;
         q = this.open().declare("long-wait", QueueOptions.defaults());
         q.publish(msg("ready"));
@@ -104,7 +98,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("counts는 준비 메시지 개수를 돌려준다 — before publish")
-    void readyCountIsZeroBeforePublish() throws Exception {
+    void readyCountIsZeroBeforePublish() throws InterruptedException {
         final Queue q;
         q = this.open().declare("q", QueueOptions.defaults());
         Assertions.assertEquals(0L, q.counts().ready(), "Ready should match the expected value.");
@@ -114,7 +108,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("counts는 준비 메시지 개수를 돌려준다 — after publish")
-    void readyCountIncludesPublishedMessages() throws Exception {
+    void readyCountIncludesPublishedMessages() throws InterruptedException {
         final Queue q;
         q = this.open().declare("q", QueueOptions.defaults());
         q.publish(List.of(msg("a"), msg("b"), msg("c")));
@@ -124,7 +118,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("counts는 준비 메시지 개수를 돌려준다 — after pull")
-    void readyCountExcludesPulledMessages() throws Exception {
+    void readyCountExcludesPulledMessages() throws InterruptedException {
         final Queue q;
         q = this.open().declare("q", QueueOptions.defaults());
         q.publish(List.of(msg("a"), msg("b"), msg("c")));
@@ -134,7 +128,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("큐마다 메시지가 분리된다 — other Queue Has No Ready Messages")
-    void otherQueueHasNoReadyMessages() throws Exception {
+    void otherQueueHasNoReadyMessages() {
         final Smq smq;
         final Queue a;
         final Queue b;
@@ -147,7 +141,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("큐마다 메시지가 분리된다 — other Queue Does Not Deliver Published Message")
-    void otherQueueDoesNotDeliverPublishedMessage() throws Exception {
+    void otherQueueDoesNotDeliverPublishedMessage() throws InterruptedException {
         final Smq smq;
         final Queue a;
         final Queue b;
@@ -160,7 +154,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("큐마다 메시지가 분리된다 — published Message Remains In Its Own Queue")
-    void publishedMessageRemainsInItsOwnQueue() throws Exception {
+    void publishedMessageRemainsInItsOwnQueue() throws InterruptedException {
         final Smq smq;
         final Queue a;
         final Queue b;
@@ -217,7 +211,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("100년보다 긴 pull 리스는 거부한다")
-    void pullLeaseLongerThanCenturyIsRejected() throws Exception {
+    void pullLeaseLongerThanCenturyIsRejected() {
         final Queue q;
         q = this.open(century()).declare("limits", QueueOptions.defaults());
         q.publish(msg("ready"));
@@ -314,7 +308,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("payload와 헤더가 그대로 전달된다 — published Payload Is Preserved")
-    void publishedPayloadIsPreserved() throws Exception {
+    void publishedPayloadIsPreserved() throws InterruptedException {
         final Queue q;
         final byte[] payload;
         final Map<String, String> headers;
@@ -329,7 +323,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("payload와 헤더가 그대로 전달된다 — published Headers Are Preserved")
-    void publishedHeadersArePreserved() throws Exception {
+    void publishedHeadersArePreserved() throws InterruptedException {
         final Queue q;
         final byte[] payload;
         final Map<String, String> headers;
@@ -375,7 +369,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("FIFO 순서는 발행 순서와 배치 경계를 넘어 유지된다")
-    void fifoOrderFollowsPublishOrderAcrossBatches() throws Exception {
+    void fifoOrderFollowsPublishOrderAcrossBatches() throws InterruptedException {
         final Queue q;
         final List<String> got;
         q = this.open().declare("q", QueueOptions.defaults());
@@ -453,7 +447,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("같은 옵션으로 여러 번 선언해도 아무 일이 없다 — redeclared Queue Retains Options")
-    void redeclaredQueueRetainsOptions() throws Exception {
+    void redeclaredQueueRetainsOptions() {
         final Smq smq;
         final QueueOptions options;
         final Queue first;
@@ -469,7 +463,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("같은 옵션으로 여러 번 선언해도 아무 일이 없다 — lookup After Redeclaration Retains Options")
-    void lookupAfterRedeclarationRetainsOptions() throws Exception {
+    void lookupAfterRedeclarationRetainsOptions() {
         final Smq smq;
         final QueueOptions options;
         final Queue first;
@@ -484,7 +478,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("같은 옵션으로 여러 번 선언해도 아무 일이 없다 — redeclaration Preserves Messages")
-    void redeclarationPreservesMessages() throws Exception {
+    void redeclarationPreservesMessages() {
         final Smq smq;
         final QueueOptions options;
         final Queue first;
@@ -1232,7 +1226,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 1")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck1()
-            throws Exception {
+            throws InterruptedException {
         final Smq smq;
         final Queue old;
         final Chunk oldChunk;
@@ -1261,7 +1255,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 2")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck2()
-            throws Exception {
+            throws InterruptedException {
         final Smq smq;
         final Queue old;
         final Chunk oldChunk;
@@ -1294,7 +1288,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 3")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck3()
-            throws Exception {
+            throws InterruptedException {
         final Smq smq;
         final Queue old;
         final Chunk oldChunk;
@@ -1325,7 +1319,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 4")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck4()
-            throws Exception {
+            throws InterruptedException {
         final Smq smq;
         final Queue old;
         final Chunk oldChunk;
@@ -1354,7 +1348,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 5")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck5()
-            throws Exception {
+            throws InterruptedException {
         final Smq smq;
         final Queue old;
         final Chunk oldChunk;
@@ -1387,7 +1381,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 6")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck6()
-            throws Exception {
+            throws InterruptedException {
         final Smq smq;
         final Queue old;
         final Chunk oldChunk;
@@ -1418,7 +1412,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 7")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck7()
-            throws Exception {
+            throws InterruptedException {
         final Smq smq;
         final Queue old;
         final Chunk oldChunk;
@@ -1445,7 +1439,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("리스 기한 전에는 다시 꺼낼 수 없다")
-    void itCannotBeRetrievedBeforeTheLeasePeriodEnds() throws Exception {
+    void itCannotBeRetrievedBeforeTheLeasePeriodEnds() throws InterruptedException {
         final Queue q;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
         q.publish(msg("a"));
@@ -1456,7 +1450,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("리스가 만료된 메시지는 원래 id 자리로 돌아가 다시 꺼내지고 전달 횟수가 늘어난다 — expired Lease First Pull Starts At Delivery One")
-    void expiredLeaseFirstPullStartsAtDeliveryOne() throws Exception {
+    void expiredLeaseFirstPullStartsAtDeliveryOne() throws InterruptedException {
         final Queue q;
         final Chunk first;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
@@ -1474,7 +1468,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("리스가 만료된 메시지는 원래 id 자리로 돌아가 다시 꺼내지고 전달 횟수가 늘어난다 — expired Lease Returns Messages In Original Id Order")
-    void expiredLeaseReturnsMessagesInOriginalIdOrder() throws Exception {
+    void expiredLeaseReturnsMessagesInOriginalIdOrder() throws InterruptedException {
         final Queue q;
         final List<MessageId> ids;
         final Chunk second;
@@ -1491,7 +1485,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("리스가 만료된 메시지는 원래 id 자리로 돌아가 다시 꺼내지고 전달 횟수가 늘어난다 — expired Lease Redelivery Counts Increase")
-    void expiredLeaseRedeliveryCountsIncrease() throws Exception {
+    void expiredLeaseRedeliveryCountsIncrease() throws InterruptedException {
         final Queue q;
         final Chunk second;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
@@ -1509,7 +1503,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("리스가 만료된 메시지는 원래 id 자리로 돌아가 다시 꺼내지고 전달 횟수가 늘어난다 — expired Lease Second Redelivery Counts Increase")
-    void expiredLeaseSecondRedeliveryCountsIncrease() throws Exception {
+    void expiredLeaseSecondRedeliveryCountsIncrease() throws InterruptedException {
         final Queue q;
         final Chunk third;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
@@ -1527,7 +1521,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("counts는 리스 중 개수를 돌려주고 기한이 지난 리스도 다시 꺼내기 전까지는 리스 중으로 센다 — leased Counts After Pull")
-    void leasedCountsAfterPull() throws Exception {
+    void leasedCountsAfterPull() throws InterruptedException {
         final Queue q;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
         q.publish(List.of(msg("a"), msg("b"), msg("c")));
@@ -1540,7 +1534,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("counts는 리스 중 개수를 돌려주고 기한이 지난 리스도 다시 꺼내기 전까지는 리스 중으로 센다 — expired Leases Remain Counted Before Pull")
-    void expiredLeasesRemainCountedBeforePull() throws Exception {
+    void expiredLeasesRemainCountedBeforePull() throws InterruptedException {
         final Queue q;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
         q.publish(List.of(msg("a"), msg("b"), msg("c")));
@@ -1553,7 +1547,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("counts는 리스 중 개수를 돌려주고 기한이 지난 리스도 다시 꺼내기 전까지는 리스 중으로 센다 — leased Counts After Redelivery")
-    void leasedCountsAfterRedelivery() throws Exception {
+    void leasedCountsAfterRedelivery() throws InterruptedException {
         final Queue q;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
         q.publish(List.of(msg("a"), msg("b"), msg("c")));
@@ -1566,7 +1560,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("counts는 리스 중 개수를 돌려주고 기한이 지난 리스도 다시 꺼내기 전까지는 리스 중으로 센다 — leased Counts After All Messages Pulled")
-    void leasedCountsAfterAllMessagesPulled() throws Exception {
+    void leasedCountsAfterAllMessagesPulled() throws InterruptedException {
         final Queue q;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
         q.publish(List.of(msg("a"), msg("b"), msg("c")));
@@ -1579,7 +1573,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("pull에서 덮어쓴 리스 시간이 청크의 기한과 만료 시점에 반영된다 — explicit Pull Lease Determines Deadline")
-    void explicitPullLeaseDeterminesDeadline() throws Exception {
+    void explicitPullLeaseDeterminesDeadline() throws InterruptedException {
         final Queue q;
         final Chunk c;
         q = this.open(Duration.ofSeconds(60L)).declare("q", QueueOptions.defaults());
@@ -1592,7 +1586,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("pull에서 덮어쓴 리스 시간이 청크의 기한과 만료 시점에 반영된다 — explicit Pull Lease Determines Expiry")
-    void explicitPullLeaseDeterminesExpiry() throws Exception {
+    void explicitPullLeaseDeterminesExpiry() throws InterruptedException {
         final Queue q;
         q = this.open(Duration.ofSeconds(60L)).declare("q", QueueOptions.defaults());
         q.publish(msg("a"));
@@ -1605,12 +1599,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     }
 
     private static Throwable captureThrowable(final Runnable code) {
-        try {
-            code.run();
-        } catch (Throwable t) {
-            return t;
-        }
-        throw new AssertionError("Expected an exception to be thrown.");
+        return Assertions.assertThrows(Throwable.class, code::run);
     }
 
     private static @Nullable Object evaluate(final @Nullable Object value) {

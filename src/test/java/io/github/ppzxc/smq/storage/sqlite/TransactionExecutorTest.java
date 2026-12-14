@@ -17,6 +17,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
@@ -46,9 +47,9 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("체크포인트 오류를 기록하지 못해도 커밋 결과는 실패로 바뀌지 않는다 — check 1")
-    void evenIfACheckpointErrorCannotBeRecordedTheCommitResultDoesNotChangeToAFailureCheck1() throws Throwable {
-        final RuntimeException checkpointFailure;
-        final RuntimeException loggingFailure;
+    void evenIfACheckpointErrorCannotBeRecordedTheCommitResultDoesNotChangeToAFailureCheck1() {
+        final IllegalStateException checkpointFailure;
+        final IllegalStateException loggingFailure;
         final boolean assertionValue1;
         checkpointFailure = new IllegalStateException("checkpoint failed");
         loggingFailure = new IllegalStateException("logger failed");
@@ -61,9 +62,9 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("체크포인트 오류를 기록하지 못해도 커밋 결과는 실패로 바뀌지 않는다 — check 2")
-    void evenIfACheckpointErrorCannotBeRecordedTheCommitResultDoesNotChangeToAFailureCheck2() throws Throwable {
-        final RuntimeException checkpointFailure;
-        final RuntimeException loggingFailure;
+    void evenIfACheckpointErrorCannotBeRecordedTheCommitResultDoesNotChangeToAFailureCheck2() {
+        final IllegalStateException checkpointFailure;
+        final IllegalStateException loggingFailure;
         final Throwable assertionValue2Argument2;
         checkpointFailure = new IllegalStateException("checkpoint failed");
         loggingFailure = new IllegalStateException("logger failed");
@@ -76,8 +77,8 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("로그가 원래 오류를 다시 던져도 자기 자신을 억제하지 않는다 — check 1")
-    void evenIfTheLogRethrowsTheOriginalErrorItDoesNotSuppressItselfCheck1() throws Throwable {
-        final RuntimeException failure;
+    void evenIfTheLogRethrowsTheOriginalErrorItDoesNotSuppressItselfCheck1() {
+        final IllegalStateException failure;
         final boolean assertionValue1;
         failure = new IllegalStateException("checkpoint failed");
         assertionValue1 = executeWithoutThrow(() -> TransactionExecutor.logCheckpointFailure(failure, () -> {
@@ -88,8 +89,8 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("로그가 원래 오류를 다시 던져도 자기 자신을 억제하지 않는다 — check 2")
-    void evenIfTheLogRethrowsTheOriginalErrorItDoesNotSuppressItselfCheck2() throws Throwable {
-        final RuntimeException failure;
+    void evenIfTheLogRethrowsTheOriginalErrorItDoesNotSuppressItselfCheck2() {
+        final IllegalStateException failure;
         failure = new IllegalStateException("checkpoint failed");
         evaluate(executeWithoutThrow(() -> TransactionExecutor.logCheckpointFailure(failure, () -> {
             throw failure;
@@ -98,7 +99,7 @@ class TransactionExecutorTest {
     }
 
     @BeforeEach
-    void setUp() throws Exception {
+    void setUp() throws SQLException {
         this.connection = SqliteStorage.connect(this.dir.resolve("t.db"), Durability.POWER_LOSS);
         try (Statement s = this.connection.createStatement()) {
             s.execute("CREATE TABLE t (v INTEGER)");
@@ -106,7 +107,7 @@ class TransactionExecutorTest {
     }
 
     @AfterEach
-    void tearDown() throws Exception {
+    void tearDown() throws SQLException {
         this.connection.close();
     }
 
@@ -123,7 +124,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("실패한 트랜잭션은 ROLLBACK되고 다음 트랜잭션이 정상적으로 시작된다 — check 1")
-    void failedTransactionsAreRolledBackAndTheNextTransactionStartsNormallyCheck1() throws Exception {
+    void failedTransactionsAreRolledBackAndTheNextTransactionStartsNormallyCheck1() {
         final TransactionExecutor ex;
         final Throwable assertionValue1;
         ex = this.executor();
@@ -145,7 +146,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("실패한 트랜잭션은 ROLLBACK되고 다음 트랜잭션이 정상적으로 시작된다 — check 2")
-    void failedTransactionsAreRolledBackAndTheNextTransactionStartsNormallyCheck2() throws Exception {
+    void failedTransactionsAreRolledBackAndTheNextTransactionStartsNormallyCheck2() throws SQLException {
         final TransactionExecutor ex;
         final int assertionValue2Argument2;
         ex = this.executor();
@@ -167,7 +168,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("실패한 트랜잭션은 ROLLBACK되고 다음 트랜잭션이 정상적으로 시작된다 — check 3")
-    void failedTransactionsAreRolledBackAndTheNextTransactionStartsNormallyCheck3() throws Exception {
+    void failedTransactionsAreRolledBackAndTheNextTransactionStartsNormallyCheck3() throws SQLException {
         final TransactionExecutor ex;
         final int assertionValue3Argument2;
         ex = this.executor();
@@ -189,7 +190,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("오류로 실패한 트랜잭션도 롤백하고 다음 연산을 허용한다 — check 1")
-    void transactionsThatFailDueToErrorsAreAlsoRolledBackAndTheNextOperationIsAllowed() throws Exception {
+    void transactionsThatFailDueToErrorsAreAlsoRolledBackAndTheNextOperationIsAllowed() throws SQLException {
         final TransactionExecutor ex;
         final AssertionError failure;
         ex = this.executor();
@@ -217,7 +218,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("오류로 실패한 트랜잭션도 롤백하고 다음 연산을 허용한다 — check 2")
-    void transactionsThatFailDueToErrorsAreAlsoRolledBackAndTheNextOperationIsAllowedCheck2() throws Exception {
+    void transactionsThatFailDueToErrorsAreAlsoRolledBackAndTheNextOperationIsAllowedCheck2() throws SQLException {
         final TransactionExecutor ex;
         final AssertionError failure;
         ex = this.executor();
@@ -244,7 +245,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("오류로 실패한 트랜잭션도 롤백하고 다음 연산을 허용한다 — check 3")
-    void transactionsThatFailDueToErrorsAreAlsoRolledBackAndTheNextOperationIsAllowedCheck3() throws Exception {
+    void transactionsThatFailDueToErrorsAreAlsoRolledBackAndTheNextOperationIsAllowedCheck3() throws SQLException {
         final TransactionExecutor ex;
         final AssertionError failure;
         ex = this.executor();
@@ -271,7 +272,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("오류로 실패한 트랜잭션도 롤백하고 다음 연산을 허용한다 — check 4")
-    void transactionsThatFailDueToErrorsAreAlsoRolledBackAndTheNextOperationIsAllowedCheck4() throws Exception {
+    void transactionsThatFailDueToErrorsAreAlsoRolledBackAndTheNextOperationIsAllowedCheck4() throws SQLException {
         final TransactionExecutor ex;
         final AssertionError failure;
         ex = this.executor();
@@ -482,7 +483,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("WAL이 한도를 넘으면 되감겨 WAL이 계속 자라지 않는다 — check 1")
-    void walIsRewoundWhenItExceedsTheLimitCheck1() throws Exception {
+    void walIsRewoundWhenItExceedsTheLimitCheck1() throws IOException, SQLException {
         final TransactionExecutor executor;
         final boolean assertionValue1Argument1;
         try (Statement s = this.connection.createStatement()) {
@@ -518,7 +519,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("WAL이 한도를 넘으면 되감겨 WAL이 계속 자라지 않는다 — check 2")
-    void walIsRewoundWhenItExceedsTheLimitCheck2() throws Exception {
+    void walIsRewoundWhenItExceedsTheLimitCheck2() throws IOException, SQLException {
         final TransactionExecutor executor;
         try (Statement s = this.connection.createStatement()) {
             TransactionExecutor.configureWal(s);
@@ -557,7 +558,7 @@ class TransactionExecutorTest {
     @ValueSource(ints = {5, 517, 10})
     @DisplayName("커밋 뒤 체크포인트의 SQL 오류는 BUSY든 아니든 삼키고 커밋은 정상 반환된다 — check 1")
     void sqlErrorsInTheCheckpointAfterTheCommitAreSuppressedWhetherTheyAreBUSYOrNotAndTheCommitReturnsNormallyCheck1(
-            final int errorCode) throws Throwable {
+            final int errorCode) throws SQLException {
         final TransactionExecutor ex;
         final boolean assertionValue1;
         this.walExecutor();
@@ -580,7 +581,7 @@ class TransactionExecutorTest {
     @ValueSource(ints = {5, 517, 10})
     @DisplayName("커밋 뒤 체크포인트의 SQL 오류는 BUSY든 아니든 삼키고 커밋은 정상 반환된다 — check 2")
     void sqlErrorsInTheCheckpointAfterTheCommitAreSuppressedWhetherTheyAreBUSYOrNotAndTheCommitReturnsNormallyCheck2(
-            final int errorCode) throws Throwable {
+            final int errorCode) throws SQLException {
         final TransactionExecutor ex;
         this.walExecutor();
         ex = new TransactionExecutor(failingCheckpoint(this.connection, errorCode));
@@ -602,7 +603,7 @@ class TransactionExecutorTest {
     @Test
     @DisplayName("커밋 뒤 체크포인트의 런타임 예외도 삼키고 커밋은 정상 반환된다 — check 1")
     void runtimeExceptionsAtTheCheckpointAfterTheCommitAreAlsoSuppressedAndTheCommitReturnsNormallyCheck1()
-            throws Throwable {
+            throws SQLException {
         final TransactionExecutor ex;
         final boolean assertionValue1;
         this.walExecutor();
@@ -625,7 +626,7 @@ class TransactionExecutorTest {
     @Test
     @DisplayName("커밋 뒤 체크포인트의 런타임 예외도 삼키고 커밋은 정상 반환된다 — check 2")
     void runtimeExceptionsAtTheCheckpointAfterTheCommitAreAlsoSuppressedAndTheCommitReturnsNormallyCheck2()
-            throws Throwable {
+            throws SQLException {
         final TransactionExecutor ex;
         this.walExecutor();
         ex = new TransactionExecutor(
@@ -647,7 +648,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("커밋 뒤 체크포인트의 Error도 삼키고 커밋은 정상 반환된다 — check 1")
-    void errorsInTheCheckpointAfterTheCommitAreAlsoSuppressedAndTheCommitReturnsNormallyCheck1() throws Throwable {
+    void errorsInTheCheckpointAfterTheCommitAreAlsoSuppressedAndTheCommitReturnsNormallyCheck1() throws SQLException {
         for (final Supplier<Throwable> error : List.<Supplier<Throwable>>of(
                 () -> new LinkageError("injected"),
                 () -> new StackOverflowError("injected"),
@@ -675,7 +676,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("커밋 뒤 체크포인트의 Error도 삼키고 커밋은 정상 반환된다 — check 2")
-    void errorsInTheCheckpointAfterTheCommitAreAlsoSuppressedAndTheCommitReturnsNormallyCheck2() throws Throwable {
+    void errorsInTheCheckpointAfterTheCommitAreAlsoSuppressedAndTheCommitReturnsNormallyCheck2() throws SQLException {
         for (final Supplier<Throwable> error : List.<Supplier<Throwable>>of(
                 () -> new LinkageError("injected"),
                 () -> new StackOverflowError("injected"),
@@ -703,7 +704,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("예기치 못한 실패는 억제 없이 매번 스택 트레이스와 함께 WARNING으로 남는다")
-    void unexpectedFailuresAreAlwaysLoggedAsWARNINGSWithStackTracesWithoutSuppression() throws Exception {
+    void unexpectedFailuresAreAlwaysLoggedAsWARNINGSWithStackTracesWithoutSuppression() throws SQLException {
         final int every;
         final int checks;
         final List<LogRecord> warnings;
@@ -730,7 +731,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("WAL 위치 확인 실패는 구분된 메시지로 간격 억제를 따라 남는다")
-    void walLocationCheckFailuresAreLoggedAsSeparateMessagesFollowingIntervalSuppression() throws Exception {
+    void walLocationCheckFailuresAreLoggedAsSeparateMessagesFollowingIntervalSuppression() throws SQLException {
         final int every;
         final List<LogRecord> warnings;
         every = 8;
@@ -752,7 +753,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("WAL 크기 읽기의 런타임 예외도 크기 읽기 실패 메시지로 남는다")
-    void runtimeExceptionsWhenReadingTheWALSizeAreAlsoLoggedAsSizeReadFailureMessages() throws Exception {
+    void runtimeExceptionsWhenReadingTheWALSizeAreAlsoLoggedAsSizeReadFailureMessages() throws SQLException {
         final int every;
         final List<LogRecord> warnings;
         every = 8;
@@ -773,7 +774,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("되감기가 실패하면 낡은 기억 크기가 다음 시도를 막지 않는다 — initial attempt")
-    void checkpointRunsBeforeRewindFailure() throws Exception {
+    void checkpointRunsBeforeRewindFailure() throws SQLException {
         final int every;
         final AtomicBoolean failing;
         final AtomicInteger attempts;
@@ -801,7 +802,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("되감기가 실패하면 낡은 기억 크기가 다음 시도를 막지 않는다 — failed attempt")
-    void checkpointAttemptsFailedRewind() throws Exception {
+    void checkpointAttemptsFailedRewind() throws SQLException {
         final int every;
         final AtomicBoolean failing;
         final AtomicInteger attempts;
@@ -829,7 +830,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("되감기가 실패하면 낡은 기억 크기가 다음 시도를 막지 않는다 — retry")
-    void checkpointRetriesAfterRewindFailure() throws Exception {
+    void checkpointRetriesAfterRewindFailure() throws SQLException {
         final int every;
         final AtomicBoolean failing;
         final AtomicInteger attempts;
@@ -857,7 +858,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("체크포인트가 연속 실패해도 WARNING은 첫 실패에만 남고 성공하면 다시 남는다 — first warning")
-    void consecutiveCheckpointFailuresLogFirstWarning() throws Exception {
+    void consecutiveCheckpointFailuresLogFirstWarning() throws SQLException {
         final List<LogRecord> warnings;
         final Handler handler;
         warnings = new ArrayList<>();
@@ -901,7 +902,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("체크포인트가 연속 실패해도 WARNING은 첫 실패에만 남고 성공하면 다시 남는다 — warning after success")
-    void checkpointWarningResumesAfterSuccess() throws Exception {
+    void checkpointWarningResumesAfterSuccess() throws SQLException {
         final List<LogRecord> warnings;
         final Handler handler;
         warnings = new ArrayList<>();
@@ -945,7 +946,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("연속 실패는 N번째마다 횟수와 함께 WARNING으로 다시 남는다")
-    void consecutiveFailuresAreRecordedAgainAsWARNINGSWithTheNumberOfOccurrencesEveryNthTime() throws Exception {
+    void consecutiveFailuresAreRecordedAgainAsWARNINGSWithTheNumberOfOccurrencesEveryNthTime() throws SQLException {
         final int n;
         final int every;
         final List<LogRecord> warnings;
@@ -970,7 +971,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("WAL이 한도 아래로 돌아오면 연속 실패 상태가 리셋된다")
-    void whenTheWALReturnsBelowTheLimitTheConsecutiveFailureStatusIsReset() throws Exception {
+    void whenTheWALReturnsBelowTheLimitTheConsecutiveFailureStatusIsReset() throws SQLException {
         final int every;
         final List<LogRecord> warnings;
         every = 8;
@@ -995,7 +996,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("되감기 성공 뒤 크기 읽기 실패는 체크포인트 실패로 기록되지 않는다")
-    void afterASuccessfulRewindAFailureToReadTheSizeIsNotRecordedAsACheckpointFailure() throws Exception {
+    void afterASuccessfulRewindAFailureToReadTheSizeIsNotRecordedAsACheckpointFailure() throws SQLException {
         final int every;
         final List<LogRecord> warnings;
         every = 8;
@@ -1033,7 +1034,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("WAL 크기 읽기 실패는 구분된 메시지로 한 번만 WARNING으로 남는다")
-    void walSizeReadFailuresAreOnlyLoggedAsWARNINGSOnceAsSeparateMessages() throws Exception {
+    void walSizeReadFailuresAreOnlyLoggedAsWARNINGSOnceAsSeparateMessages() throws SQLException {
         final int every;
         final List<LogRecord> warnings;
         every = 8;
@@ -1055,7 +1056,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("WAL 크기 읽기 실패는 연속 실패 횟수를 리셋하지 않는다")
-    void aWALSizeReadFailureDoesNotResetTheConsecutiveFailureCount() throws Exception {
+    void aWALSizeReadFailureDoesNotResetTheConsecutiveFailureCount() throws SQLException {
         final int every;
         final List<LogRecord> warnings;
         every = 8;
@@ -1086,7 +1087,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("WAL 파일이 없으면 크기 0으로 보고 경고도 실패 횟수 증가도 없다")
-    void ifThereIsNoWALFileItIsReportedAsSize0AndThereIsNoWarningOrIncreaseInTheNumberOfFailures() throws Exception {
+    void ifThereIsNoWALFileItIsReportedAsSize0AndThereIsNoWarningOrIncreaseInTheNumberOfFailures() throws SQLException {
         final int every;
         final List<LogRecord> warnings;
         every = 8;
@@ -1115,7 +1116,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("파일 없는 데이터베이스에서는 WAL 위치를 한 번만 확인한다")
-    void inAFilelessDatabaseTheWALLocationIsCheckedOnlyOnce() throws Exception {
+    void inAFilelessDatabaseTheWALLocationIsCheckedOnlyOnce() throws SQLException {
         final int every;
         every = 8;
         try (Connection memory = DriverManager.getConnection("jdbc:sqlite::memory:")) {
@@ -1158,7 +1159,7 @@ class TransactionExecutorTest {
     }
 
     private static void withWarnings(
-            final List<LogRecord> warnings, final TransactionExecutorTest.ThrowingRunnable body) throws Exception {
+            final List<LogRecord> warnings, final TransactionExecutorTest.ThrowingRunnable body) throws SQLException {
         final Handler handler;
         handler = new Handler() {
 
@@ -1213,7 +1214,7 @@ class TransactionExecutorTest {
                                     final Throwable t;
                                     t = failure.get();
                                     if (t != null) {
-                                        throw t;
+                                        SqliteJdbcProxies.rethrow(t);
                                     }
                                 }
                                 return invoke(m, st, a);
@@ -1221,11 +1222,14 @@ class TransactionExecutorTest {
                 });
     }
 
-    private static Object invoke(final Method method, final Object target, final Object[] args) throws Throwable {
+    private static Object invoke(final Method method, final Object target, final Object[] args) throws SQLException {
         try {
             return method.invoke(target, args);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
         } catch (InvocationTargetException e) {
-            throw e.getCause();
+            SqliteJdbcProxies.rethrow(Objects.requireNonNull(e.getCause()));
+            throw new AssertionError("unreachable", e);
         }
     }
 
@@ -1253,13 +1257,13 @@ class TransactionExecutorTest {
         }
     }
 
-    private long walFileSize() throws Exception {
+    private long walFileSize() throws IOException {
         return Files.size(this.dir.resolve("t.db-wal"));
     }
 
     @Test
     @DisplayName("한도 아래에서는 되감지 않아 WAL 파일이 쓴 만큼 자란다 — WAL grows")
-    void walBelowLimitGrowsWithWrites() throws Exception {
+    void walBelowLimitGrowsWithWrites() throws IOException, SQLException {
         final TransactionExecutor executor;
         final long size;
         executor = this.walExecutor();
@@ -1270,7 +1274,7 @@ class TransactionExecutorTest {
 
     @Test
     @DisplayName("한도 아래에서는 되감지 않아 WAL 파일이 쓴 만큼 자란다 — below threshold")
-    void walBelowLimitStaysBelowCheckpointThreshold() throws Exception {
+    void walBelowLimitStaysBelowCheckpointThreshold() throws IOException, SQLException {
         final TransactionExecutor executor;
         final long size;
         executor = this.walExecutor();
@@ -1283,7 +1287,7 @@ class TransactionExecutorTest {
     @DisplayName("한도를 한참 넘게 써도 WAL 파일이 한도와 확인 주기 분량을 넘지 않는다 — check 1")
     void
             evenIfTheLimitIsExceededByASignificantMarginTheWALFileDoesNotSurpassTheLimitAndTheAmountCorrespondingToTheCheckpointIntervalCheck1()
-                    throws Exception {
+                    throws IOException, SQLException {
         final int blobBytes;
         final TransactionExecutor executor;
         final long afterOne;
@@ -1314,7 +1318,7 @@ class TransactionExecutorTest {
     @DisplayName("한도를 한참 넘게 써도 WAL 파일이 한도와 확인 주기 분량을 넘지 않는다 — check 2")
     void
             evenIfTheLimitIsExceededByASignificantMarginTheWALFileDoesNotSurpassTheLimitAndTheAmountCorrespondingToTheCheckpointIntervalCheck2()
-                    throws Exception {
+                    throws IOException, SQLException {
         final int blobBytes;
         final TransactionExecutor executor;
         final long afterOne;
@@ -1347,8 +1351,8 @@ class TransactionExecutorTest {
         return Assertions.assertThrows(Throwable.class, action);
     }
 
-    private static boolean executeWithoutThrow(final Executable action) throws Throwable {
-        action.execute();
+    private static boolean executeWithoutThrow(final Executable action) {
+        Assertions.assertDoesNotThrow(action);
         return true;
     }
 
@@ -1359,7 +1363,7 @@ class TransactionExecutorTest {
     @FunctionalInterface
     private interface ThrowingRunnable {
 
-        void run() throws Exception;
+        void run() throws SQLException;
     }
 
     private static @Nullable Object evaluatePmdArgument(final @Nullable Object value) {

@@ -209,7 +209,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
 
     @Test
     @DisplayName("단일 활성 큐에서는 기한이 지난 리스의 연장이 STALE이고 리스를 되살리지 않는다 — single Active Expired Lease Redelivers")
-    void singleActiveExpiredLeaseRedelivers() throws Exception {
+    void singleActiveExpiredLeaseRedelivers() throws InterruptedException {
         final Queue q;
         final List<MessageId> ids;
         final Chunk first;
@@ -228,7 +228,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
 
     @Test
     @DisplayName("단일 활성 큐에서는 기한이 지난 리스의 연장이 STALE이고 리스를 되살리지 않는다 — single Active Late Extension Is Stale")
-    void singleActiveLateExtensionIsStale() throws Exception {
+    void singleActiveLateExtensionIsStale() throws InterruptedException {
         final Queue q;
         final List<MessageId> ids;
         final Chunk first;
@@ -246,7 +246,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
 
     @Test
     @DisplayName("단일 활성 큐에서는 기한이 지난 리스의 연장이 STALE이고 리스를 되살리지 않는다 — single Active Late Extension Preserves Counts")
-    void singleActiveLateExtensionPreservesCounts() throws Exception {
+    void singleActiveLateExtensionPreservesCounts() throws InterruptedException {
         final Queue q;
         final Chunk first;
         q = this.open(Duration.ofSeconds(10L))
@@ -262,7 +262,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
 
     @Test
     @DisplayName("단일 활성 큐에서는 기한이 지난 리스의 연장이 STALE이고 리스를 되살리지 않는다 — second Lease Can Be Settled After Stale Extension")
-    void secondLeaseCanBeSettledAfterStaleExtension() throws Exception {
+    void secondLeaseCanBeSettledAfterStaleExtension() throws InterruptedException {
         final Queue q;
         final Chunk first;
         final Chunk second;
@@ -279,7 +279,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
 
     @Test
     @DisplayName("단일 활성 큐에서는 기한이 지난 리스의 연장이 STALE이고 리스를 되살리지 않는다 — stale Extension Does Not Revive Lease")
-    void staleExtensionDoesNotReviveLease() throws Exception {
+    void staleExtensionDoesNotReviveLease() throws InterruptedException {
         final Queue q;
         final List<MessageId> ids;
         final Chunk first;

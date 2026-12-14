@@ -53,7 +53,7 @@ class SqliteSchemaModuleTest {
             return version;
         } finally {
             if (!committed) {
-            exec(c, "ROLLBACK");
+                exec(c, "ROLLBACK");
             }
         }
     }

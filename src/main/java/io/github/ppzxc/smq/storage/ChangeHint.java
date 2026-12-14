@@ -6,7 +6,6 @@ public interface ChangeHint {
 
     long version();
 
-    @SuppressWarnings("NullableProblems")
     void await(long seen, Duration timeout) throws InterruptedException;
 
     void wake();

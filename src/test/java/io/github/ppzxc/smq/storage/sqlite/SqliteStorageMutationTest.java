@@ -405,7 +405,7 @@ class SqliteStorageMutationTest {
     private static SqliteStorage.Connector failingInitAndCloseConnector(final Throwable closeFailure) {
         return (path, durability) -> proxyOf(Connection.class, (proxy, method, args) -> {
             if ("close".equals(method.getName())) {
-                        SqliteJdbcProxies.rethrow(closeFailure);
+                SqliteJdbcProxies.rethrow(closeFailure);
             }
             if ("createStatement".equals(method.getName())) {
                 throw new SQLException("init fail");
@@ -471,7 +471,8 @@ class SqliteStorageMutationTest {
     private static PreparedStatement reverseResultSetStatement(final PreparedStatement statement) {
         return proxyOf(
                 PreparedStatement.class,
-                (p, m, a) -> "executeQuery".equals(m.getName()) ? reverseResultSet(statement) : invoke(m, statement, a));
+                (p, m, a) ->
+                        "executeQuery".equals(m.getName()) ? reverseResultSet(statement) : invoke(m, statement, a));
     }
 
     private static ResultSet reverseResultSet(final PreparedStatement statement) throws SQLException {

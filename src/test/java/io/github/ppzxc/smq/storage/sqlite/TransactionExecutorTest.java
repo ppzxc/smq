@@ -1231,7 +1231,7 @@ class TransactionExecutorTest {
                     final Throwable t;
                     t = failure.get();
                     if (t != null) {
-                                        SqliteJdbcProxies.rethrow(t);
+                        SqliteJdbcProxies.rethrow(t);
                     }
                 }
                 return invoke(m, st, a);

@@ -33,8 +33,8 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
         batch.add(msg("c"));
         Assertions.assertThrows(
                 NullPointerException.class, () -> queue.publish(batch), "Publishing a null batch element should fail.");
-            return queue.counts().ready();
-        }
+        return queue.counts().ready();
+    }
 
     @Test
     @DisplayName("닫힌 뒤 큐 선언은 실패한다")

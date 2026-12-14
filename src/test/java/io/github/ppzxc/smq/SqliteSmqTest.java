@@ -1188,9 +1188,9 @@ class SqliteSmqTest extends SmqConformanceFixture {
         attempts = 10;
         result = runConcurrentPullScenario(
                 this.builder()
-                .clock(this.clock)
-                .leaseDuration(Duration.ofMinutes(10L))
-                .lockWaitFloor(Duration.ZERO)
+                        .clock(this.clock)
+                        .leaseDuration(Duration.ofMinutes(10L))
+                        .lockWaitFloor(Duration.ZERO)
                         .open(),
                 attempts);
         Assertions.assertTrue(
@@ -1200,7 +1200,8 @@ class SqliteSmqTest extends SmqConformanceFixture {
                         + "판 동안 빈 청크가 없으면 이 조건이 경합을 만들지 못한 것입니다.");
     }
 
-    private ConcurrentPullResult runConcurrentPullScenario(final Smq smq, final int attempts) throws InterruptedException {
+    private ConcurrentPullResult runConcurrentPullScenario(final Smq smq, final int attempts)
+            throws InterruptedException {
         final List<String> failures;
         ConcurrentPullResult result;
         this.direct.add(smq);

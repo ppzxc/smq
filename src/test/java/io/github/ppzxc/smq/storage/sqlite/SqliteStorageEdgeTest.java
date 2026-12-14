@@ -48,8 +48,9 @@ final class SqliteStorageEdgeTest {
     @DisplayName("realPathOf는 정상적인 스냅샷 경로를 처리한다")
     void realPathOfHandlesValidSnapshotPath() {
         try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("realpath.db"), Durability.PROCESS_CRASH)) {
+            final Path target;
             s.declare("q", QueueOptions.defaults());
-            final Path target = this.dir.resolve("snapshot-realpath.db");
+            target = this.dir.resolve("snapshot-realpath.db");
             s.snapshot(target);
             Assertions.assertTrue(Files.exists(target), "Snapshot file should exist.");
         }

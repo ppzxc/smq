@@ -123,6 +123,7 @@ class NewMessageTest {
         final byte[] payload;
         final OutgoingMessage outgoing;
         final NewMessage message;
+        final byte[] exposed;
         payload = new byte[] {1, 2};
         outgoing = new OutgoingMessage(payload, Map.of("key", "value"), Duration.ofSeconds(1L));
         message = NewMessage.from(outgoing);
@@ -130,7 +131,6 @@ class NewMessageTest {
         assertArrayEquals(new byte[] {1, 2}, message.payload(), "Payload should match the outgoing snapshot.");
         assertEquals(Map.of("key", "value"), message.headers(), "Headers should match the outgoing snapshot.");
         assertEquals(Duration.ofSeconds(1L), message.delay(), "Delay should match the outgoing snapshot.");
-        final byte[] exposed;
         exposed = message.payload();
         exposed[1] = 9;
         assertArrayEquals(new byte[] {1, 2}, message.payload(), "Exposed payload should not change the message.");

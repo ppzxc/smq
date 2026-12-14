@@ -341,11 +341,7 @@ class SqliteSingleProcessLockTest {
         return Assertions.assertThrows(Throwable.class, action);
     }
 
-    private static @Nullable Object evaluate(final @Nullable Object value) {
-        return value;
-    }
+    private static void evaluate(@Nullable final Object ignored) {}
 
-    private static @Nullable Object evaluatePmdArgument(final @Nullable Object value) {
-        return value;
-    }
+    private static void evaluatePmdArgument(@Nullable final Object ignored) {}
 }

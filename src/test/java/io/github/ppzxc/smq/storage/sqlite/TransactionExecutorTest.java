@@ -1165,7 +1165,7 @@ class TransactionExecutorTest {
             try (Statement s = memory.createStatement()) {
                 s.execute("CREATE TABLE t (v INTEGER)");
             }
-            ex = new TransactionExecutor(countingConnection(memory, lookups));
+            ex = new TransactionExecutor(counting);
             for (int i = 0; i < every * 5; i++) {
                 ex.execute(c -> {
                     try (Statement s = c.createStatement()) {

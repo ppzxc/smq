@@ -95,7 +95,6 @@ final class SqliteJdbcProxies {
     private static Connection countingImmediateBeginsConnection(final Connection real, final AtomicInteger begins) {
         return proxyOf(Connection.class, (p, m, a) -> interceptCreateStatement(real, m, a, begins));
     }
-    }
 
     private static Connection promotedCountConnection(final Path path, final Durability durability, final long promoted)
             throws SQLException {
@@ -104,7 +103,6 @@ final class SqliteJdbcProxies {
 
     private static Connection promotedCountConnection(final Connection real, final long promoted) {
         return proxyOf(Connection.class, (p, m, a) -> interceptPromoteStatement(real, m, a, promoted));
-    }
     }
 
     private static @Nullable Object interceptCreateStatement(

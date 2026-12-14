@@ -421,12 +421,12 @@ class SqliteStorageMutationTest {
     private static Connection beginCountingConnection(final Connection real, final AtomicInteger begins) {
         return proxyOf(Connection.class, (p, m, a) -> handleBeginCountingCall(real, m, a, begins));
     }
-    }
 
     private static @Nullable Object handleBeginCountingCall(
             final Connection real, final Method m, final @Nullable Object[] a, final AtomicInteger begins)
             throws SQLException {
         final Object result;
+        final Statement st;
         result = invoke(m, real, a);
         if (!"createStatement".equals(m.getName()) || result == null) {
             return result;
@@ -451,11 +451,11 @@ class SqliteStorageMutationTest {
     private static Connection reversePrepareConnection(final Connection real) {
         return proxyOf(Connection.class, (p, m, a) -> handleReversePrepareCall(real, m, a));
     }
-    }
 
     private static @Nullable Object handleReversePrepareCall(
             final Connection real, final Method m, final @Nullable Object[] a) throws SQLException {
         final Object result;
+        final PreparedStatement ps;
         result = invoke(m, real, a);
         if (!"prepareStatement".equals(m.getName())
                 || a == null
@@ -472,7 +472,6 @@ class SqliteStorageMutationTest {
         return proxyOf(
                 PreparedStatement.class,
                 (p, m, a) -> "executeQuery".equals(m.getName()) ? reverseResultSet(statement) : invoke(m, statement, a));
-    }
     }
 
     private static ResultSet reverseResultSet(final PreparedStatement statement) throws SQLException {

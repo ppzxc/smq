@@ -398,9 +398,7 @@ class TransactionExecutorEdgeTest {
                 return result;
             }
             st = requireType(Objects.requireNonNull(result), Statement.class);
-            return proxyOf(
-                    Statement.class,
-                    (p, m, a) -> handleStatementCall(m, st, a, fragment, onMatch, resultSet));
+            return proxyOf(Statement.class, (p, m, a) -> handleStatementCall(m, st, a, fragment, onMatch, resultSet));
         });
     }
 

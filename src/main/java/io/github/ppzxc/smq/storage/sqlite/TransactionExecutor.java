@@ -3,7 +3,6 @@ package io.github.ppzxc.smq.storage.sqlite;
 import io.github.ppzxc.smq.SmqStorageException;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.ResultSet;
@@ -297,7 +296,7 @@ final class TransactionExecutor {
         located = Captured.of(this::locateWalFile);
         failure = located.failure();
         if (failure != null) {
-            if (failure instanceof SQLException || failure instanceof RuntimeException) {
+            if (CheckpointFailures.isSqlOrRuntime(failure)) {
                 checkpointFailed(WAL_LOCATE_FAILED, failure);
                 return false;
             }
@@ -310,22 +309,8 @@ final class TransactionExecutor {
     }
 
     private @Nullable Long readWalSize() {
-        final Captured<Long> measured;
-        final Throwable failure;
-        measured = Captured.of(() -> walSizeReader.size(walFile));
-        failure = measured.failure();
-        if (failure == null) {
-            return Objects.requireNonNull(measured.value());
-        }
-        if (failure instanceof NoSuchFileException) {
-            return 0L;
-        }
-        if (failure instanceof IOException || failure instanceof RuntimeException) {
-            checkpointFailed(WAL_SIZE_UNREADABLE, failure);
-            return null;
-        }
-        Captured.rethrowUnchecked(failure);
-        return null;
+        return CheckpointFailures.readSize(
+                walSizeReader, walFile, failure -> checkpointFailed(WAL_SIZE_UNREADABLE, failure));
     }
 
     private void rewindFailed(final @Nullable Exception cause) {
@@ -334,23 +319,14 @@ final class TransactionExecutor {
     }
 
     private void rememberSizeAfterRestart() {
-        final Captured<Long> size;
-        final Throwable sizeFailure;
-        size = Captured.of(() -> walSizeReader.size(walFile));
-        sizeFailure = size.failure();
-        if (sizeFailure != null) {
-            if (sizeFailure instanceof IOException || sizeFailure instanceof RuntimeException) {
-                walSizeAtRestart = 0;
-                LOG.log(
-                        System.Logger.Level.WARNING,
-                        "sqlite checkpoint rewound the WAL but its size could not be read; the next check may rewind again",
-                        sizeFailure);
-                return;
-            }
-            Captured.rethrowUnchecked(sizeFailure);
-            return;
-        }
-        walSizeAtRestart = Math.min(Objects.requireNonNull(size.value()), WAL_FILE_KEEP_BYTES);
+        CheckpointFailures.readSizeAfterRestart(
+                walSizeReader, walFile, WAL_FILE_KEEP_BYTES, size -> this.walSizeAtRestart = size, failure -> {
+                    this.walSizeAtRestart = 0;
+                    LOG.log(
+                            System.Logger.Level.WARNING,
+                            "sqlite checkpoint rewound the WAL but its size could not be read; the next check may rewind again",
+                            failure);
+                });
     }
 
     private static final String CHECKPOINT_INCOMPLETE =

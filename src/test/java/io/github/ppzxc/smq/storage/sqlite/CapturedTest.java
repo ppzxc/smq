@@ -91,6 +91,18 @@ class CapturedTest {
     }
 
     @Test
+    void wrapsCheckedFailureFromFailurePath() {
+        final IOException failure;
+        final SmqStorageException thrown;
+        failure = new IOException("checked");
+        thrown = Assertions.assertThrows(
+                SmqStorageException.class,
+                () -> Captured.rethrowFailure(failure),
+                "Checked failure should be wrapped.");
+        Assertions.assertSame(failure, thrown.getCause(), "Wrapped failure should retain its cause.");
+    }
+
+    @Test
     void wrapsOtherFailures() {
         final IOException failure;
         final SmqStorageException thrown;

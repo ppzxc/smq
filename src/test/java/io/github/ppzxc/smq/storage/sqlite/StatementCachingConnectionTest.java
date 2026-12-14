@@ -1,6 +1,7 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
-import java.lang.reflect.Proxy;
+import static io.github.ppzxc.smq.TypeCasts.proxyOf;
+
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -131,26 +132,22 @@ class StatementCachingConnectionTest {
 
     private static Connection stubConnection(
             final AtomicInteger prepares, final @Nullable SQLException closeStatementFailure) {
-        return (Connection) Proxy.newProxyInstance(
-                Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
-                    if ("prepareStatement".equals(method.getName())) {
-                        prepares.incrementAndGet();
-                        return stubPreparedStatement(closeStatementFailure);
-                    }
-                    return null;
-                });
+        return proxyOf(Connection.class, (proxy, method, args) -> {
+            if ("prepareStatement".equals(method.getName())) {
+                prepares.incrementAndGet();
+                return stubPreparedStatement(closeStatementFailure);
+            }
+            return null;
+        });
     }
 
     private static PreparedStatement stubPreparedStatement(final @Nullable SQLException closeFailure) {
-        return (PreparedStatement) Proxy.newProxyInstance(
-                PreparedStatement.class.getClassLoader(),
-                new Class<?>[] {PreparedStatement.class},
-                (proxy, method, args) -> {
-                    if ("close".equals(method.getName()) && closeFailure != null) {
-                        throw closeFailure;
-                    }
-                    return null;
-                });
+        return proxyOf(PreparedStatement.class, (proxy, method, args) -> {
+            if ("close".equals(method.getName()) && closeFailure != null) {
+                throw closeFailure;
+            }
+            return null;
+        });
     }
 
     private static @Nullable Object evaluate(final @Nullable Object value) {

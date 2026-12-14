@@ -1,5 +1,7 @@
 package io.github.ppzxc.smq;
 
+import static io.github.ppzxc.smq.TypeCasts.requireType;
+
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -106,7 +108,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
         evaluatePmdArgument(assertionValue4);
         final var assertionValue3 = captureThrowable(
                 () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
-        e = (QueueNotFoundException) (QueueNotFoundException) assertionValue3;
+        e = requireType(assertionValue3, QueueNotFoundException.class);
         final var assertionValue2Argument2 = e.queue();
         evaluatePmdArgument(assertionValue2Argument2);
         final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
@@ -129,7 +131,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
                 IllegalArgumentException.class, assertionValue4, "Declare should throw IllegalArgumentException.");
         final var assertionValue3 = captureThrowable(
                 () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
-        e = (QueueNotFoundException) (QueueNotFoundException) assertionValue3;
+        e = requireType(assertionValue3, QueueNotFoundException.class);
         final var assertionValue2Argument2 = e.queue();
         evaluatePmdArgument(assertionValue2Argument2);
         final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
@@ -151,7 +153,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
         evaluatePmdArgument(assertionValue4);
         final var assertionValue3 = captureThrowable(
                 () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
-        e = (QueueNotFoundException) (QueueNotFoundException) assertionValue3;
+        e = requireType(assertionValue3, QueueNotFoundException.class);
         final var assertionValue2Argument2 = e.queue();
         Assertions.assertEquals("missing", assertionValue2Argument2, "Queue should match the expected value.");
         final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
@@ -173,7 +175,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
         evaluatePmdArgument(assertionValue4);
         final var assertionValue3 = captureThrowable(
                 () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
-        e = (QueueNotFoundException) (QueueNotFoundException) assertionValue3;
+        e = requireType(assertionValue3, QueueNotFoundException.class);
         final var assertionValue2Argument2 = e.queue();
         evaluatePmdArgument(assertionValue2Argument2);
         final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
@@ -196,7 +198,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
         evaluatePmdArgument(assertionValue4);
         final var assertionValue3 = captureThrowable(
                 () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
-        e = (QueueNotFoundException) (QueueNotFoundException) assertionValue3;
+        e = requireType(assertionValue3, QueueNotFoundException.class);
         final var assertionValue2Argument2 = e.queue();
         Assertions.assertEquals("missing", assertionValue2Argument2, "Queue should match the expected value.");
         final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));

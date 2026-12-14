@@ -1,5 +1,6 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
+import static io.github.ppzxc.smq.TypeCasts.requireType;
 import static java.util.Objects.requireNonNull;
 
 import io.github.ppzxc.smq.Durability;
@@ -125,7 +126,7 @@ class SqliteSchemaModuleTest {
                     IncompatibleStorageException.class,
                     assertionValue2,
                     "Establish in transaction should throw IncompatibleStorageException.");
-            e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue2;
+            e = requireType(assertionValue2, IncompatibleStorageException.class);
             final var assertionValue1Argument1 = requireNonNull(e.getMessage()).startsWith("not an smq database");
             evaluatePmdArgument(assertionValue1Argument1);
             final var assertionValue1Argument2 = e.getMessage();
@@ -140,7 +141,7 @@ class SqliteSchemaModuleTest {
             final IncompatibleStorageException e;
             exec(c, "PRAGMA application_id = 12345");
             final var assertionValue2 = captureThrowable(() -> establishInTransaction(production(), c));
-            e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue2;
+            e = requireType(assertionValue2, IncompatibleStorageException.class);
             final var assertionValue1Argument1 = requireNonNull(e.getMessage()).startsWith("not an smq database");
             final var assertionValue1Argument2 = e.getMessage();
             Assertions.assertTrue(assertionValue1Argument1, assertionValue1Argument2);
@@ -158,7 +159,7 @@ class SqliteSchemaModuleTest {
                     IncompatibleStorageException.class,
                     assertionValue3,
                     "Establish in transaction should throw IncompatibleStorageException.");
-            e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue3;
+            e = requireType(assertionValue3, IncompatibleStorageException.class);
             final var assertionValue2Argument2 = e.getMessage();
             evaluatePmdArgument(assertionValue2Argument2);
             final var assertionValue1Argument2 = query(c, "PRAGMA user_version");
@@ -173,7 +174,7 @@ class SqliteSchemaModuleTest {
         try (Connection c = this.connect()) {
             final IncompatibleStorageException e;
             final var assertionValue3 = captureThrowable(() -> establishInTransaction(production(), c));
-            e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue3;
+            e = requireType(assertionValue3, IncompatibleStorageException.class);
             final var assertionValue2Argument2 = e.getMessage();
             Assertions.assertEquals(
                     "unsupported schema version: found 2, supported 1",
@@ -191,7 +192,7 @@ class SqliteSchemaModuleTest {
         try (Connection c = this.connect()) {
             final IncompatibleStorageException e;
             final var assertionValue3 = captureThrowable(() -> establishInTransaction(production(), c));
-            e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue3;
+            e = requireType(assertionValue3, IncompatibleStorageException.class);
             final var assertionValue2Argument2 = e.getMessage();
             evaluatePmdArgument(assertionValue2Argument2);
             final var assertionValue1Argument2 = query(c, "PRAGMA user_version");
@@ -383,7 +384,7 @@ class SqliteSchemaModuleTest {
                     IncompatibleStorageException.class,
                     assertionValue4,
                     "Establish in transaction should throw IncompatibleStorageException.");
-            e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue4;
+            e = requireType(assertionValue4, IncompatibleStorageException.class);
             final var assertionValue3Argument2 = e.getMessage();
             evaluatePmdArgument(assertionValue3Argument2);
             final var assertionValue2Argument2 = query(c, "PRAGMA user_version");
@@ -402,7 +403,7 @@ class SqliteSchemaModuleTest {
             final IncompatibleStorageException e;
             gap = new SqliteSchema(3, Map.of(1, conn -> exec(conn, "CREATE TABLE step_a (n INTEGER)")));
             final var assertionValue4 = captureThrowable(() -> establishInTransaction(gap, c));
-            e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue4;
+            e = requireType(assertionValue4, IncompatibleStorageException.class);
             final var assertionValue3Argument2 = e.getMessage();
             Assertions.assertEquals(
                     "unsupported schema version: found 1, supported 3",
@@ -424,7 +425,7 @@ class SqliteSchemaModuleTest {
             final IncompatibleStorageException e;
             gap = new SqliteSchema(3, Map.of(1, conn -> exec(conn, "CREATE TABLE step_a (n INTEGER)")));
             final var assertionValue4 = captureThrowable(() -> establishInTransaction(gap, c));
-            e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue4;
+            e = requireType(assertionValue4, IncompatibleStorageException.class);
             final var assertionValue3Argument2 = e.getMessage();
             evaluatePmdArgument(assertionValue3Argument2);
             final var assertionValue2Argument2 = query(c, "PRAGMA user_version");
@@ -443,7 +444,7 @@ class SqliteSchemaModuleTest {
             final IncompatibleStorageException e;
             gap = new SqliteSchema(3, Map.of(1, conn -> exec(conn, "CREATE TABLE step_a (n INTEGER)")));
             final var assertionValue4 = captureThrowable(() -> establishInTransaction(gap, c));
-            e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue4;
+            e = requireType(assertionValue4, IncompatibleStorageException.class);
             final var assertionValue3Argument2 = e.getMessage();
             evaluatePmdArgument(assertionValue3Argument2);
             final var assertionValue2Argument2 = query(c, "PRAGMA user_version");

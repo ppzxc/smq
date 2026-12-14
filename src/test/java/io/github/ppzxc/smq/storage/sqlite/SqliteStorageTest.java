@@ -1,5 +1,7 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
+import static io.github.ppzxc.smq.TypeCasts.proxyOf;
+import static io.github.ppzxc.smq.TypeCasts.requireType;
 import static io.github.ppzxc.smq.nullboundary.Nulls.nullOf;
 
 import io.github.ppzxc.smq.Durability;
@@ -15,7 +17,6 @@ import io.github.ppzxc.smq.storage.sqlite.SqliteJdbcProxies.QueueLookupCheckResu
 import io.github.ppzxc.smq.storage.sqlite.SqliteJdbcProxies.SingleActiveLeaseCheckResult;
 import java.io.InputStream;
 import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -28,6 +29,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -46,14 +48,31 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class SqliteStorageTest {
 
+    private static final Map<String, SqlQuery> PRAGMAS = Map.of(
+            "application_id", s -> s.executeQuery("PRAGMA application_id"),
+            "auto_vacuum", s -> s.executeQuery("PRAGMA auto_vacuum"),
+            "journal_mode", s -> s.executeQuery("PRAGMA journal_mode"),
+            "locking_mode", s -> s.executeQuery("PRAGMA locking_mode"),
+            "synchronous", s -> s.executeQuery("PRAGMA synchronous"),
+            "user_version", s -> s.executeQuery("PRAGMA user_version"));
+
     @TempDir
     Path dir;
 
     private String pragma(final Connection c, final String name) throws SQLException {
+        return queryPragma(c, Objects.requireNonNull(PRAGMAS.get(name), () -> "Unsupported pragma: " + name));
+    }
+
+    private static String queryPragma(final Connection c, final SqlQuery query) throws SQLException {
         try (Statement s = c.createStatement();
-                ResultSet rs = s.executeQuery("PRAGMA " + name)) {
+                ResultSet rs = query.execute(s)) {
             return rs.getString(1);
         }
+    }
+
+    @FunctionalInterface
+    private interface SqlQuery {
+        ResultSet execute(Statement statement) throws SQLException;
     }
 
     private Path createExistingNoneDatabase() throws Exception {
@@ -294,7 +313,7 @@ class SqliteStorageTest {
                 }));
         Assertions.assertInstanceOf(
                 SmqStorageException.class, assertionValue2, "Open should throw SmqStorageException.");
-        thrown = (SmqStorageException) (SmqStorageException) assertionValue2;
+        thrown = requireType(assertionValue2, SmqStorageException.class);
         final var assertionValue1Argument2 = thrown.getCause();
         evaluatePmdArgument(assertionValue1Argument2);
     }
@@ -321,14 +340,13 @@ class SqliteStorageTest {
                 this.dir.resolve("proxy-error.db"),
                 Durability.POWER_LOSS,
                 Deadline.DEFAULT_LOCK_WAIT_FLOOR,
-                (p, d) -> (Connection) Proxy.newProxyInstance(
-                        Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
-                            if (method.getName().equals("close")) {
-                                return null;
-                            } else {
-                                throw failure;
-                            }
-                        })));
+                (p, d) -> proxyOf(Connection.class, (proxy, method, args) -> {
+                    if (method.getName().equals("close")) {
+                        return null;
+                    } else {
+                        throw failure;
+                    }
+                })));
         Assertions.assertInstanceOf(
                 IllegalStateException.class, assertionValue2, "Open should throw IllegalStateException.");
     }
@@ -343,15 +361,14 @@ class SqliteStorageTest {
                 this.dir.resolve("proxy-error.db"),
                 Durability.POWER_LOSS,
                 Deadline.DEFAULT_LOCK_WAIT_FLOOR,
-                (p, d) -> (Connection) Proxy.newProxyInstance(
-                        Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
-                            if (method.getName().equals("close")) {
-                                return null;
-                            } else {
-                                throw failure;
-                            }
-                        })));
-        thrown = (IllegalStateException) (IllegalStateException) assertionValue2;
+                (p, d) -> proxyOf(Connection.class, (proxy, method, args) -> {
+                    if (method.getName().equals("close")) {
+                        return null;
+                    } else {
+                        throw failure;
+                    }
+                })));
+        thrown = requireType(assertionValue2, IllegalStateException.class);
         Assertions.assertSame(failure, thrown, "Thrown should be the same instance.");
     }
 
@@ -367,7 +384,7 @@ class SqliteStorageTest {
                     throw failure;
                 }));
         Assertions.assertInstanceOf(LinkageError.class, assertionValue2, "Open should throw LinkageError.");
-        final var assertionValue3Argument2 = (LinkageError) assertionValue2;
+        final var assertionValue3Argument2 = requireType(assertionValue2, LinkageError.class);
         evaluatePmdArgument(assertionValue3Argument2);
         try (SqliteStorage ignored = SqliteStorage.open(db, Durability.POWER_LOSS)) {}
     }
@@ -383,7 +400,7 @@ class SqliteStorageTest {
                 () -> SqliteStorage.open(db, Durability.POWER_LOSS, Deadline.DEFAULT_LOCK_WAIT_FLOOR, (p, d) -> {
                     throw failure;
                 }));
-        final var assertionValue3Argument2 = (LinkageError) assertionValue2;
+        final var assertionValue3Argument2 = requireType(assertionValue2, LinkageError.class);
         Assertions.assertSame(failure, assertionValue3Argument2, "Assert throws should be the same instance.");
         try (SqliteStorage ignored = SqliteStorage.open(db, Durability.POWER_LOSS)) {}
     }
@@ -399,7 +416,7 @@ class SqliteStorageTest {
                 () -> SqliteStorage.open(db, Durability.POWER_LOSS, Deadline.DEFAULT_LOCK_WAIT_FLOOR, (p, d) -> {
                     throw failure;
                 }));
-        final var assertionValue3Argument2 = (LinkageError) assertionValue2;
+        final var assertionValue3Argument2 = requireType(assertionValue2, LinkageError.class);
         evaluatePmdArgument(assertionValue3Argument2);
         try (SqliteStorage ignored = SqliteStorage.open(db, Durability.POWER_LOSS)) {
             Assertions.assertNotNull(ignored, "Ignored should be present.");
@@ -538,7 +555,9 @@ class SqliteStorageTest {
             assertSearchesIndex(
                     explain(
                             storage,
-                            "SELECT MIN(id) FROM message INDEXED BY message_delayed_id WHERE queue_id = ? AND available_at IS NOT NULL",
+                            c -> c.prepareStatement(
+                                    "EXPLAIN QUERY PLAN "
+                                            + "SELECT MIN(id) FROM message INDEXED BY message_delayed_id WHERE queue_id = ? AND available_at IS NOT NULL"),
                             1L),
                     "message_delayed_id",
                     "(queue_id=?)",
@@ -565,66 +584,87 @@ class SqliteStorageTest {
         readyBindings = List.of("q", "q", 0L, "q", 0L, "q");
         return Stream.of(
                 Arguments.of(new Object[] {
-                    "SELECT id FROM message WHERE queue_id = ? AND lease_deadline IS NULL AND available_at IS NULL AND delivery_count < ? AND id <= ? ORDER BY id LIMIT ?",
+                    (SqlPreparedQuery)
+                            c -> c.prepareStatement(
+                                    "EXPLAIN QUERY PLAN "
+                                            + "SELECT id FROM message WHERE queue_id = ? AND lease_deadline IS NULL AND available_at IS NULL AND delivery_count < ? AND id <= ? ORDER BY id LIMIT ?"),
                     pullBindings,
                     "message_stored_ready",
                     "(queue_id=? AND id<?)",
                     false
                 }),
                 Arguments.of(new Object[] {
-                    "SELECT lease_token IS NOT NULL FROM message WHERE queue_id = ? AND lease_deadline IS NULL AND available_at IS NULL AND delivery_count < ? AND id <= ? ORDER BY id LIMIT ?",
+                    (SqlPreparedQuery)
+                            c -> c.prepareStatement(
+                                    "EXPLAIN QUERY PLAN "
+                                            + "SELECT lease_token IS NOT NULL FROM message WHERE queue_id = ? AND lease_deadline IS NULL AND available_at IS NULL AND delivery_count < ? AND id <= ? ORDER BY id LIMIT ?"),
                     pullBindings,
                     "message_stored_ready",
                     "(queue_id=? AND id<?)",
                     false
                 }),
                 Arguments.of(new Object[] {
-                    "SELECT id, payload, headers, delivery_count, lease_token IS NOT NULL FROM message WHERE queue_id = ? AND lease_deadline IS NULL AND available_at IS NULL AND delivery_count > 0 AND delivery_count >= ? ORDER BY delivery_count, id LIMIT ?",
+                    (SqlPreparedQuery)
+                            c -> c.prepareStatement(
+                                    "EXPLAIN QUERY PLAN "
+                                            + "SELECT id, payload, headers, delivery_count, lease_token IS NOT NULL FROM message WHERE queue_id = ? AND lease_deadline IS NULL AND available_at IS NULL AND delivery_count > 0 AND delivery_count >= ? ORDER BY delivery_count, id LIMIT ?"),
                     List.of(1L, 3, 10),
                     "message_redelivered_ready",
                     "(queue_id=? AND delivery_count>?)",
                     false
                 }),
                 Arguments.of(new Object[] {
-                    "SELECT MIN(id) FROM message INDEXED BY message_delayed_id WHERE queue_id = ? AND available_at IS NOT NULL",
+                    (SqlPreparedQuery)
+                            c -> c.prepareStatement(
+                                    "EXPLAIN QUERY PLAN "
+                                            + "SELECT MIN(id) FROM message INDEXED BY message_delayed_id WHERE queue_id = ? AND available_at IS NOT NULL"),
                     List.of(1L),
                     "message_delayed_id",
                     "(queue_id=?)",
                     false
                 }),
                 Arguments.of(new Object[] {
-                    "SELECT 1 FROM message INDEXED BY message_lease_deadline WHERE queue_id = ? AND lease_deadline > ? LIMIT 1",
+                    (SqlPreparedQuery)
+                            c -> c.prepareStatement(
+                                    "EXPLAIN QUERY PLAN "
+                                            + "SELECT 1 FROM message INDEXED BY message_lease_deadline WHERE queue_id = ? AND lease_deadline > ? LIMIT 1"),
                     List.of(1L, 0L),
                     "message_lease_deadline",
                     "(queue_id=? AND lease_deadline>?)",
                     true
                 }),
                 Arguments.of(new Object[] {
-                    "UPDATE message SET lease_deadline = NULL WHERE queue_id = ? AND lease_deadline <= ?",
+                    (SqlPreparedQuery) c -> c.prepareStatement("EXPLAIN QUERY PLAN "
+                            + "UPDATE message SET lease_deadline = NULL WHERE queue_id = ? AND lease_deadline <= ?"),
                     List.of(1L, 0L),
                     "message_lease_deadline",
                     "(queue_id=? AND lease_deadline<?)",
                     false
                 }),
                 Arguments.of(new Object[] {
-                    "UPDATE message SET available_at = NULL WHERE queue_id = ? AND available_at <= ?",
+                    (SqlPreparedQuery) c -> c.prepareStatement("EXPLAIN QUERY PLAN "
+                            + "UPDATE message SET available_at = NULL WHERE queue_id = ? AND available_at <= ?"),
                     List.of(1L, 0L),
                     "message_available_at",
                     "(queue_id=? AND available_at<?)",
                     false
                 }),
                 Arguments.of(new Object[] {
-                    SqliteStorage.ANY_READY, readyBindings, "message_stored_ready", "(queue_id=?)", false
+                    (SqlPreparedQuery) c -> c.prepareStatement("EXPLAIN QUERY PLAN " + SqliteStorage.ANY_READY),
+                    readyBindings,
+                    "message_stored_ready",
+                    "(queue_id=?)",
+                    false
                 }),
                 Arguments.of(new Object[] {
-                    SqliteStorage.ANY_READY,
+                    (SqlPreparedQuery) c -> c.prepareStatement("EXPLAIN QUERY PLAN " + SqliteStorage.ANY_READY),
                     readyBindings,
                     "message_lease_deadline",
                     "(queue_id=? AND lease_deadline<?)",
                     false
                 }),
                 Arguments.of(new Object[] {
-                    SqliteStorage.ANY_READY,
+                    (SqlPreparedQuery) c -> c.prepareStatement("EXPLAIN QUERY PLAN " + SqliteStorage.ANY_READY),
                     readyBindings,
                     "message_available_at",
                     "(queue_id=? AND available_at<?)",
@@ -635,7 +675,7 @@ class SqliteStorageTest {
     @ParameterizedTest
     @MethodSource("pullQueryPlans")
     void pullQuerySeeksByStoredStateAndDeadline(
-            final String sql,
+            final SqlPreparedQuery sql,
             final List<Object> bindings,
             final String index,
             final String constraints,
@@ -645,11 +685,11 @@ class SqliteStorageTest {
         }
     }
 
-    private static String explain(final SqliteStorage storage, final String sql, final Object... bindings) {
+    private static String explain(final SqliteStorage storage, final SqlPreparedQuery query, final Object... bindings) {
         return storage.inTransaction(c -> {
             final List<String> rows;
             rows = new ArrayList<>();
-            try (PreparedStatement ps = c.prepareStatement("EXPLAIN QUERY PLAN " + sql)) {
+            try (PreparedStatement ps = query.prepare(c)) {
                 for (int i = 0; i < bindings.length; i++) {
                     ps.setObject(i + 1, bindings[i]);
                 }
@@ -661,6 +701,11 @@ class SqliteStorageTest {
             }
             return String.join("\n", rows);
         });
+    }
+
+    @FunctionalInterface
+    private interface SqlPreparedQuery {
+        PreparedStatement prepare(Connection connection) throws SQLException;
     }
 
     private static void assertSearchesIndex(
@@ -795,21 +840,20 @@ class SqliteStorageTest {
                 (path, durability) -> {
                     final Connection real;
                     real = SqliteStorage.connect(path, durability);
-                    return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
-                                try {
-                                    final Object result;
-                                    result = m.invoke(real, a);
-                                    if (m.getName().equals("prepareStatement")
-                                            && a != null
-                                            && "SELECT id FROM queue WHERE name = ?".equals(a[0])) {
-                                        prepared.add((PreparedStatement) result);
-                                    }
-                                    return result;
-                                } catch (InvocationTargetException e) {
-                                    throw e.getCause();
-                                }
-                            });
+                    return proxyOf(Connection.class, (p, m, a) -> {
+                        try {
+                            final Object result;
+                            result = m.invoke(real, a);
+                            if (m.getName().equals("prepareStatement")
+                                    && a != null
+                                    && "SELECT id FROM queue WHERE name = ?".equals(a[0])) {
+                                prepared.add(requireType(result, PreparedStatement.class));
+                            }
+                            return result;
+                        } catch (InvocationTargetException e) {
+                            throw e.getCause();
+                        }
+                    });
                 })) {
             final int assertionValue1Argument2;
             storage.declare("q", QueueOptions.defaults());
@@ -833,21 +877,20 @@ class SqliteStorageTest {
                 (path, durability) -> {
                     final Connection real;
                     real = SqliteStorage.connect(path, durability);
-                    return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
-                                try {
-                                    final Object result;
-                                    result = m.invoke(real, a);
-                                    if (m.getName().equals("prepareStatement")
-                                            && a != null
-                                            && "SELECT id FROM queue WHERE name = ?".equals(a[0])) {
-                                        prepared.add((PreparedStatement) result);
-                                    }
-                                    return result;
-                                } catch (InvocationTargetException e) {
-                                    throw e.getCause();
-                                }
-                            });
+                    return proxyOf(Connection.class, (p, m, a) -> {
+                        try {
+                            final Object result;
+                            result = m.invoke(real, a);
+                            if (m.getName().equals("prepareStatement")
+                                    && a != null
+                                    && "SELECT id FROM queue WHERE name = ?".equals(a[0])) {
+                                prepared.add(requireType(result, PreparedStatement.class));
+                            }
+                            return result;
+                        } catch (InvocationTargetException e) {
+                            throw e.getCause();
+                        }
+                    });
                 })) {
             final boolean assertionValue2Argument1;
             storage.declare("q", QueueOptions.defaults());
@@ -871,21 +914,20 @@ class SqliteStorageTest {
                 (path, durability) -> {
                     final Connection real;
                     real = SqliteStorage.connect(path, durability);
-                    return (Connection) Proxy.newProxyInstance(
-                            Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (p, m, a) -> {
-                                try {
-                                    final Object result;
-                                    result = m.invoke(real, a);
-                                    if (m.getName().equals("prepareStatement")
-                                            && a != null
-                                            && "SELECT id FROM queue WHERE name = ?".equals(a[0])) {
-                                        prepared.add((PreparedStatement) result);
-                                    }
-                                    return result;
-                                } catch (InvocationTargetException e) {
-                                    throw e.getCause();
-                                }
-                            });
+                    return proxyOf(Connection.class, (p, m, a) -> {
+                        try {
+                            final Object result;
+                            result = m.invoke(real, a);
+                            if (m.getName().equals("prepareStatement")
+                                    && a != null
+                                    && "SELECT id FROM queue WHERE name = ?".equals(a[0])) {
+                                prepared.add(requireType(result, PreparedStatement.class));
+                            }
+                            return result;
+                        } catch (InvocationTargetException e) {
+                            throw e.getCause();
+                        }
+                    });
                 })) {
             storage.declare("q", QueueOptions.defaults());
             storage.counts("q");
@@ -932,8 +974,9 @@ class SqliteStorageTest {
 
     private static void exerciseMalformedHeaders(final SqliteStorage storage, final String headers) {
         storage.inTransaction(c -> {
-            try (Statement statement = c.createStatement()) {
-                statement.execute("UPDATE message SET headers = X'" + headers + "'");
+            try (PreparedStatement ps = c.prepareStatement("UPDATE message SET headers = ?")) {
+                ps.setBytes(1, HexFormat.of().parseHex(headers));
+                ps.executeUpdate();
             }
             return Boolean.TRUE;
         });

@@ -312,7 +312,7 @@ class TransactionExecutorEdgeTest {
     private static Connection interceptQuery(
             final Connection real,
             final String fragment,
-            final Supplier<@Nullable SQLException> onMatch,
+            final Supplier<@Nullable Throwable> onMatch,
             final boolean busyResult) {
         return proxyOf(Connection.class, (proxy, method, args) -> {
             final Object result;
@@ -331,14 +331,15 @@ class TransactionExecutorEdgeTest {
             final Statement st,
             final @Nullable Object[] args,
             final String fragment,
-            final Supplier<@Nullable SQLException> onMatch,
+            final Supplier<@Nullable Throwable> onMatch,
             final boolean busyResult)
             throws SQLException {
         if (matchesSql(m, args, fragment)) {
-            final @Nullable SQLException failure;
+            final Throwable failure;
             failure = onMatch.get();
             if (failure != null) {
-                throw failure;
+                SqliteJdbcProxies.rethrow(failure);
+                return null;
             }
             if (busyResult) {
                 return busyCheckpointResultSet();

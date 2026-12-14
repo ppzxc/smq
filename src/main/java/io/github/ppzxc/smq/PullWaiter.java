@@ -216,16 +216,20 @@ final class PullWaiter {
         return pause;
     }
 
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     private <T> Optional<Attempt<T>> attemptUnlessClosed(final InterruptibleAttempt<T> attempt)
             throws InterruptedException {
         try {
             return Optional.of(attempt.get());
-        } catch (RuntimeException e) {
+        } catch (SmqStorageException e) {
             if (closed.get()) {
                 return Optional.empty();
             }
             throw e;
+        } catch (IllegalStateException e) {
+            if (!closed.get()) {
+                throw e;
+            }
+            return Optional.empty();
         }
     }
 }

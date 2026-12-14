@@ -3,7 +3,6 @@ package io.github.ppzxc.smq.storage.sqlite;
 import io.github.ppzxc.smq.SmqStorageException;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.ResultSet;
@@ -91,6 +90,10 @@ final class TransactionExecutor {
         return read(probe::apply, deadline);
     }
 
+    boolean anyOrUncertainInterruptibly(final ReadProbe probe, final Deadline deadline) throws InterruptedException {
+        return readInterruptibly(probe::apply, deadline);
+    }
+
     <T> T read(final TxBody<T> probe) {
         return read(probe, Deadline.NONE);
     }
@@ -98,6 +101,17 @@ final class TransactionExecutor {
     <T> T read(final TxBody<T> probe, final Deadline deadline) {
         try {
             return withLock(deadline, c -> {
+                checkFailure();
+                return probe.apply(c);
+            });
+        } catch (SQLException e) {
+            throw new SmqStorageException("sqlite operation failed", e);
+        }
+    }
+
+    <T> T readInterruptibly(final TxBody<T> probe, final Deadline deadline) throws InterruptedException {
+        try {
+            return withLockInterruptibly(deadline, c -> {
                 checkFailure();
                 return probe.apply(c);
             });
@@ -116,6 +130,15 @@ final class TransactionExecutor {
 
     <T> T execute(final TxBody<T> body, final Deadline deadline, final Runnable afterCommit) {
         return runLocked(_ -> runOnce(body, afterCommit), deadline);
+    }
+
+    <T> T executeInterruptibly(final TxBody<T> body, final Deadline deadline, final Runnable afterCommit)
+            throws InterruptedException {
+        try {
+            return withLockInterruptibly(deadline, _ -> runOnce(body, afterCommit));
+        } catch (SQLException e) {
+            throw new SmqStorageException("sqlite operation failed", e);
+        }
     }
 
     void close() {
@@ -181,40 +204,43 @@ final class TransactionExecutor {
         return Objects.requireNonNull(attempt.value());
     }
 
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     private void checkpointIfWalIsLarge() {
+        final Captured<Boolean> checkpoint;
+        final Throwable checkpointFailure;
         commits++;
         if (commits % CHECKPOINT_CHECK_EVERY_COMMITS != 0) {
             return;
         }
-        try {
+        checkpoint = Captured.of(() -> {
             checkWalSizeAndRewind();
-        } catch (Throwable t) {
-
+            return Boolean.TRUE;
+        });
+        checkpointFailure = checkpoint.failure();
+        if (checkpointFailure != null) {
             walSizeAtRestart = 0;
-            logCheckpointFailure(t, () -> LOG.log(System.Logger.Level.WARNING, CHECKPOINT_UNEXPECTED, t));
+            logCheckpointFailure(
+                    checkpointFailure,
+                    () -> LOG.log(System.Logger.Level.WARNING, CHECKPOINT_UNEXPECTED, checkpointFailure));
         }
     }
 
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     static void logCheckpointFailure(final Throwable failure, final Runnable log) {
-        try {
+        final Captured<Boolean> logging;
+        final Throwable loggingFailure;
+        logging = Captured.of(() -> {
             log.run();
-        } catch (Throwable loggingFailure) {
-            if (differentFailures(loggingFailure, failure)) {
-                failure.addSuppressed(loggingFailure);
-            }
+            return Boolean.TRUE;
+        });
+        loggingFailure = logging.failure();
+        if (loggingFailure != null && Captured.differentFailures(loggingFailure, failure)) {
+            failure.addSuppressed(loggingFailure);
         }
     }
 
-    @SuppressWarnings("ReferenceEquality")
-    private static boolean differentFailures(final Throwable first, final Throwable second) {
-        return first != second;
-    }
-
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     private void checkWalSizeAndRewind() {
         final Long size;
+        final Captured<Boolean> checkpoint;
+        final Throwable failure;
         size = walSize();
         if (size == null) {
             return;
@@ -227,49 +253,64 @@ final class TransactionExecutor {
 
             return;
         }
-        try (Statement s = connection.createStatement();
-                ResultSet rs = s.executeQuery("PRAGMA wal_checkpoint(RESTART)")) {
-
-            if (rs.next() && rs.getInt(1) == 0) {
-                consecutiveCheckpointFailures = 0;
-                rememberSizeAfterRestart();
-            } else {
-                rewindFailed(null);
+        checkpoint = Captured.of(() -> {
+            try (Statement s = connection.createStatement();
+                    ResultSet rs = s.executeQuery("PRAGMA wal_checkpoint(RESTART)")) {
+                return rs.next() && rs.getInt(1) == 0;
             }
-        } catch (SQLException | RuntimeException e) {
-            rewindFailed(e);
+        });
+        failure = checkpoint.failure();
+        if (failure != null) {
+            if (failure instanceof SQLException sql) {
+                rewindFailed(sql);
+                return;
+            }
+            if (failure instanceof RuntimeException runtime) {
+                rewindFailed(runtime);
+                return;
+            }
+            Captured.rethrowUnchecked(failure);
+            return;
+        }
+        if (Boolean.TRUE.equals(checkpoint.value())) {
+            consecutiveCheckpointFailures = 0;
+            rememberSizeAfterRestart();
+        } else {
+            rewindFailed(null);
         }
     }
 
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     private @Nullable Long walSize() {
-        long size;
-        if (!walFileLocated) {
-            try {
-                walFile = locateWalFile();
-                walFileLocated = true;
-            } catch (SQLException | RuntimeException e) {
-
-                checkpointFailed(WAL_LOCATE_FAILED, e);
-                return null;
-            }
+        if (!walFileLocated && !locateWalFileForSize()) {
+            return null;
         }
-
         if (walFile.equals(NO_WAL)) {
-            size = 0;
-        } else {
-            try {
-                size = walSizeReader.size(walFile);
-            } catch (NoSuchFileException e) {
-
-                size = 0;
-            } catch (IOException | RuntimeException e) {
-
-                checkpointFailed(WAL_SIZE_UNREADABLE, e);
-                return null;
-            }
+            return 0L;
         }
-        return size;
+        return readWalSize();
+    }
+
+    private boolean locateWalFileForSize() {
+        final Captured<Path> located;
+        final Throwable failure;
+        located = Captured.of(this::locateWalFile);
+        failure = located.failure();
+        if (failure != null) {
+            if (CheckpointFailures.isSqlOrRuntime(failure)) {
+                checkpointFailed(WAL_LOCATE_FAILED, failure);
+                return false;
+            }
+            Captured.rethrowUnchecked(failure);
+            return false;
+        }
+        walFile = Objects.requireNonNull(located.value());
+        walFileLocated = true;
+        return true;
+    }
+
+    private @Nullable Long readWalSize() {
+        return CheckpointFailures.readSize(
+                walSizeReader, walFile, failure -> checkpointFailed(WAL_SIZE_UNREADABLE, failure));
     }
 
     private void rewindFailed(final @Nullable Exception cause) {
@@ -277,17 +318,15 @@ final class TransactionExecutor {
         checkpointFailed(CHECKPOINT_INCOMPLETE, cause);
     }
 
-    @SuppressWarnings("PMD.AvoidCatchingGenericException")
     private void rememberSizeAfterRestart() {
-        try {
-            walSizeAtRestart = Math.min(walSizeReader.size(walFile), WAL_FILE_KEEP_BYTES);
-        } catch (IOException | RuntimeException e) {
-            walSizeAtRestart = 0;
-            LOG.log(
-                    System.Logger.Level.WARNING,
-                    "sqlite checkpoint rewound the WAL but its size could not be read; the next check may rewind again",
-                    e);
-        }
+        CheckpointFailures.readSizeAfterRestart(
+                walSizeReader, walFile, WAL_FILE_KEEP_BYTES, size -> this.walSizeAtRestart = size, failure -> {
+                    this.walSizeAtRestart = 0;
+                    LOG.log(
+                            System.Logger.Level.WARNING,
+                            "sqlite checkpoint rewound the WAL but its size could not be read; the next check may rewind again",
+                            failure);
+                });
     }
 
     private static final String CHECKPOINT_INCOMPLETE =
@@ -367,6 +406,20 @@ final class TransactionExecutor {
             } catch (InterruptedException e) {
                 throw new Deadline.Interrupted(e);
             }
+        }
+        try {
+            return action.run(connection);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private <T> T withLockInterruptibly(final Deadline deadline, final SqlAction<T> action)
+            throws SQLException, InterruptedException {
+        if (!deadline.bounded()) {
+            lock.lock();
+        } else if (!lock.tryLock(deadline.lockWaitNanos(), TimeUnit.NANOSECONDS)) {
+            throw new Deadline.Expired();
         }
         try {
             return action.run(connection);

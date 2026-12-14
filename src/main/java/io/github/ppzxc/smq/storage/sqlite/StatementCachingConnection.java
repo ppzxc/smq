@@ -38,14 +38,18 @@ final class StatementCachingConnection {
             implements InvocationHandler {
         @Override
         public Object invoke(Object proxy, final Method method, final Object[] args) throws Throwable {
-            return switch (method.getName()) {
-                case "prepareStatement" -> prepare(connection, cache, method, args);
-                case "close" -> {
-                    closeAll(cache);
-                    yield StatementCachingConnection.invoke(connection, method, args);
-                }
-                default -> StatementCachingConnection.invoke(connection, method, args);
-            };
+            try {
+                return switch (method.getName()) {
+                    case "prepareStatement" -> prepare(connection, cache, method, args);
+                    case "close" -> {
+                        closeAll(cache);
+                        yield invokeTarget(connection, method, args);
+                    }
+                    default -> invokeTarget(connection, method, args);
+                };
+            } catch (InvocationTargetException e) {
+                throw e.getCause();
+            }
         }
     }
 
@@ -54,7 +58,7 @@ final class StatementCachingConnection {
             final Map<String, PreparedStatement> cache,
             final Method method,
             final Object[] args)
-            throws Throwable {
+            throws SQLException, IllegalAccessException, InvocationTargetException {
         final boolean plain;
         final boolean withKeys;
         final String key;
@@ -62,12 +66,12 @@ final class StatementCachingConnection {
         plain = args.length == 1;
         withKeys = args.length == 2 && args[1] instanceof Integer;
         if (!plain && !withKeys) {
-            return invoke(connection, method, args);
+            return invokeTarget(connection, method, args);
         }
         key = (plain ? "" : args[1] + ":") + args[0];
         statement = cache.get(key);
         if (statement == null) {
-            statement = (PreparedStatement) invoke(connection, method, args);
+            statement = (PreparedStatement) invokeTarget(connection, method, args);
             cache.put(key, statement);
         } else {
             statement.clearParameters();
@@ -79,14 +83,24 @@ final class StatementCachingConnection {
         return (PreparedStatement) Proxy.newProxyInstance(
                 PreparedStatement.class.getClassLoader(),
                 new Class<?>[] {PreparedStatement.class},
-                (proxy, method, args) -> method.getName().equals("close") ? null : invoke(statement, method, args));
+                (proxy, method, args) -> {
+                    if (method.getName().equals("close")) {
+                        return null;
+                    }
+                    try {
+                        return invokeTarget(statement, method, args);
+                    } catch (InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                });
     }
 
-    @SuppressWarnings("PMD.CloseResource")
     private static void closeAll(final Map<String, PreparedStatement> cache) {
         for (final PreparedStatement statement : cache.values()) {
-            try {
-                statement.close();
+            try (statement) {
+                if (LOG.isLoggable(System.Logger.Level.DEBUG)) {
+                    LOG.log(System.Logger.Level.DEBUG, "closing cached SQLite statement");
+                }
             } catch (SQLException e) {
                 LOG.log(System.Logger.Level.WARNING, "failed to close cached SQLite statement", e);
             }
@@ -94,11 +108,8 @@ final class StatementCachingConnection {
         cache.clear();
     }
 
-    private static Object invoke(final Object target, final Method method, final Object[] args) throws Throwable {
-        try {
-            return method.invoke(target, args);
-        } catch (InvocationTargetException e) {
-            throw e.getCause();
-        }
+    private static Object invokeTarget(final Object target, final Method method, final Object[] args)
+            throws IllegalAccessException, InvocationTargetException {
+        return method.invoke(target, args);
     }
 }

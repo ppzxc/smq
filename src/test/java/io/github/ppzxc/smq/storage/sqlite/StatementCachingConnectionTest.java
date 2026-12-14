@@ -129,6 +129,125 @@ class StatementCachingConnectionTest {
         }
     }
 
+    @Test
+    void closeAttemptsEveryCachedStatementWhenOneCloseFails() throws Exception {
+        final AtomicInteger closes;
+        final AtomicInteger failures;
+        closes = new AtomicInteger();
+        failures = new AtomicInteger();
+        try (Connection wrapped = StatementCachingConnection.wrap(closeTrackingConnection(closes, failures))) {
+            try (PreparedStatement first = wrapped.prepareStatement("SELECT 1");
+                    PreparedStatement second = wrapped.prepareStatement("SELECT 2")) {
+                evaluate(first);
+                evaluate(second);
+            }
+        }
+        Assertions.assertEquals(2, closes.get(), "Both cached statements should be closed.");
+        Assertions.assertEquals(1, failures.get(), "The failing statement close should be attempted once.");
+    }
+
+    @Test
+    void invokePropagatesOriginalTargetFailures() throws Exception {
+        final SQLException sql;
+        final IllegalStateException runtime;
+        final AssertionError error;
+        sql = new SQLException("sql");
+        runtime = new IllegalStateException("runtime");
+        error = new AssertionError("error");
+        try (Connection wrapped = StatementCachingConnection.wrap(failingConnection(sql))) {
+            Assertions.assertSame(
+                    sql,
+                    Assertions.assertThrows(SQLException.class, () -> prepareAndClose(wrapped)),
+                    "The target SQLException should escape unchanged.");
+        }
+        try (Connection wrapped = StatementCachingConnection.wrap(failingConnection(runtime))) {
+            Assertions.assertSame(
+                    runtime,
+                    Assertions.assertThrows(IllegalStateException.class, () -> prepareAndClose(wrapped)),
+                    "The target RuntimeException should escape unchanged.");
+        }
+        try (Connection wrapped = StatementCachingConnection.wrap(failingConnection(error))) {
+            Assertions.assertSame(
+                    error,
+                    Assertions.assertThrows(AssertionError.class, () -> prepareAndClose(wrapped)),
+                    "The target Error should escape unchanged.");
+        }
+    }
+
+    @Test
+    void preparedStatementInvocationPropagatesOriginalFailure() throws Exception {
+        final SQLException failure;
+        failure = new SQLException("execute");
+        try (Connection wrapped = StatementCachingConnection.wrap(failingStatementConnection(failure));
+                PreparedStatement statement = wrapped.prepareStatement("SELECT 1")) {
+            Assertions.assertSame(
+                    failure,
+                    Assertions.assertThrows(SQLException.class, statement::executeQuery),
+                    "The prepared statement SQLException should escape unchanged.");
+        }
+    }
+
+    private static void prepareAndClose(final Connection wrapped) throws SQLException {
+        try (PreparedStatement statement = wrapped.prepareStatement("SELECT 1")) {
+            evaluate(statement);
+        }
+    }
+
+    private static Connection closeTrackingConnection(final AtomicInteger closes, final AtomicInteger failures) {
+        return (Connection) Proxy.newProxyInstance(
+                Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
+                    if ("prepareStatement".equals(method.getName())) {
+                        return closeTrackingStatement("SELECT 1".equals(args[0]), closes, failures);
+                    }
+                    return null;
+                });
+    }
+
+    private static PreparedStatement closeTrackingStatement(
+            final boolean fail, final AtomicInteger closes, final AtomicInteger failures) {
+        return (PreparedStatement) Proxy.newProxyInstance(
+                PreparedStatement.class.getClassLoader(),
+                new Class<?>[] {PreparedStatement.class},
+                (proxy, method, args) -> {
+                    if ("close".equals(method.getName())) {
+                        closes.incrementAndGet();
+                        if (fail) {
+                            failures.incrementAndGet();
+                            throw new SQLException("close boom");
+                        }
+                    }
+                    return null;
+                });
+    }
+
+    private static Connection failingConnection(final Throwable failure) {
+        return (Connection) Proxy.newProxyInstance(
+                Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
+                    if ("prepareStatement".equals(method.getName())) {
+                        throw failure;
+                    }
+                    return null;
+                });
+    }
+
+    private static Connection failingStatementConnection(final SQLException failure) {
+        return (Connection) Proxy.newProxyInstance(
+                Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
+                    if ("prepareStatement".equals(method.getName())) {
+                        return Proxy.newProxyInstance(
+                                PreparedStatement.class.getClassLoader(),
+                                new Class<?>[] {PreparedStatement.class},
+                                (p, m, a) -> {
+                                    if ("executeQuery".equals(m.getName())) {
+                                        throw failure;
+                                    }
+                                    return null;
+                                });
+                    }
+                    return null;
+                });
+    }
+
     private static Connection stubConnection(
             final AtomicInteger prepares, final @Nullable SQLException closeStatementFailure) {
         return (Connection) Proxy.newProxyInstance(

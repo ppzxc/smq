@@ -6,11 +6,12 @@ import io.github.ppzxc.smq.OutgoingMessage;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Map;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-public class NewMessage {
+public final class NewMessage {
 
     private final byte[] payload;
 
@@ -18,17 +19,20 @@ public class NewMessage {
 
     private final Duration delay;
 
+    private NewMessage(
+            final byte[] payload, final Map<String, String> headers, final Duration delay, final boolean owned) {
+        this.payload =
+                owned ? payload : Objects.requireNonNull(payload, "payload").clone();
+        this.headers = owned ? headers : Map.copyOf(Objects.requireNonNull(headers, "headers"));
+        this.delay = Objects.requireNonNull(delay, "delay");
+    }
+
     private NewMessage(final byte[] payload, final Map<String, String> headers, final Duration delay) {
-        this.payload = payload;
-        this.headers = headers;
-        this.delay = delay;
+        this(payload, headers, delay, false);
     }
 
     public static NewMessage of(final byte[] payload, final Map<String, String> headers, final Duration delay) {
-        return new Owned(
-                Objects.requireNonNull(payload, "payload").clone(),
-                Map.copyOf(Objects.requireNonNull(headers, "headers")),
-                Objects.requireNonNull(delay, "delay"));
+        return new NewMessage(payload, headers, delay);
     }
 
     public static NewMessage of(final byte[] payload, final Map<String, String> headers) {
@@ -37,7 +41,7 @@ public class NewMessage {
 
     public static NewMessage from(final OutgoingMessage message) {
         Objects.requireNonNull(message, "message");
-        return new Owned(message.payload(), message.headers(), message.delay());
+        return new NewMessage(message.payload(), message.headers(), message.delay(), true);
     }
 
     public byte[] payload() {
@@ -45,7 +49,7 @@ public class NewMessage {
     }
 
     public Map<String, String> headers() {
-        return Objects.requireNonNull(this.headers, "headers");
+        return Collections.unmodifiableMap(this.headers);
     }
 
     public Duration delay() {
@@ -61,7 +65,7 @@ public class NewMessage {
     }
 
     public NewMessage withHeaders(final Map<String, String> headers) {
-        return new Owned(this.payload, Map.copyOf(Objects.requireNonNull(headers, "headers")), this.delay);
+        return new NewMessage(this.payload, Map.copyOf(Objects.requireNonNull(headers, "headers")), this.delay, true);
     }
 
     @Override
@@ -81,12 +85,5 @@ public class NewMessage {
     public String toString() {
         return "NewMessage[payload=" + Arrays.toString(this.payload) + ", headers=" + this.headers + ", delay="
                 + this.delay + "]";
-    }
-
-    private static final class Owned extends NewMessage {
-
-        Owned(final byte[] payload, final Map<String, String> headers, final Duration delay) {
-            super(payload, headers, delay);
-        }
     }
 }

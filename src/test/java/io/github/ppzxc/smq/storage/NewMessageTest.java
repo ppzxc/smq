@@ -1,5 +1,7 @@
 package io.github.ppzxc.smq.storage;
 
+import static io.github.ppzxc.smq.nullboundary.Nulls.nullMap;
+import static io.github.ppzxc.smq.nullboundary.Nulls.nullOf;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -18,7 +20,7 @@ class NewMessageTest {
         final byte[] payload;
         final NewMessage message;
         payload = new byte[] {1, 2};
-        message = new NewMessage(payload, Map.of());
+        message = NewMessage.of(payload, Map.of());
         payload[0] = 9;
         assertArrayEquals(new byte[] {1, 2}, message.payload(), "Payload should match the expected value.");
     }
@@ -27,10 +29,26 @@ class NewMessageTest {
     void payloadAccessorReturnsACopy() {
         final NewMessage message;
         final byte[] returned;
-        message = new NewMessage(new byte[] {1, 2}, Map.of());
+        message = NewMessage.of(new byte[] {1, 2}, Map.of());
         returned = message.payload();
         returned[1] = 9;
         assertArrayEquals(new byte[] {1, 2}, message.payload(), "Payload should match the expected value.");
+    }
+
+    @Test
+    void nullComponentsAreRejectedAtConstruction() {
+        assertThrows(
+                NullPointerException.class,
+                () -> NewMessage.of(nullOf(byte[].class), Map.of()),
+                "A null payload should fail at construction.");
+        assertThrows(
+                NullPointerException.class,
+                () -> NewMessage.of(new byte[] {1}, nullMap()),
+                "Null headers should fail at construction.");
+        assertThrows(
+                NullPointerException.class,
+                () -> NewMessage.of(new byte[] {1}, Map.of(), nullOf(Duration.class)),
+                "A null delay should fail at construction.");
     }
 
     @Test
@@ -39,7 +57,7 @@ class NewMessageTest {
         final NewMessage message;
         headers = new HashMap<>();
         headers.put("key", "original");
-        message = new NewMessage(new byte[] {1}, headers);
+        message = NewMessage.of(new byte[] {1}, headers);
         headers.put("key", "changed");
         assertEquals(Map.of("key", "original"), message.headers(), "Headers should match the expected value.");
     }
@@ -47,7 +65,7 @@ class NewMessageTest {
     @Test
     void headersAccessorReturnsAnImmutableMap() {
         final NewMessage message;
-        message = new NewMessage(new byte[] {1}, Map.of("key", "value"));
+        message = NewMessage.of(new byte[] {1}, Map.of("key", "value"));
         assertThrows(
                 UnsupportedOperationException.class,
                 () -> message.headers().put("key", "changed"),
@@ -58,8 +76,8 @@ class NewMessageTest {
     void equalContentHasSameEqualityAndHash() {
         final NewMessage first;
         final NewMessage second;
-        first = new NewMessage(new byte[] {1}, Map.of("key", "value"), Duration.ofSeconds(1L));
-        second = new NewMessage(new byte[] {1}, Map.of("key", "value"), Duration.ofSeconds(1L));
+        first = NewMessage.of(new byte[] {1}, Map.of("key", "value"), Duration.ofSeconds(1L));
+        second = NewMessage.of(new byte[] {1}, Map.of("key", "value"), Duration.ofSeconds(1L));
         assertEquals(first, second, "Messages should be equal.");
         assertEquals(first.hashCode(), second.hashCode(), "Hash codes should match.");
     }
@@ -67,39 +85,39 @@ class NewMessageTest {
     @Test
     void differentContentIsNotEqual() {
         final NewMessage message;
-        message = new NewMessage(new byte[] {1}, Map.of("key", "value"));
-        assertNotEquals(message, new NewMessage(new byte[] {2}, Map.of("key", "value")), "Payloads should differ.");
-        assertNotEquals(message, new NewMessage(new byte[] {1}, Map.of("key", "other")), "Headers should differ.");
+        message = NewMessage.of(new byte[] {1}, Map.of("key", "value"));
+        assertNotEquals(message, NewMessage.of(new byte[] {2}, Map.of("key", "value")), "Payloads should differ.");
+        assertNotEquals(message, NewMessage.of(new byte[] {1}, Map.of("key", "other")), "Headers should differ.");
     }
 
     @Test
     void defaultDelayIsZero() {
         final NewMessage message;
-        message = new NewMessage(new byte[] {1}, Map.of());
+        message = NewMessage.of(new byte[] {1}, Map.of());
         assertEquals(Duration.ZERO, message.delay(), "Default delay should be zero.");
     }
 
     @Test
     void differentDelayIsNotEqual() {
         final NewMessage message;
-        message = new NewMessage(new byte[] {1}, Map.of("key", "value"));
+        message = NewMessage.of(new byte[] {1}, Map.of("key", "value"));
         assertNotEquals(
                 message,
-                new NewMessage(new byte[] {1}, Map.of("key", "value"), Duration.ofSeconds(1L)),
+                NewMessage.of(new byte[] {1}, Map.of("key", "value"), Duration.ofSeconds(1L)),
                 "Messages with different delays should not be equal.");
     }
 
     @Test
     void unrelatedTypeIsNotEqual() {
         final NewMessage message;
-        message = new NewMessage(new byte[] {1}, Map.of("key", "value"));
+        message = NewMessage.of(new byte[] {1}, Map.of("key", "value"));
         assertNotEquals(message, new Object(), "A message should not equal an unrelated type.");
     }
 
     @Test
     void toStringDescribesTheContent() {
         final NewMessage message;
-        message = new NewMessage(new byte[] {1}, Map.of("key", "value"));
+        message = NewMessage.of(new byte[] {1}, Map.of("key", "value"));
         assertTrue(message.toString().contains("key"), "String should contain the headers.");
         assertTrue(message.toString().contains("value"), "String should contain the headers.");
     }

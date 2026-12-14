@@ -25,7 +25,7 @@ class StorageFactoryTest {
 
     private static void publishOne(final Storage s) {
         s.declare("extra", QueueOptions.defaults());
-        s.publish("extra", List.of(new NewMessage(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        s.publish("extra", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
     }
 
     @Test

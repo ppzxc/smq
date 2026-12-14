@@ -53,7 +53,7 @@ class StorageConservationPropertiesTest {
             storage.declare("q", QueueOptions.defaults());
             storage.publish(
                     "q",
-                    java.util.Collections.nCopies(batchSize, new NewMessage(new byte[] {1}, Map.of())),
+                    java.util.Collections.nCopies(batchSize, NewMessage.of(new byte[] {1}, Map.of())),
                     InstantSource.fixed(START));
             pulled = storage.pull("q", pullLimit, LEASE, InstantSource.fixed(START));
             assertEquals(Math.min(batchSize, pullLimit), pulled.messages().size(), "Pull limit must bound each chunk.");
@@ -138,7 +138,7 @@ class StorageConservationPropertiesTest {
         delay = command.kind() == Kind.PUBLISH_DELAYED ? Duration.ofSeconds(1L) : Duration.ZERO;
         return storage.publish(
                 "q",
-                java.util.Collections.nCopies(command.amount(), new NewMessage(new byte[] {1}, Map.of(), delay)),
+                java.util.Collections.nCopies(command.amount(), NewMessage.of(new byte[] {1}, Map.of(), delay)),
                 InstantSource.fixed(now));
     }
 

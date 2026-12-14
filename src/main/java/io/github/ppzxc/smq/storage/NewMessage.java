@@ -1,5 +1,8 @@
 package io.github.ppzxc.smq.storage;
 
+import io.github.ppzxc.smq.Message;
+import io.github.ppzxc.smq.MessageId;
+import io.github.ppzxc.smq.OutgoingMessage;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
@@ -7,64 +10,83 @@ import java.util.Map;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-public final class NewMessage {
+public class NewMessage {
 
-    final byte @Nullable [] payload;
+    private final byte[] payload;
 
-    final @Nullable Map<String, String> headers;
+    private final Map<String, String> headers;
 
     private final Duration delay;
 
-    private int hash;
-
-    public NewMessage(
-            final byte @Nullable [] payload, final @Nullable Map<String, String> headers, final Duration delay) {
-        this.payload = payload == null ? null : payload.clone();
-        this.headers = headers == null ? null : Map.copyOf(headers);
-        this.delay = Objects.requireNonNull(delay, "delay");
+    private NewMessage(final byte[] payload, final Map<String, String> headers, final Duration delay) {
+        this.payload = payload;
+        this.headers = headers;
+        this.delay = delay;
     }
 
-    public NewMessage(final byte @Nullable [] payload, final @Nullable Map<String, String> headers) {
-        this(payload, headers, Duration.ZERO);
+    public static NewMessage of(final byte[] payload, final Map<String, String> headers, final Duration delay) {
+        return new Owned(
+                Objects.requireNonNull(payload, "payload").clone(),
+                Map.copyOf(Objects.requireNonNull(headers, "headers")),
+                Objects.requireNonNull(delay, "delay"));
+    }
+
+    public static NewMessage of(final byte[] payload, final Map<String, String> headers) {
+        return of(payload, headers, Duration.ZERO);
+    }
+
+    public static NewMessage from(final OutgoingMessage message) {
+        Objects.requireNonNull(message, "message");
+        return new Owned(message.payload(), message.headers(), message.delay());
     }
 
     public byte[] payload() {
-        return Objects.requireNonNull(payload, "payload").clone();
+        return this.payload.clone();
     }
 
     public Map<String, String> headers() {
-        return Objects.requireNonNull(headers, "headers");
+        return Objects.requireNonNull(this.headers, "headers");
     }
 
     public Duration delay() {
-        return delay;
+        return this.delay;
     }
 
     public @Nullable Instant availableAt(final Instant now) {
-        return delay.isZero() ? null : now.plus(delay);
+        return this.delay.isZero() ? null : now.plus(this.delay);
+    }
+
+    public Message toMessage(final MessageId id, final int deliveryCount, final Instant publishedAt) {
+        return new Message(id, this.payload, this.headers, deliveryCount, publishedAt);
+    }
+
+    public NewMessage withHeaders(final Map<String, String> headers) {
+        return new Owned(this.payload, Map.copyOf(Objects.requireNonNull(headers, "headers")), this.delay);
     }
 
     @Override
     public boolean equals(final Object obj) {
         return obj instanceof NewMessage other
-                && Arrays.equals(payload, other.payload)
-                && Objects.equals(headers, other.headers)
-                && delay.equals(other.delay);
+                && Arrays.equals(this.payload, other.payload)
+                && this.headers.equals(other.headers)
+                && this.delay.equals(other.delay);
     }
 
     @Override
     public int hashCode() {
-        int result;
-        result = this.hash;
-        if (result == 0) {
-            result = Objects.hash(Arrays.hashCode(this.payload), this.headers, this.delay);
-            this.hash = result;
-        }
-        return result;
+        return Objects.hash(Arrays.hashCode(this.payload), this.headers, this.delay);
     }
 
     @Override
     public String toString() {
-        return "NewMessage[payload=" + Arrays.toString(payload) + ", headers=" + headers + ", delay=" + delay + "]";
+        return "NewMessage[payload=" + Arrays.toString(this.payload) + ", headers=" + this.headers + ", delay="
+                + this.delay + "]";
+    }
+
+    private static final class Owned extends NewMessage {
+
+        Owned(final byte[] payload, final Map<String, String> headers, final Duration delay) {
+            super(payload, headers, delay);
+        }
     }
 }

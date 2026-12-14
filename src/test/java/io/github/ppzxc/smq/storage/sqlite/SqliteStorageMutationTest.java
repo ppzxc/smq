@@ -198,7 +198,7 @@ class SqliteStorageMutationTest {
             s.declare("q", QueueOptions.defaults());
             evaluate(s.publish(
                     "q",
-                    List.of(new NewMessage(new byte[] {1}, Map.of()), new NewMessage(new byte[] {2}, Map.of())),
+                    List.of(NewMessage.of(new byte[] {1}, Map.of()), NewMessage.of(new byte[] {2}, Map.of())),
                     InstantSource.fixed(T0)));
             evaluate(s.delete("q"));
             remaining = s.inTransaction(c -> {
@@ -257,8 +257,8 @@ class SqliteStorageMutationTest {
             evaluate(s.publish(
                     "q",
                     List.of(
-                            new NewMessage(new byte[] {1}, Map.of(), Duration.ofSeconds(10L)),
-                            new NewMessage(new byte[] {2}, Map.of())),
+                            NewMessage.of(new byte[] {1}, Map.of(), Duration.ofSeconds(10L)),
+                            NewMessage.of(new byte[] {2}, Map.of())),
                     InstantSource.fixed(T0)));
             pulled = s.pull("q", 1, LEASE, InstantSource.fixed(T0));
         }
@@ -277,9 +277,9 @@ class SqliteStorageMutationTest {
             ids = s.publish(
                     "q",
                     List.of(
-                            new NewMessage(new byte[] {1}, Map.of()),
-                            new NewMessage(new byte[] {2}, Map.of(), Duration.ofSeconds(10L)),
-                            new NewMessage(new byte[] {3}, Map.of())),
+                            NewMessage.of(new byte[] {1}, Map.of()),
+                            NewMessage.of(new byte[] {2}, Map.of(), Duration.ofSeconds(10L)),
+                            NewMessage.of(new byte[] {3}, Map.of())),
                     InstantSource.fixed(T0));
             pulled = s.pull("q", 10, LEASE, InstantSource.fixed(T0));
         }
@@ -298,9 +298,9 @@ class SqliteStorageMutationTest {
             s.declare("q2", QueueOptions.defaults().singleActiveConsumer(true));
             evaluate(s.publish(
                     "q2",
-                    List.of(new NewMessage(new byte[] {9}, Map.of(), Duration.ofSeconds(10L))),
+                    List.of(NewMessage.of(new byte[] {9}, Map.of(), Duration.ofSeconds(10L))),
                     InstantSource.fixed(T0)));
-            q1Ids = s.publish("q1", List.of(new NewMessage(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+            q1Ids = s.publish("q1", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
             pulled = s.pull("q1", 10, LEASE, InstantSource.fixed(T0));
         }
         Assertions.assertEquals(
@@ -321,7 +321,7 @@ class SqliteStorageMutationTest {
             s.declare("q", QueueOptions.defaults());
             ids = s.publish(
                     "q",
-                    List.of(new NewMessage(new byte[] {1}, Map.of()), new NewMessage(new byte[] {2}, Map.of())),
+                    List.of(NewMessage.of(new byte[] {1}, Map.of()), NewMessage.of(new byte[] {2}, Map.of())),
                     InstantSource.fixed(T0));
             pulled = s.pull("q", 2, LEASE, InstantSource.fixed(T0));
         }
@@ -337,7 +337,7 @@ class SqliteStorageMutationTest {
         try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("nack-ok.db"), Durability.PROCESS_CRASH)) {
             final PullResult pulled;
             s.declare("q", QueueOptions.defaults());
-            evaluate(s.publish("q", List.of(new NewMessage(new byte[] {1}, Map.of())), InstantSource.fixed(T0)));
+            evaluate(s.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0)));
             pulled = s.pull("q", 1, LEASE, InstantSource.fixed(T0));
             settled = s.settle(
                     Objects.requireNonNull(pulled.token()),
@@ -355,7 +355,7 @@ class SqliteStorageMutationTest {
             final PullResult pulled;
             s.declare("dead", QueueOptions.defaults());
             s.declare("q", QueueOptions.defaults().maxDeliveries(1, "dead"));
-            evaluate(s.publish("q", List.of(new NewMessage(new byte[] {1}, Map.of())), InstantSource.fixed(T0)));
+            evaluate(s.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0)));
             pulled = s.pull("q", 1, LEASE, InstantSource.fixed(T0));
             settled = s.settle(
                     Objects.requireNonNull(pulled.token()),
@@ -372,7 +372,7 @@ class SqliteStorageMutationTest {
         try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("extend-persist.db"), Durability.PROCESS_CRASH)) {
             final PullResult pulled;
             s.declare("q", QueueOptions.defaults());
-            evaluate(s.publish("q", List.of(new NewMessage(new byte[] {1}, Map.of())), InstantSource.fixed(T0)));
+            evaluate(s.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0)));
             pulled = s.pull("q", 1, LEASE, InstantSource.fixed(T0));
             evaluate(s.extend(
                     Objects.requireNonNull(pulled.token()),
@@ -393,7 +393,7 @@ class SqliteStorageMutationTest {
         headers = Map.of("alpha", "beta", "empty", "");
         try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("headers.db"), Durability.PROCESS_CRASH)) {
             s.declare("q", QueueOptions.defaults());
-            evaluate(s.publish("q", List.of(new NewMessage(new byte[] {1}, headers)), InstantSource.fixed(T0)));
+            evaluate(s.publish("q", List.of(NewMessage.of(new byte[] {1}, headers)), InstantSource.fixed(T0)));
             pulled = s.pull("q", 1, LEASE, InstantSource.fixed(T0));
         }
         Assertions.assertEquals(

@@ -48,7 +48,7 @@ abstract class StorageContractLeaseTest {
     abstract StorageFactory factory();
 
     private static NewMessage message(final int b) {
-        return new NewMessage(new byte[] {(byte) b}, Map.of());
+        return NewMessage.of(new byte[] {(byte) b}, Map.of());
     }
 
     @BeforeEach
@@ -71,7 +71,7 @@ abstract class StorageContractLeaseTest {
         payload = new byte[] {1, 2};
         headers = new HashMap<>();
         headers.put("key", "original");
-        message = new NewMessage(payload, headers);
+        message = NewMessage.of(payload, headers);
         payload[0] = 9;
         headers.put("key", "changed");
         this.storage.declare("q", QueueOptions.defaults());
@@ -95,7 +95,7 @@ abstract class StorageContractLeaseTest {
         payload = new byte[] {1, 2};
         headers = new HashMap<>();
         headers.put("key", "original");
-        message = new NewMessage(payload, headers);
+        message = NewMessage.of(payload, headers);
         this.storage.declare("q", QueueOptions.defaults());
         this.storage.publish("q", List.of(message), InstantSource.fixed(T0));
         payload[0] = 9;
@@ -118,8 +118,8 @@ abstract class StorageContractLeaseTest {
                 "q",
                 List.of(
                         message(1),
-                        new NewMessage(new byte[] {2}, Map.of(), Duration.ofSeconds(5L)),
-                        new NewMessage(new byte[] {3}, Map.of(), Duration.ofSeconds(20L))),
+                        NewMessage.of(new byte[] {2}, Map.of(), Duration.ofSeconds(5L)),
+                        NewMessage.of(new byte[] {3}, Map.of(), Duration.ofSeconds(20L))),
                 InstantSource.fixed(T0));
         assertionValue1Argument2 = this.storage
                 .pull("q", 1, LEASE, InstantSource.fixed(T0))
@@ -149,8 +149,8 @@ abstract class StorageContractLeaseTest {
                 "q",
                 List.of(
                         message(1),
-                        new NewMessage(new byte[] {2}, Map.of(), Duration.ofSeconds(5L)),
-                        new NewMessage(new byte[] {3}, Map.of(), Duration.ofSeconds(20L))),
+                        NewMessage.of(new byte[] {2}, Map.of(), Duration.ofSeconds(5L)),
+                        NewMessage.of(new byte[] {3}, Map.of(), Duration.ofSeconds(20L))),
                 InstantSource.fixed(T0));
         evaluate(this.storage
                 .pull("q", 1, LEASE, InstantSource.fixed(T0))
@@ -181,8 +181,8 @@ abstract class StorageContractLeaseTest {
                 "q",
                 List.of(
                         message(1),
-                        new NewMessage(new byte[] {2}, Map.of(), Duration.ofSeconds(5L)),
-                        new NewMessage(new byte[] {3}, Map.of(), Duration.ofSeconds(20L))),
+                        NewMessage.of(new byte[] {2}, Map.of(), Duration.ofSeconds(5L)),
+                        NewMessage.of(new byte[] {3}, Map.of(), Duration.ofSeconds(20L))),
                 InstantSource.fixed(T0));
         evaluate(this.storage
                 .pull("q", 1, LEASE, InstantSource.fixed(T0))
@@ -212,8 +212,8 @@ abstract class StorageContractLeaseTest {
                 "q",
                 List.of(
                         message(1),
-                        new NewMessage(new byte[] {2}, Map.of(), Duration.ofSeconds(5L)),
-                        new NewMessage(new byte[] {3}, Map.of(), Duration.ofSeconds(20L))),
+                        NewMessage.of(new byte[] {2}, Map.of(), Duration.ofSeconds(5L)),
+                        NewMessage.of(new byte[] {3}, Map.of(), Duration.ofSeconds(20L))),
                 InstantSource.fixed(T0));
         evaluate(this.storage
                 .pull("q", 1, LEASE, InstantSource.fixed(T0))
@@ -244,8 +244,8 @@ abstract class StorageContractLeaseTest {
                 "q",
                 List.of(
                         message(1),
-                        new NewMessage(new byte[] {2}, Map.of(), Duration.ofSeconds(5L)),
-                        new NewMessage(new byte[] {3}, Map.of(), Duration.ofSeconds(20L))),
+                        NewMessage.of(new byte[] {2}, Map.of(), Duration.ofSeconds(5L)),
+                        NewMessage.of(new byte[] {3}, Map.of(), Duration.ofSeconds(20L))),
                 InstantSource.fixed(T0));
         evaluate(this.storage
                 .pull("q", 1, LEASE, InstantSource.fixed(T0))
@@ -275,8 +275,8 @@ abstract class StorageContractLeaseTest {
                 "q",
                 List.of(
                         message(1),
-                        new NewMessage(new byte[] {2}, Map.of(), Duration.ofSeconds(5L)),
-                        new NewMessage(new byte[] {3}, Map.of(), Duration.ofSeconds(20L))),
+                        NewMessage.of(new byte[] {2}, Map.of(), Duration.ofSeconds(5L)),
+                        NewMessage.of(new byte[] {3}, Map.of(), Duration.ofSeconds(20L))),
                 InstantSource.fixed(T0));
         evaluate(this.storage
                 .pull("q", 1, LEASE, InstantSource.fixed(T0))

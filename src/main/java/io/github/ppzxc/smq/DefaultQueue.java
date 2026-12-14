@@ -65,7 +65,7 @@ final class DefaultQueue implements Queue {
         converted = batch.stream()
                 .map(m -> {
                     Objects.requireNonNull(m, "batch element");
-                    return new NewMessage(m.payload(), m.headers(), m.delay());
+                    return NewMessage.from(m);
                 })
                 .toList();
         if (converted.isEmpty()) {

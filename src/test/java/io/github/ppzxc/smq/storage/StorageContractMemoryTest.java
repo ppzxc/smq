@@ -64,7 +64,7 @@ class StorageContractMemoryTest {
         this.recordIfLocked(leaked, "options");
         storage.counts("q");
         this.recordIfLocked(leaked, "counts");
-        id = storage.publish("q", List.of(new NewMessage(new byte[] {1}, Map.of())), clock)
+        id = storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), clock)
                 .getFirst();
         this.recordIfLocked(leaked, "publish");
         token = requireNonNull(storage.pull("q", 1, LEASE, clock).token());

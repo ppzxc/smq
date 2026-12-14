@@ -1,6 +1,5 @@
 package io.github.ppzxc.smq;
 
-import io.github.ppzxc.smq.testing.CenturyScenario;
 import java.time.Duration;
 import java.util.List;
 import java.util.Set;
@@ -18,41 +17,36 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
         return Duration.ofDays(36_500L);
     }
 
-    private CenturyScenario centuryScenario() throws Exception {
+    private Extension centuryExtension(final Duration extension) throws InterruptedException {
         final Queue q;
-        final MessageId id;
         final Chunk chunk;
         q = this.open(century()).declare("limits", QueueOptions.defaults());
         q.publish(msg("delayed").withDelay(century()));
-        id = q.publish(msg("ready"));
+        q.publish(msg("ready"));
         chunk = q.pull(1, Duration.ZERO, century());
-        return new CenturyScenario(q, id, chunk, chunk.settle());
+        return q.extend(chunk, extension);
     }
 
     @Test
     @DisplayName("100년보다 긴 extend 리스는 거부한다")
-    void extensionLongerThanCenturyIsRejected() throws Exception {
-        final CenturyScenario scenario;
-        scenario = this.centuryScenario();
+    void extensionLongerThanCenturyIsRejected() {
         Assertions.assertThrows(
                 IllegalArgumentException.class,
-                () -> scenario.queue().extend(scenario.chunk(), century().plusNanos(1L)),
+                () -> this.centuryExtension(century().plusNanos(1L)),
                 "An extension longer than 100 years should be rejected.");
     }
 
     @Test
     @DisplayName("100년 경계에서도 extend가 성공한다")
-    void centuryExtensionSucceeds() throws Exception {
-        final CenturyScenario scenario;
-        scenario = this.centuryScenario();
+    void centuryExtensionSucceeds() throws InterruptedException {
         Assertions.assertTrue(
-                scenario.queue().extend(scenario.chunk(), century()).outcomes().allOk(),
+                this.centuryExtension(century()).outcomes().allOk(),
                 "An extension at the 100-year limit should succeed.");
     }
 
     @Test
     @DisplayName("빈 청크의 리스 기한과 빈 청크 연장의 기한은 null이다 — empty Chunk Extension Has No Lease Deadline")
-    void emptyChunkExtensionHasNoLeaseDeadline() throws Exception {
+    void emptyChunkExtensionHasNoLeaseDeadline() throws InterruptedException {
         final Queue q;
         final Chunk empty;
         final Extension ext;
@@ -64,7 +58,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("빈 청크의 리스 기한과 빈 청크 연장의 기한은 null이다 — empty Chunk Extension Has No Outcomes")
-    void emptyChunkExtensionHasNoOutcomes() throws Exception {
+    void emptyChunkExtensionHasNoOutcomes() throws InterruptedException {
         final Queue q;
         final Chunk empty;
         final Extension ext;
@@ -76,7 +70,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("extend는 리스를 지금부터 d 뒤로 바꾸고 새 기한과 메시지별 OK를 돌려준다 — extension Sets Deadline From Current Time")
-    void extensionSetsDeadlineFromCurrentTime() throws Exception {
+    void extensionSetsDeadlineFromCurrentTime() throws InterruptedException {
         final Queue q;
         final Chunk c;
         final Extension ext;
@@ -93,7 +87,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("extend는 리스를 지금부터 d 뒤로 바꾸고 새 기한과 메시지별 OK를 돌려준다 — extension Returns Successful Results")
-    void extensionReturnsSuccessfulResults() throws Exception {
+    void extensionReturnsSuccessfulResults() throws InterruptedException {
         final Queue q;
         final Chunk c;
         final Extension ext;
@@ -109,7 +103,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("extend는 리스를 지금부터 d 뒤로 바꾸고 새 기한과 메시지별 OK를 돌려준다 — extension Returns Results For All Messages")
-    void extensionReturnsResultsForAllMessages() throws Exception {
+    void extensionReturnsResultsForAllMessages() throws InterruptedException {
         final Queue q;
         final List<MessageId> ids;
         final Chunk c;
@@ -127,7 +121,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("extend는 리스를 지금부터 d 뒤로 바꾸고 새 기한과 메시지별 OK를 돌려준다 — extended Messages Stay Leased Before Deadline")
-    void extendedMessagesStayLeasedBeforeDeadline() throws Exception {
+    void extendedMessagesStayLeasedBeforeDeadline() throws InterruptedException {
         final Queue q;
         final Chunk c;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
@@ -142,7 +136,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("extend는 리스를 지금부터 d 뒤로 바꾸고 새 기한과 메시지별 OK를 돌려준다 — extension Preserves Leased Counts")
-    void extensionPreservesLeasedCounts() throws Exception {
+    void extensionPreservesLeasedCounts() throws InterruptedException {
         final Queue q;
         final Chunk c;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
@@ -157,7 +151,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("extend는 리스를 지금부터 d 뒤로 바꾸고 새 기한과 메시지별 OK를 돌려준다 — extended Messages Redeliver At Deadline")
-    void extendedMessagesRedeliverAtDeadline() throws Exception {
+    void extendedMessagesRedeliverAtDeadline() throws InterruptedException {
         final Queue q;
         final Chunk c;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
@@ -173,7 +167,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("같은 연장을 다시 해도 안전하다 — repeating Extension Returns Same Result")
-    void repeatingExtensionReturnsSameResult() throws Exception {
+    void repeatingExtensionReturnsSameResult() throws InterruptedException {
         final Queue q;
         final Chunk c;
         final Extension first;
@@ -188,7 +182,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("같은 연장을 다시 해도 안전하다 — repeating Extension Returns Successful Outcomes")
-    void repeatingExtensionReturnsSuccessfulOutcomes() throws Exception {
+    void repeatingExtensionReturnsSuccessfulOutcomes() throws InterruptedException {
         final Queue q;
         final Chunk c;
         final Extension again;
@@ -202,7 +196,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("같은 연장을 다시 해도 안전하다 — repeating Extension Preserves Leased Counts")
-    void repeatingExtensionPreservesLeasedCounts() throws Exception {
+    void repeatingExtensionPreservesLeasedCounts() throws InterruptedException {
         final Queue q;
         final Chunk c;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
@@ -215,7 +209,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("같은 연장을 다시 해도 안전하다 — repeating Extension Still Allows Settlement")
-    void repeatingExtensionStillAllowsSettlement() throws Exception {
+    void repeatingExtensionStillAllowsSettlement() throws InterruptedException {
         final Queue q;
         final Chunk c;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
@@ -228,7 +222,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("기한이 지났어도 아무도 다시 꺼내지 않았다면 원래 리스의 정산과 연장은 OK다 — expired Lease Can Be Extended")
-    void expiredLeaseCanBeExtended() throws Exception {
+    void expiredLeaseCanBeExtended() throws InterruptedException {
         final Queue q;
         final Chunk c;
         final Extension ext;
@@ -243,7 +237,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("기한이 지났어도 아무도 다시 꺼내지 않았다면 원래 리스의 정산과 연장은 OK다 — expired Lease Remains Leased After Extension")
-    void expiredLeaseRemainsLeasedAfterExtension() throws Exception {
+    void expiredLeaseRemainsLeasedAfterExtension() throws InterruptedException {
         final Queue q;
         final Chunk c;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
@@ -257,7 +251,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("기한이 지났어도 아무도 다시 꺼내지 않았다면 원래 리스의 정산과 연장은 OK다 — extended Lease Can Be Settled")
-    void extendedLeaseCanBeSettled() throws Exception {
+    void extendedLeaseCanBeSettled() throws InterruptedException {
         final Queue q;
         final Chunk c;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
@@ -271,7 +265,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("기한이 지났어도 아무도 다시 꺼내지 않았다면 원래 리스의 정산과 연장은 OK다 — settlement Removes Messages")
-    void settlementRemovesMessages() throws Exception {
+    void settlementRemovesMessages() throws InterruptedException {
         final Queue q;
         final Chunk c;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
@@ -286,7 +280,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("단일 활성 큐에서는 기한이 지난 리스의 연장이 STALE이고 리스를 되살리지 않는다 — single Active Expired Lease Redelivers")
-    void singleActiveExpiredLeaseRedelivers() throws Exception {
+    void singleActiveExpiredLeaseRedelivers() throws InterruptedException {
         final Queue q;
         final List<MessageId> ids;
         final Chunk first;
@@ -305,7 +299,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("단일 활성 큐에서는 기한이 지난 리스의 연장이 STALE이고 리스를 되살리지 않는다 — single Active Late Extension Is Stale")
-    void singleActiveLateExtensionIsStale() throws Exception {
+    void singleActiveLateExtensionIsStale() throws InterruptedException {
         final Queue q;
         final List<MessageId> ids;
         final Chunk first;
@@ -323,7 +317,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("단일 활성 큐에서는 기한이 지난 리스의 연장이 STALE이고 리스를 되살리지 않는다 — single Active Late Extension Preserves Counts")
-    void singleActiveLateExtensionPreservesCounts() throws Exception {
+    void singleActiveLateExtensionPreservesCounts() throws InterruptedException {
         final Queue q;
         final Chunk first;
         q = this.open(Duration.ofSeconds(10L))
@@ -339,7 +333,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("단일 활성 큐에서는 기한이 지난 리스의 연장이 STALE이고 리스를 되살리지 않는다 — second Lease Can Be Settled After Stale Extension")
-    void secondLeaseCanBeSettledAfterStaleExtension() throws Exception {
+    void secondLeaseCanBeSettledAfterStaleExtension() throws InterruptedException {
         final Queue q;
         final Chunk first;
         final Chunk second;
@@ -356,7 +350,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("단일 활성 큐에서는 기한이 지난 리스의 연장이 STALE이고 리스를 되살리지 않는다 — stale Extension Does Not Revive Lease")
-    void staleExtensionDoesNotReviveLease() throws Exception {
+    void staleExtensionDoesNotReviveLease() throws InterruptedException {
         final Queue q;
         final List<MessageId> ids;
         final Chunk first;
@@ -377,7 +371,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("다른 컨슈머가 다시 꺼간 메시지에 대한 늦은 정산과 연장은 STALE이고 효력이 없다 — refetched Messages Are Redelivered")
-    void refetchedMessagesAreRedelivered() throws Exception {
+    void refetchedMessagesAreRedelivered() throws InterruptedException {
         final Queue q;
         final List<MessageId> ids;
         final Chunk slow;
@@ -396,7 +390,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
     @Test
     @DisplayName(
             "다른 컨슈머가 다시 꺼간 메시지에 대한 늦은 정산과 연장은 STALE이고 효력이 없다 — old Lease Settlement Is Stale For Redelivered Message")
-    void oldLeaseSettlementIsStaleForRedeliveredMessage() throws Exception {
+    void oldLeaseSettlementIsStaleForRedeliveredMessage() throws InterruptedException {
         final Queue q;
         final List<MessageId> ids;
         final Chunk slow;
@@ -414,7 +408,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("다른 컨슈머가 다시 꺼간 메시지에 대한 늦은 정산과 연장은 STALE이고 효력이 없다 — old Lease Settlement Acknowledges Other Message")
-    void oldLeaseSettlementAcknowledgesOtherMessage() throws Exception {
+    void oldLeaseSettlementAcknowledgesOtherMessage() throws InterruptedException {
         final Queue q;
         final List<MessageId> ids;
         final Chunk slow;
@@ -432,7 +426,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("다른 컨슈머가 다시 꺼간 메시지에 대한 늦은 정산과 연장은 STALE이고 효력이 없다 — old Lease Extension Is Stale")
-    void oldLeaseExtensionIsStale() throws Exception {
+    void oldLeaseExtensionIsStale() throws InterruptedException {
         final Queue q;
         final List<MessageId> ids;
         final Chunk slow;
@@ -450,7 +444,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("다른 컨슈머가 다시 꺼간 메시지에 대한 늦은 정산과 연장은 STALE이고 효력이 없다 — old Lease Operations Preserve Current Lease")
-    void oldLeaseOperationsPreserveCurrentLease() throws Exception {
+    void oldLeaseOperationsPreserveCurrentLease() throws InterruptedException {
         final Queue q;
         final Chunk slow;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
@@ -465,7 +459,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("다른 컨슈머가 다시 꺼간 메시지에 대한 늦은 정산과 연장은 STALE이고 효력이 없다 — current Lease Can Be Settled")
-    void currentLeaseCanBeSettled() throws Exception {
+    void currentLeaseCanBeSettled() throws InterruptedException {
         final Queue q;
         final Chunk slow;
         final Chunk fast;
@@ -481,7 +475,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("ACK한 메시지를 같은 리스로 다시 연장하면 STALE이다 — acknowledged Message Extension Is Stale")
-    void acknowledgedMessageExtensionIsStale() throws Exception {
+    void acknowledgedMessageExtensionIsStale() throws InterruptedException {
         final Queue q;
         final Chunk c;
         q = this.open().declare("q", QueueOptions.defaults());
@@ -493,7 +487,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("ACK한 메시지를 같은 리스로 다시 연장하면 STALE이다 — acknowledged Message Extension Does Not Restore Lease")
-    void acknowledgedMessageExtensionDoesNotRestoreLease() throws Exception {
+    void acknowledgedMessageExtensionDoesNotRestoreLease() throws InterruptedException {
         final Queue q;
         final MessageId id;
         final Chunk c;
@@ -510,14 +504,14 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
     @DisplayName("다른 큐의 청크로 정산하거나 연장하면 IllegalArgumentException이고 원래 큐의 리스는 그대로다 — check 1")
     void
             ifYouSettleOrExtendWithAChunkFromAnotherQueueAnIllegalArgumentExceptionIsThrownAndTheLeaseOfTheOriginalQueueRemainsUnchangedCheck1()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue a;
         final Queue b;
         final Chunk fromA;
         final Chunk emptyFromB;
         final Settlement emptySettlement;
         final Throwable assertionValue1;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             a = smq.declare("a", QueueOptions.defaults());
             b = smq.declare("b", QueueOptions.defaults());
             a.publish(msg("x"));
@@ -542,14 +536,14 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
     @DisplayName("다른 큐의 청크로 정산하거나 연장하면 IllegalArgumentException이고 원래 큐의 리스는 그대로다 — check 2")
     void
             ifYouSettleOrExtendWithAChunkFromAnotherQueueAnIllegalArgumentExceptionIsThrownAndTheLeaseOfTheOriginalQueueRemainsUnchangedCheck2()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue a;
         final Queue b;
         final Chunk fromA;
         final Chunk emptyFromB;
         final Settlement emptySettlement;
         final Throwable assertionValue2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             a = smq.declare("a", QueueOptions.defaults());
             b = smq.declare("b", QueueOptions.defaults());
             a.publish(msg("x"));
@@ -574,14 +568,14 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
     @DisplayName("다른 큐의 청크로 정산하거나 연장하면 IllegalArgumentException이고 원래 큐의 리스는 그대로다 — check 3")
     void
             ifYouSettleOrExtendWithAChunkFromAnotherQueueAnIllegalArgumentExceptionIsThrownAndTheLeaseOfTheOriginalQueueRemainsUnchangedCheck3()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue a;
         final Queue b;
         final Chunk fromA;
         final Chunk emptyFromB;
         final Settlement emptySettlement;
         final Throwable assertionValue3;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             a = smq.declare("a", QueueOptions.defaults());
             b = smq.declare("b", QueueOptions.defaults());
             a.publish(msg("x"));
@@ -606,14 +600,14 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
     @DisplayName("다른 큐의 청크로 정산하거나 연장하면 IllegalArgumentException이고 원래 큐의 리스는 그대로다 — check 4")
     void
             ifYouSettleOrExtendWithAChunkFromAnotherQueueAnIllegalArgumentExceptionIsThrownAndTheLeaseOfTheOriginalQueueRemainsUnchangedCheck4()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue a;
         final Queue b;
         final Chunk fromA;
         final Chunk emptyFromB;
         final Settlement emptySettlement;
         final Throwable assertionValue4;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             a = smq.declare("a", QueueOptions.defaults());
             b = smq.declare("b", QueueOptions.defaults());
             a.publish(msg("x"));
@@ -638,7 +632,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
     @DisplayName("다른 큐의 청크로 정산하거나 연장하면 IllegalArgumentException이고 원래 큐의 리스는 그대로다 — check 5")
     void
             ifYouSettleOrExtendWithAChunkFromAnotherQueueAnIllegalArgumentExceptionIsThrownAndTheLeaseOfTheOriginalQueueRemainsUnchangedCheck5()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue a;
         final Queue b;
         final Chunk fromA;
@@ -646,7 +640,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
         final Settlement emptySettlement;
         final QueueCounts assertionValue5Argument1;
         final QueueCounts assertionValue5Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             a = smq.declare("a", QueueOptions.defaults());
             b = smq.declare("b", QueueOptions.defaults());
             a.publish(msg("x"));
@@ -672,7 +666,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
     @DisplayName("다른 큐의 청크로 정산하거나 연장하면 IllegalArgumentException이고 원래 큐의 리스는 그대로다 — check 6")
     void
             ifYouSettleOrExtendWithAChunkFromAnotherQueueAnIllegalArgumentExceptionIsThrownAndTheLeaseOfTheOriginalQueueRemainsUnchangedCheck6()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue a;
         final Queue b;
         final Chunk fromA;
@@ -680,7 +674,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
         final Settlement emptySettlement;
         final QueueCounts assertionValue6Argument1;
         final QueueCounts assertionValue6Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             a = smq.declare("a", QueueOptions.defaults());
             b = smq.declare("b", QueueOptions.defaults());
             a.publish(msg("x"));
@@ -706,14 +700,14 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
     @DisplayName("다른 큐의 청크로 정산하거나 연장하면 IllegalArgumentException이고 원래 큐의 리스는 그대로다 — check 7")
     void
             ifYouSettleOrExtendWithAChunkFromAnotherQueueAnIllegalArgumentExceptionIsThrownAndTheLeaseOfTheOriginalQueueRemainsUnchangedCheck7()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue a;
         final Queue b;
         final Chunk fromA;
         final Chunk emptyFromB;
         final Settlement emptySettlement;
         final boolean assertionValue7Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             a = smq.declare("a", QueueOptions.defaults());
             b = smq.declare("b", QueueOptions.defaults());
             a.publish(msg("x"));
@@ -734,12 +728,7 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
     }
 
     private static Throwable captureThrowable(final Executable executable) {
-        try {
-            executable.execute();
-            return new AssertionError("Expected an exception to be thrown");
-        } catch (Throwable t) {
-            return t;
-        }
+        return Assertions.assertThrows(Throwable.class, executable);
     }
 
     private static void evaluate(@Nullable final Object ignored) {}

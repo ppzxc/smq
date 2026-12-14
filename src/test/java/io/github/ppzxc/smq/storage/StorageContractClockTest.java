@@ -17,6 +17,7 @@ import java.time.InstantSource;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -61,7 +62,7 @@ abstract class StorageContractClockTest {
 
     @Test
     @DisplayName("발행은 lock 안에서 시각을 읽는다 — check 1")
-    void publishReadsTheClockInsideTheLockCheck1() throws Exception {
+    void publishReadsTheClockInsideTheLockCheck1() throws ExecutionException, InterruptedException, TimeoutException {
         final boolean assertionValue1Argument1;
         this.storage.declare("q", QueueOptions.defaults());
         this.afterLockWait(clock -> {
@@ -83,7 +84,7 @@ abstract class StorageContractClockTest {
 
     @Test
     @DisplayName("발행은 lock 안에서 시각을 읽는다 — check 2")
-    void publishReadsTheClockInsideTheLockCheck2() throws Exception {
+    void publishReadsTheClockInsideTheLockCheck2() throws ExecutionException, InterruptedException, TimeoutException {
         final Instant assertionValue2Argument1;
         final Instant assertionValue2Argument2;
         this.storage.declare("q", QueueOptions.defaults());
@@ -107,7 +108,8 @@ abstract class StorageContractClockTest {
 
     @Test
     @DisplayName("꺼내기는 lock 안에서 시각을 읽는다")
-    void theFetchOperationReadsTheTimestampWithinTheLock() throws Exception {
+    void theFetchOperationReadsTheTimestampWithinTheLock()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final PullResult result;
         this.storage.declare("q", QueueOptions.defaults());
         this.storage.publish("q", List.of(message(1)), InstantSource.fixed(T0));
@@ -518,7 +520,8 @@ abstract class StorageContractClockTest {
 
     @Test
     @DisplayName("정산은 lock 안에서 시각을 읽는다 — check 1")
-    void settlementReadsTheTimestampWithinTheLockCheck1() throws Exception {
+    void settlementReadsTheTimestampWithinTheLockCheck1()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final MessageId id;
         final PullResult pulled;
         final boolean assertionValue1Argument1;
@@ -545,7 +548,8 @@ abstract class StorageContractClockTest {
 
     @Test
     @DisplayName("정산은 lock 안에서 시각을 읽는다 — check 2")
-    void settlementReadsTheTimestampWithinTheLockCheck2() throws Exception {
+    void settlementReadsTheTimestampWithinTheLockCheck2()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final MessageId id;
         final PullResult pulled;
         final MessageId assertionValue2Argument2;
@@ -570,7 +574,8 @@ abstract class StorageContractClockTest {
         Assertions.assertEquals(id, assertionValue2Argument2, "Message ID should match the expected value.");
     }
 
-    private <T> T afterLockWait(final Function<InstantSource, T> operation) throws Exception {
+    private <T> T afterLockWait(final Function<InstantSource, T> operation)
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicInteger reads;

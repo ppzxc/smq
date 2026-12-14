@@ -1,5 +1,7 @@
 package io.github.ppzxc.smq;
 
+import static io.github.ppzxc.smq.TypeCasts.requireType;
+
 import io.github.ppzxc.smq.testing.ClosedOperation;
 import io.github.ppzxc.smq.testing.InvalidPull;
 import java.time.Duration;
@@ -29,21 +31,15 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
         batch.add(msg("a"));
         batch.add(null);
         batch.add(msg("c"));
-        try {
-            queue.publish(batch);
-            return Long.MAX_VALUE;
-        } catch (RuntimeException expected) {
-            if (!(expected instanceof NullPointerException)) {
-                throw expected;
-            }
-            return queue.counts().ready();
-        }
+        Assertions.assertThrows(
+                NullPointerException.class, () -> queue.publish(batch), "Publishing a null batch element should fail.");
+        return queue.counts().ready();
     }
 
     @Test
     @DisplayName("닫힌 뒤 큐 선언은 실패한다")
     void queueDeclarationFailsAfterClosing() {
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             smq.close();
             Assertions.assertThrows(
                     IllegalStateException.class,
@@ -55,13 +51,13 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @ParameterizedTest
     @EnumSource(ClosedOperation.class)
     @DisplayName("닫힌 뒤 조회와 큐 연산은 실패한다")
-    void afterClosingQueryAndQueueOperationsFail(final ClosedOperation operation) throws Exception {
+    void afterClosingQueryAndQueueOperationsFail(final ClosedOperation operation) throws InterruptedException {
         final Queue q;
         final Chunk chunk;
         final Chunk empty;
         final Executable call;
         final Class<? extends RuntimeException> expected;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             q = smq.declare("q", QueueOptions.defaults());
             q.publish(msg("a"));
             chunk = q.pull(1, Duration.ZERO);
@@ -93,7 +89,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("매우 긴 대기에도 메시지를 꺼낸다")
-    void retrievesMessagesEvenAfterAVeryLongWait() throws Exception {
+    void retrievesMessagesEvenAfterAVeryLongWait() throws InterruptedException {
         final Queue q;
         q = this.open().declare("long-wait", QueueOptions.defaults());
         q.publish(msg("ready"));
@@ -105,7 +101,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("counts는 준비 메시지 개수를 돌려준다 — before publish")
-    void readyCountIsZeroBeforePublish() throws Exception {
+    void readyCountIsZeroBeforePublish() throws InterruptedException {
         final Queue q;
         q = this.open().declare("q", QueueOptions.defaults());
         Assertions.assertEquals(0L, q.counts().ready(), "Ready should match the expected value.");
@@ -115,7 +111,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("counts는 준비 메시지 개수를 돌려준다 — after publish")
-    void readyCountIncludesPublishedMessages() throws Exception {
+    void readyCountIncludesPublishedMessages() throws InterruptedException {
         final Queue q;
         q = this.open().declare("q", QueueOptions.defaults());
         q.publish(List.of(msg("a"), msg("b"), msg("c")));
@@ -125,7 +121,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("counts는 준비 메시지 개수를 돌려준다 — after pull")
-    void readyCountExcludesPulledMessages() throws Exception {
+    void readyCountExcludesPulledMessages() throws InterruptedException {
         final Queue q;
         q = this.open().declare("q", QueueOptions.defaults());
         q.publish(List.of(msg("a"), msg("b"), msg("c")));
@@ -135,10 +131,10 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("큐마다 메시지가 분리된다 — other Queue Has No Ready Messages")
-    void otherQueueHasNoReadyMessages() throws Exception {
+    void otherQueueHasNoReadyMessages() {
         final Queue a;
         final Queue b;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             a = smq.declare("a", QueueOptions.defaults());
             b = smq.declare("b", QueueOptions.defaults());
             a.publish(msg("x"));
@@ -148,10 +144,10 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("큐마다 메시지가 분리된다 — other Queue Does Not Deliver Published Message")
-    void otherQueueDoesNotDeliverPublishedMessage() throws Exception {
+    void otherQueueDoesNotDeliverPublishedMessage() throws InterruptedException {
         final Queue a;
         final Queue b;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             a = smq.declare("a", QueueOptions.defaults());
             b = smq.declare("b", QueueOptions.defaults());
             a.publish(msg("x"));
@@ -161,10 +157,10 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("큐마다 메시지가 분리된다 — published Message Remains In Its Own Queue")
-    void publishedMessageRemainsInItsOwnQueue() throws Exception {
+    void publishedMessageRemainsInItsOwnQueue() throws InterruptedException {
         final Queue a;
         final Queue b;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             a = smq.declare("a", QueueOptions.defaults());
             b = smq.declare("b", QueueOptions.defaults());
             a.publish(msg("x"));
@@ -220,7 +216,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("100년보다 긴 pull 리스는 거부한다")
-    void pullLeaseLongerThanCenturyIsRejected() throws Exception {
+    void pullLeaseLongerThanCenturyIsRejected() {
         final Queue q;
         q = this.open(century()).declare("limits", QueueOptions.defaults());
         q.publish(msg("ready"));
@@ -267,7 +263,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("없는 queue 조회는 QueueNotFoundException이다")
     void missingQueueLookupThrows() {
-        try (Smq smq = this.declaredQueueManager()) {
+        try (Smq smq = this.declaredQueueManager(); ) {
             Assertions.assertThrows(
                     QueueNotFoundException.class, () -> smq.queue("missing"), "A missing queue lookup should fail.");
         }
@@ -317,7 +313,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("payload와 헤더가 그대로 전달된다 — published Payload Is Preserved")
-    void publishedPayloadIsPreserved() throws Exception {
+    void publishedPayloadIsPreserved() throws InterruptedException {
         final Queue q;
         final byte[] payload;
         final Map<String, String> headers;
@@ -332,7 +328,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("payload와 헤더가 그대로 전달된다 — published Headers Are Preserved")
-    void publishedHeadersArePreserved() throws Exception {
+    void publishedHeadersArePreserved() throws InterruptedException {
         final Queue q;
         final byte[] payload;
         final Map<String, String> headers;
@@ -378,7 +374,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("FIFO 순서는 발행 순서와 배치 경계를 넘어 유지된다")
-    void fifoOrderFollowsPublishOrderAcrossBatches() throws Exception {
+    void fifoOrderFollowsPublishOrderAcrossBatches() throws InterruptedException {
         final Queue q;
         final List<String> got;
         q = this.open().declare("q", QueueOptions.defaults());
@@ -403,7 +399,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @MethodSource("invalidQueueNames")
     @DisplayName("잘못된 이름으로 큐를 선언할 수 없다")
     void invalidQueueNamesCannotBeDeclared(final String name) {
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             Assertions.assertThrows(
                     IllegalArgumentException.class,
                     () -> smq.declare(name, QueueOptions.defaults()),
@@ -415,7 +411,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @MethodSource("invalidQueueNames")
     @DisplayName("잘못된 이름으로 큐를 조회할 수 없다")
     void invalidQueueNamesCannotBeLookedUp(final String name) {
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             Assertions.assertThrows(
                     IllegalArgumentException.class,
                     () -> smq.queue(name),
@@ -429,7 +425,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     void invalidPullArgumentsAreRejected(final InvalidPull invalid) {
         final Queue q;
         final Executable call;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             q = smq.declare("q", QueueOptions.defaults());
             call = switch (invalid) {
                 case ZERO_COUNT -> () -> q.pull(0, Duration.ZERO);
@@ -459,11 +455,11 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("같은 옵션으로 여러 번 선언해도 아무 일이 없다 — redeclared Queue Retains Options")
-    void redeclaredQueueRetainsOptions() throws Exception {
+    void redeclaredQueueRetainsOptions() {
         final QueueOptions options;
         final Queue first;
         final Queue again;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             smq.declare("orders.dead", QueueOptions.defaults());
             options = QueueOptions.defaults().maxDeliveries(5, "orders.dead");
             first = smq.declare("orders", options);
@@ -475,10 +471,10 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("같은 옵션으로 여러 번 선언해도 아무 일이 없다 — lookup After Redeclaration Retains Options")
-    void lookupAfterRedeclarationRetainsOptions() throws Exception {
+    void lookupAfterRedeclarationRetainsOptions() {
         final QueueOptions options;
         final Queue first;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             smq.declare("orders.dead", QueueOptions.defaults());
             options = QueueOptions.defaults().maxDeliveries(5, "orders.dead");
             first = smq.declare("orders", options);
@@ -490,11 +486,11 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("같은 옵션으로 여러 번 선언해도 아무 일이 없다 — redeclaration Preserves Messages")
-    void redeclarationPreservesMessages() throws Exception {
+    void redeclarationPreservesMessages() {
         final QueueOptions options;
         final Queue first;
         final Queue again;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             smq.declare("orders.dead", QueueOptions.defaults());
             options = QueueOptions.defaults().maxDeliveries(5, "orders.dead");
             first = smq.declare("orders", options);
@@ -511,7 +507,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
         final QueueOptions existing;
         final QueueOptions requested;
         final QueueDeclarationConflictException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             smq.declare("dead", QueueOptions.defaults());
             existing = QueueOptions.defaults().maxDeliveries(3, "dead");
             requested = QueueOptions.defaults().maxDeliveries(5, "dead");
@@ -521,7 +517,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
                     QueueDeclarationConflictException.class,
                     assertionValue6,
                     "Declare should throw QueueDeclarationConflictException.");
-            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue6;
+            e = requireType(assertionValue6, QueueDeclarationConflictException.class);
             final var assertionValue4Argument2 = e.queue();
             evaluatePmdArgument(assertionValue4Argument2);
             final var assertionValue3Argument2 = e.existing();
@@ -540,13 +536,13 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
         final QueueOptions existing;
         final QueueOptions requested;
         final QueueDeclarationConflictException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             smq.declare("dead", QueueOptions.defaults());
             existing = QueueOptions.defaults().maxDeliveries(3, "dead");
             requested = QueueOptions.defaults().maxDeliveries(5, "dead");
             smq.declare("orders", existing);
             final var assertionValue6 = captureThrowable(() -> smq.declare("orders", requested));
-            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue6;
+            e = requireType(assertionValue6, QueueDeclarationConflictException.class);
             Assertions.assertInstanceOf(SmqException.class, e, "Value should be an instance of SmqException.");
             final var assertionValue4Argument2 = e.queue();
             evaluatePmdArgument(assertionValue4Argument2);
@@ -566,13 +562,13 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
         final QueueOptions existing;
         final QueueOptions requested;
         final QueueDeclarationConflictException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             smq.declare("dead", QueueOptions.defaults());
             existing = QueueOptions.defaults().maxDeliveries(3, "dead");
             requested = QueueOptions.defaults().maxDeliveries(5, "dead");
             smq.declare("orders", existing);
             final var assertionValue6 = captureThrowable(() -> smq.declare("orders", requested));
-            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue6;
+            e = requireType(assertionValue6, QueueDeclarationConflictException.class);
             final var assertionValue4Argument2 = e.queue();
             Assertions.assertEquals("orders", assertionValue4Argument2, "Queue should match the expected value.");
             final var assertionValue3Argument2 = e.existing();
@@ -591,13 +587,13 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
         final QueueOptions existing;
         final QueueOptions requested;
         final QueueDeclarationConflictException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             smq.declare("dead", QueueOptions.defaults());
             existing = QueueOptions.defaults().maxDeliveries(3, "dead");
             requested = QueueOptions.defaults().maxDeliveries(5, "dead");
             smq.declare("orders", existing);
             final var assertionValue6 = captureThrowable(() -> smq.declare("orders", requested));
-            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue6;
+            e = requireType(assertionValue6, QueueDeclarationConflictException.class);
             final var assertionValue4Argument2 = e.queue();
             evaluatePmdArgument(assertionValue4Argument2);
             final var assertionValue3Argument2 = e.existing();
@@ -616,13 +612,13 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
         final QueueOptions existing;
         final QueueOptions requested;
         final QueueDeclarationConflictException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             smq.declare("dead", QueueOptions.defaults());
             existing = QueueOptions.defaults().maxDeliveries(3, "dead");
             requested = QueueOptions.defaults().maxDeliveries(5, "dead");
             smq.declare("orders", existing);
             final var assertionValue6 = captureThrowable(() -> smq.declare("orders", requested));
-            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue6;
+            e = requireType(assertionValue6, QueueDeclarationConflictException.class);
             final var assertionValue4Argument2 = e.queue();
             evaluatePmdArgument(assertionValue4Argument2);
             final var assertionValue3Argument2 = e.existing();
@@ -641,13 +637,13 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
         final QueueOptions existing;
         final QueueOptions requested;
         final QueueDeclarationConflictException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             smq.declare("dead", QueueOptions.defaults());
             existing = QueueOptions.defaults().maxDeliveries(3, "dead");
             requested = QueueOptions.defaults().maxDeliveries(5, "dead");
             smq.declare("orders", existing);
             final var assertionValue6 = captureThrowable(() -> smq.declare("orders", requested));
-            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue6;
+            e = requireType(assertionValue6, QueueDeclarationConflictException.class);
             final var assertionValue4Argument2 = e.queue();
             evaluatePmdArgument(assertionValue4Argument2);
             final var assertionValue3Argument2 = e.existing();
@@ -697,7 +693,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @DisplayName("최대 전달 횟수를 지정하지 않은 큐는 무제한이다")
     void declaredDeadLetterQueueHasUnlimitedDeliveriesByDefault() {
         final Queue q;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             smq.declare("dead", QueueOptions.defaults());
             q = smq.declare("orders", QueueOptions.defaults().deadLetterQueue("dead"));
             Assertions.assertTrue(
@@ -708,7 +704,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("최대 전달 횟수를 지정하지 않아도 dead letter 큐는 저장된다")
     void declaredQueueRetainsDeadLetterWithoutDeliveryLimit() {
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             smq.declare("dead", QueueOptions.defaults());
             smq.declare("orders", QueueOptions.defaults().deadLetterQueue("dead"));
             Assertions.assertEquals(
@@ -723,7 +719,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     void
             designatingYourselfAsADeadLetterQueueResultsInAnErrorAndDesignatingANonExistentQueueResultsInADeclarationError() {
         final QueueNotFoundException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             final var assertionValue5 = captureThrowable(
                     () -> smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders")));
             Assertions.assertInstanceOf(
@@ -733,7 +729,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
             evaluatePmdArgument(assertionValue4);
             final var assertionValue3 = captureThrowable(
                     () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
-            e = (QueueNotFoundException) (QueueNotFoundException) assertionValue3;
+            e = requireType(assertionValue3, QueueNotFoundException.class);
             final var assertionValue2Argument2 = e.queue();
             evaluatePmdArgument(assertionValue2Argument2);
             final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
@@ -746,7 +742,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     void
             designatingYourselfAsADeadLetterQueueResultsInAnErrorAndDesignatingANonExistentQueueResultsInADeclarationErrorCheck2() {
         final QueueNotFoundException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             final var assertionValue5 = captureThrowable(
                     () -> smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders")));
             evaluatePmdArgument(assertionValue5);
@@ -756,7 +752,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
                     IllegalArgumentException.class, assertionValue4, "Declare should throw IllegalArgumentException.");
             final var assertionValue3 = captureThrowable(
                     () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
-            e = (QueueNotFoundException) (QueueNotFoundException) assertionValue3;
+            e = requireType(assertionValue3, QueueNotFoundException.class);
             final var assertionValue2Argument2 = e.queue();
             evaluatePmdArgument(assertionValue2Argument2);
             final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
@@ -769,7 +765,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     void
             designatingYourselfAsADeadLetterQueueResultsInAnErrorAndDesignatingANonExistentQueueResultsInADeclarationErrorCheck3() {
         final QueueNotFoundException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             final var assertionValue5 = captureThrowable(
                     () -> smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders")));
             evaluatePmdArgument(assertionValue5);
@@ -780,7 +776,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
                     () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
             Assertions.assertInstanceOf(
                     QueueNotFoundException.class, assertionValue3, "Declare should throw QueueNotFoundException.");
-            e = (QueueNotFoundException) (QueueNotFoundException) assertionValue3;
+            e = requireType(assertionValue3, QueueNotFoundException.class);
             final var assertionValue2Argument2 = e.queue();
             evaluatePmdArgument(assertionValue2Argument2);
             final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
@@ -793,7 +789,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     void
             designatingYourselfAsADeadLetterQueueResultsInAnErrorAndDesignatingANonExistentQueueResultsInADeclarationErrorCheck4() {
         final QueueNotFoundException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             final var assertionValue5 = captureThrowable(
                     () -> smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders")));
             evaluatePmdArgument(assertionValue5);
@@ -802,7 +798,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
             evaluatePmdArgument(assertionValue4);
             final var assertionValue3 = captureThrowable(
                     () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
-            e = (QueueNotFoundException) (QueueNotFoundException) assertionValue3;
+            e = requireType(assertionValue3, QueueNotFoundException.class);
             final var assertionValue2Argument2 = e.queue();
             Assertions.assertEquals("missing", assertionValue2Argument2, "Queue should match the expected value.");
             final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
@@ -815,7 +811,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     void
             designatingYourselfAsADeadLetterQueueResultsInAnErrorAndDesignatingANonExistentQueueResultsInADeclarationErrorCheck5() {
         final QueueNotFoundException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             final var assertionValue5 = captureThrowable(
                     () -> smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders")));
             evaluatePmdArgument(assertionValue5);
@@ -824,7 +820,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
             evaluatePmdArgument(assertionValue4);
             final var assertionValue3 = captureThrowable(
                     () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
-            e = (QueueNotFoundException) (QueueNotFoundException) assertionValue3;
+            e = requireType(assertionValue3, QueueNotFoundException.class);
             final var assertionValue2Argument2 = e.queue();
             evaluatePmdArgument(assertionValue2Argument2);
             final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
@@ -839,7 +835,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             single = QueueOptions.defaults().singleActiveConsumer(true);
             q = smq.declare("ordered", single);
             final var assertionValue7Argument1 = q.options().singleActiveConsumer();
@@ -849,7 +845,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
             final var assertionValue5Argument2 = smq.declare("ordered", single).options();
             evaluatePmdArgument(assertionValue5Argument2);
             final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+            e = requireType(assertionValue4, QueueDeclarationConflictException.class);
             final var assertionValue3Argument2 = e.existing();
             evaluatePmdArgument(assertionValue3Argument2);
             final var assertionValue2Argument1 =
@@ -866,7 +862,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             single = QueueOptions.defaults().singleActiveConsumer(true);
             q = smq.declare("ordered", single);
             final var assertionValue7Argument1 = q.options().singleActiveConsumer();
@@ -876,7 +872,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
             final var assertionValue5Argument2 = smq.declare("ordered", single).options();
             evaluatePmdArgument(assertionValue5Argument2);
             final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+            e = requireType(assertionValue4, QueueDeclarationConflictException.class);
             final var assertionValue3Argument2 = e.existing();
             evaluatePmdArgument(assertionValue3Argument2);
             final var assertionValue2Argument1 =
@@ -893,7 +889,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             single = QueueOptions.defaults().singleActiveConsumer(true);
             q = smq.declare("ordered", single);
             final var assertionValue7Argument1 = q.options().singleActiveConsumer();
@@ -903,7 +899,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
             final var assertionValue5Argument2 = smq.declare("ordered", single).options();
             Assertions.assertEquals(single, assertionValue5Argument2, "Options should match the expected value.");
             final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+            e = requireType(assertionValue4, QueueDeclarationConflictException.class);
             final var assertionValue3Argument2 = e.existing();
             evaluatePmdArgument(assertionValue3Argument2);
             final var assertionValue2Argument1 =
@@ -920,7 +916,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             single = QueueOptions.defaults().singleActiveConsumer(true);
             q = smq.declare("ordered", single);
             final var assertionValue7Argument1 = q.options().singleActiveConsumer();
@@ -934,7 +930,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
                     QueueDeclarationConflictException.class,
                     assertionValue4,
                     "Declare should throw QueueDeclarationConflictException.");
-            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+            e = requireType(assertionValue4, QueueDeclarationConflictException.class);
             final var assertionValue3Argument2 = e.existing();
             evaluatePmdArgument(assertionValue3Argument2);
             final var assertionValue2Argument1 =
@@ -951,7 +947,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             single = QueueOptions.defaults().singleActiveConsumer(true);
             q = smq.declare("ordered", single);
             final var assertionValue7Argument1 = q.options().singleActiveConsumer();
@@ -961,7 +957,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
             final var assertionValue5Argument2 = smq.declare("ordered", single).options();
             evaluatePmdArgument(assertionValue5Argument2);
             final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+            e = requireType(assertionValue4, QueueDeclarationConflictException.class);
             final var assertionValue3Argument2 = e.existing();
             Assertions.assertEquals(single, assertionValue3Argument2, "Existing should match the expected value.");
             final var assertionValue2Argument1 =
@@ -978,7 +974,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             single = QueueOptions.defaults().singleActiveConsumer(true);
             q = smq.declare("ordered", single);
             final var assertionValue7Argument1 = q.options().singleActiveConsumer();
@@ -988,7 +984,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
             final var assertionValue5Argument2 = smq.declare("ordered", single).options();
             evaluatePmdArgument(assertionValue5Argument2);
             final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+            e = requireType(assertionValue4, QueueDeclarationConflictException.class);
             final var assertionValue3Argument2 = e.existing();
             evaluatePmdArgument(assertionValue3Argument2);
             final var assertionValue2Argument1 =
@@ -1005,7 +1001,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             single = QueueOptions.defaults().singleActiveConsumer(true);
             q = smq.declare("ordered", single);
             final var assertionValue7Argument1 = q.options().singleActiveConsumer();
@@ -1015,7 +1011,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
             final var assertionValue5Argument2 = smq.declare("ordered", single).options();
             evaluatePmdArgument(assertionValue5Argument2);
             final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+            e = requireType(assertionValue4, QueueDeclarationConflictException.class);
             final var assertionValue3Argument2 = e.existing();
             evaluatePmdArgument(assertionValue3Argument2);
             final var assertionValue2Argument1 =
@@ -1046,7 +1042,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("같은 큐를 두 번째 삭제하면 false를 반환한다")
     void deletingQueueAgainReturnsFalse() {
-        try (Smq smq = this.queueWithMessagesForDeletion()) {
+        try (Smq smq = this.queueWithMessagesForDeletion(); ) {
             smq.delete("orders");
             Assertions.assertFalse(smq.delete("orders"), "An absent queue should not be deleted.");
         }
@@ -1063,7 +1059,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("삭제한 큐를 조회하면 QueueNotFoundException이다")
     void deletedQueueCannotBeLookedUp() {
-        try (Smq smq = this.queueWithMessagesForDeletion()) {
+        try (Smq smq = this.queueWithMessagesForDeletion(); ) {
             smq.delete("orders");
             Assertions.assertThrows(
                     QueueNotFoundException.class, () -> smq.queue("orders"), "A deleted queue should not be found.");
@@ -1082,7 +1078,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("삭제한 큐를 다시 선언하면 메시지가 비어 있다")
     void redeclaredQueueStartsEmptyAfterDeletion() {
-        try (Smq smq = this.queueWithMessagesForDeletion()) {
+        try (Smq smq = this.queueWithMessagesForDeletion(); ) {
             smq.delete("orders");
             Assertions.assertEquals(
                     0L,
@@ -1111,7 +1107,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("참조 중인 dead letter 큐 삭제는 거부한다")
     void referencedDeadLetterQueueCannotBeDeleted() {
-        try (Smq smq = this.deadLetterReferenceScenario()) {
+        try (Smq smq = this.deadLetterReferenceScenario(); ) {
             Assertions.assertThrows(
                     QueueInUseException.class,
                     () -> smq.delete("dead"),
@@ -1151,7 +1147,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("참조된 dead letter 큐는 삭제 거부 뒤에도 존재한다")
     void referencedDeadLetterQueueRemainsAfterRejectedDeletion() {
-        try (Smq smq = this.deadLetterReferenceScenario()) {
+        try (Smq smq = this.deadLetterReferenceScenario(); ) {
             this.deleteReferencedDeadQueue(smq);
             Assertions.assertEquals("dead", smq.queue("dead").name(), "The referenced queue should remain.");
         }
@@ -1160,7 +1156,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("참조 큐를 지운 뒤 dead letter 큐도 삭제할 수 있다")
     void deadLetterQueueCanBeDeletedAfterRemovingReference() {
-        try (Smq smq = this.deadLetterReferenceScenario()) {
+        try (Smq smq = this.deadLetterReferenceScenario(); ) {
             smq.delete("orders");
             Assertions.assertTrue(smq.delete("dead"), "The unreferenced queue should be deleted.");
         }
@@ -1170,7 +1166,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @ValueSource(strings = {"b", "c"})
     @DisplayName("dead letter 큐 연쇄에서 참조 중인 큐는 지울 수 없다")
     void referencedDeadLetterQueueCannotBeDeleted(final String name) {
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             smq.declare("c", QueueOptions.defaults());
             smq.declare("b", QueueOptions.defaults().deadLetterQueue("c"));
             smq.declare("a", QueueOptions.defaults().deadLetterQueue("b"));
@@ -1183,7 +1179,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @ValueSource(strings = {"a", "b", "c"})
     @DisplayName("dead letter 큐 연쇄에서 참조를 제거한 큐는 지울 수 있다")
     void unreferencedDeadLetterQueueCanBeDeleted(final String name) {
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             smq.declare("c", QueueOptions.defaults());
             smq.declare("b", QueueOptions.defaults().deadLetterQueue("c"));
             smq.declare("a", QueueOptions.defaults().deadLetterQueue("b"));
@@ -1201,7 +1197,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @DisplayName("삭제한 큐의 핸들로 발행하거나 꺼내면 QueueNotFoundException — deleted Queue Rejects Publish")
     void deletedQueueRejectsPublish() {
         final Queue q;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             q = smq.declare("orders", QueueOptions.defaults());
             smq.delete("orders");
             Assertions.assertThrows(
@@ -1215,7 +1211,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @DisplayName("삭제한 큐의 핸들로 발행하거나 꺼내면 QueueNotFoundException — deleted Queue Rejects Pull")
     void deletedQueueRejectsPull() {
         final Queue q;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             q = smq.declare("orders", QueueOptions.defaults());
             smq.delete("orders");
             Assertions.assertThrows(
@@ -1229,7 +1225,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @DisplayName("삭제한 큐의 핸들로 발행하거나 꺼내면 QueueNotFoundException — deleted Queue Rejects Counts")
     void deletedQueueRejectsCounts() {
         final Queue q;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             q = smq.declare("orders", QueueOptions.defaults());
             smq.delete("orders");
             Assertions.assertThrows(
@@ -1240,13 +1236,13 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 1")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck1()
-            throws Exception {
+            throws InterruptedException {
         final Queue old;
         final Chunk oldChunk;
         final int assertionValue1Argument2;
         final Queue fresh;
         final Chunk freshChunk;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             old = smq.declare("orders", QueueOptions.defaults());
             old.publish(List.of(msg("old-1"), msg("old-2")));
             oldChunk = old.pull(10, Duration.ZERO);
@@ -1269,13 +1265,13 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 2")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck2()
-            throws Exception {
+            throws InterruptedException {
         final Queue old;
         final Chunk oldChunk;
         final Outcomes afterDelete;
         final Queue fresh;
         final Chunk freshChunk;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             old = smq.declare("orders", QueueOptions.defaults());
             old.publish(List.of(msg("old-1"), msg("old-2")));
             oldChunk = old.pull(10, Duration.ZERO);
@@ -1302,14 +1298,14 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 3")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck3()
-            throws Exception {
+            throws InterruptedException {
         final Queue old;
         final Chunk oldChunk;
         final Queue fresh;
         final QueueCounts assertionValue3Argument1;
         final QueueCounts assertionValue3Argument2;
         final Chunk freshChunk;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             old = smq.declare("orders", QueueOptions.defaults());
             old.publish(List.of(msg("old-1"), msg("old-2")));
             oldChunk = old.pull(10, Duration.ZERO);
@@ -1333,13 +1329,13 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 4")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck4()
-            throws Exception {
+            throws InterruptedException {
         final Queue old;
         final Chunk oldChunk;
         final Queue fresh;
         final Chunk freshChunk;
         final String assertionValue4Argument2;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             old = smq.declare("orders", QueueOptions.defaults());
             old.publish(List.of(msg("old-1"), msg("old-2")));
             oldChunk = old.pull(10, Duration.ZERO);
@@ -1362,13 +1358,13 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 5")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck5()
-            throws Exception {
+            throws InterruptedException {
         final Queue old;
         final Chunk oldChunk;
         final Queue fresh;
         final Chunk freshChunk;
         final Outcomes stale;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             old = smq.declare("orders", QueueOptions.defaults());
             old.publish(List.of(msg("old-1"), msg("old-2")));
             oldChunk = old.pull(10, Duration.ZERO);
@@ -1395,14 +1391,14 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 6")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck6()
-            throws Exception {
+            throws InterruptedException {
         final Queue old;
         final Chunk oldChunk;
         final Queue fresh;
         final Chunk freshChunk;
         final QueueCounts assertionValue6Argument1;
         final QueueCounts assertionValue6Argument2;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             old = smq.declare("orders", QueueOptions.defaults());
             old.publish(List.of(msg("old-1"), msg("old-2")));
             oldChunk = old.pull(10, Duration.ZERO);
@@ -1426,13 +1422,13 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 7")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck7()
-            throws Exception {
+            throws InterruptedException {
         final Queue old;
         final Chunk oldChunk;
         final Queue fresh;
         final Chunk freshChunk;
         final Outcome assertionValue7Argument2;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             old = smq.declare("orders", QueueOptions.defaults());
             old.publish(List.of(msg("old-1"), msg("old-2")));
             oldChunk = old.pull(10, Duration.ZERO);
@@ -1454,7 +1450,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("리스 기한 전에는 다시 꺼낼 수 없다")
-    void itCannotBeRetrievedBeforeTheLeasePeriodEnds() throws Exception {
+    void itCannotBeRetrievedBeforeTheLeasePeriodEnds() throws InterruptedException {
         final Queue q;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
         q.publish(msg("a"));
@@ -1465,7 +1461,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("리스가 만료된 메시지는 원래 id 자리로 돌아가 다시 꺼내지고 전달 횟수가 늘어난다 — expired Lease First Pull Starts At Delivery One")
-    void expiredLeaseFirstPullStartsAtDeliveryOne() throws Exception {
+    void expiredLeaseFirstPullStartsAtDeliveryOne() throws InterruptedException {
         final Queue q;
         final Chunk first;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
@@ -1483,7 +1479,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("리스가 만료된 메시지는 원래 id 자리로 돌아가 다시 꺼내지고 전달 횟수가 늘어난다 — expired Lease Returns Messages In Original Id Order")
-    void expiredLeaseReturnsMessagesInOriginalIdOrder() throws Exception {
+    void expiredLeaseReturnsMessagesInOriginalIdOrder() throws InterruptedException {
         final Queue q;
         final List<MessageId> ids;
         final Chunk second;
@@ -1500,7 +1496,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("리스가 만료된 메시지는 원래 id 자리로 돌아가 다시 꺼내지고 전달 횟수가 늘어난다 — expired Lease Redelivery Counts Increase")
-    void expiredLeaseRedeliveryCountsIncrease() throws Exception {
+    void expiredLeaseRedeliveryCountsIncrease() throws InterruptedException {
         final Queue q;
         final Chunk second;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
@@ -1518,7 +1514,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("리스가 만료된 메시지는 원래 id 자리로 돌아가 다시 꺼내지고 전달 횟수가 늘어난다 — expired Lease Second Redelivery Counts Increase")
-    void expiredLeaseSecondRedeliveryCountsIncrease() throws Exception {
+    void expiredLeaseSecondRedeliveryCountsIncrease() throws InterruptedException {
         final Queue q;
         final Chunk third;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
@@ -1536,7 +1532,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("counts는 리스 중 개수를 돌려주고 기한이 지난 리스도 다시 꺼내기 전까지는 리스 중으로 센다 — leased Counts After Pull")
-    void leasedCountsAfterPull() throws Exception {
+    void leasedCountsAfterPull() throws InterruptedException {
         final Queue q;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
         q.publish(List.of(msg("a"), msg("b"), msg("c")));
@@ -1549,7 +1545,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("counts는 리스 중 개수를 돌려주고 기한이 지난 리스도 다시 꺼내기 전까지는 리스 중으로 센다 — expired Leases Remain Counted Before Pull")
-    void expiredLeasesRemainCountedBeforePull() throws Exception {
+    void expiredLeasesRemainCountedBeforePull() throws InterruptedException {
         final Queue q;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
         q.publish(List.of(msg("a"), msg("b"), msg("c")));
@@ -1562,7 +1558,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("counts는 리스 중 개수를 돌려주고 기한이 지난 리스도 다시 꺼내기 전까지는 리스 중으로 센다 — leased Counts After Redelivery")
-    void leasedCountsAfterRedelivery() throws Exception {
+    void leasedCountsAfterRedelivery() throws InterruptedException {
         final Queue q;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
         q.publish(List.of(msg("a"), msg("b"), msg("c")));
@@ -1575,7 +1571,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("counts는 리스 중 개수를 돌려주고 기한이 지난 리스도 다시 꺼내기 전까지는 리스 중으로 센다 — leased Counts After All Messages Pulled")
-    void leasedCountsAfterAllMessagesPulled() throws Exception {
+    void leasedCountsAfterAllMessagesPulled() throws InterruptedException {
         final Queue q;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
         q.publish(List.of(msg("a"), msg("b"), msg("c")));
@@ -1588,7 +1584,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("pull에서 덮어쓴 리스 시간이 청크의 기한과 만료 시점에 반영된다 — explicit Pull Lease Determines Deadline")
-    void explicitPullLeaseDeterminesDeadline() throws Exception {
+    void explicitPullLeaseDeterminesDeadline() throws InterruptedException {
         final Queue q;
         final Chunk c;
         q = this.open(Duration.ofSeconds(60L)).declare("q", QueueOptions.defaults());
@@ -1601,7 +1597,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("pull에서 덮어쓴 리스 시간이 청크의 기한과 만료 시점에 반영된다 — explicit Pull Lease Determines Expiry")
-    void explicitPullLeaseDeterminesExpiry() throws Exception {
+    void explicitPullLeaseDeterminesExpiry() throws InterruptedException {
         final Queue q;
         q = this.open(Duration.ofSeconds(60L)).declare("q", QueueOptions.defaults());
         q.publish(msg("a"));
@@ -1614,12 +1610,7 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     }
 
     private static Throwable captureThrowable(final Runnable code) {
-        try {
-            code.run();
-        } catch (Throwable t) {
-            return t;
-        }
-        throw new AssertionError("Expected an exception to be thrown.");
+        return Assertions.assertThrows(Throwable.class, code::run);
     }
 
     private static void evaluate(@Nullable final Object ignored) {}

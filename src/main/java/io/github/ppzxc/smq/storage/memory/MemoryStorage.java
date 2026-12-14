@@ -16,6 +16,7 @@ import io.github.ppzxc.smq.storage.Disposition;
 import io.github.ppzxc.smq.storage.Extended;
 import io.github.ppzxc.smq.storage.LeaseToken;
 import io.github.ppzxc.smq.storage.NewMessage;
+import io.github.ppzxc.smq.storage.NewMessageAccess;
 import io.github.ppzxc.smq.storage.PullResult;
 import io.github.ppzxc.smq.storage.Result;
 import io.github.ppzxc.smq.storage.Storage;
@@ -39,8 +40,7 @@ public final class MemoryStorage implements Storage {
 
     private static final class Entry {
         final MessageId id;
-        final byte[] payload;
-        final Map<String, String> headers;
+        final NewMessage message;
         final Instant publishedAt;
         int deliveryCount;
 
@@ -55,8 +55,8 @@ public final class MemoryStorage implements Storage {
 
         Entry(final MessageId id, final NewMessage m, final Instant publishedAt) {
             this.id = id;
-            this.payload = m.payload().clone();
-            this.headers = Map.copyOf(m.headers());
+            NewMessageAccess.requireReadable(m);
+            this.message = m;
             this.publishedAt = publishedAt;
             this.availableAt = m.availableAt(publishedAt);
         }
@@ -64,8 +64,8 @@ public final class MemoryStorage implements Storage {
         Entry deadLettered(
                 final MessageId newId, final String originalQueue, final DeadLetters.Reason reason, final Instant now) {
             final DeadLetters.Origin origin;
-            origin = new DeadLetters.Origin(originalQueue, id, headers, deliveryCount);
-            return new Entry(newId, new NewMessage(payload, DeadLetters.headers(origin, reason, now)), now);
+            origin = new DeadLetters.Origin(originalQueue, id, message.headers(), deliveryCount);
+            return new Entry(newId, new NewMessage(message.payload(), DeadLetters.headers(origin, reason, now)), now);
         }
     }
 
@@ -233,7 +233,7 @@ public final class MemoryStorage implements Storage {
                 e.leaseToken = token;
                 e.leaseDeadline = deadline;
                 e.deliveryCount++;
-                messages.add(new Message(e.id, e.payload, e.headers, e.deliveryCount, e.publishedAt));
+                messages.add(NewMessageAccess.toMessage(e.message, e.id, e.deliveryCount, e.publishedAt));
             }
             return PullResult.of(new LeaseToken(token), deadline, messages, !exhausted.isEmpty());
         } finally {

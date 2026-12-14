@@ -59,8 +59,24 @@ public final class LeaseReferenceModel {
         return new QueueCounts(this.ready.size(), this.leased.size(), 0L);
     }
 
-    @SuppressWarnings({"EI_EXPOSE_REP", "EI_EXPOSE_REP2"})
-    public record ExpectedPull(List<MessageId> messages, long generation) {}
+    public static final class ExpectedPull {
+
+        private final List<MessageId> messages;
+        private final long generation;
+
+        public ExpectedPull(final List<MessageId> messages, final long generation) {
+            this.messages = List.copyOf(messages);
+            this.generation = generation;
+        }
+
+        public List<MessageId> messages() {
+            return List.copyOf(this.messages);
+        }
+
+        public long generation() {
+            return this.generation;
+        }
+    }
 
     public record Lease(long generation, Instant deadline) {}
 }

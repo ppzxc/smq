@@ -1,5 +1,7 @@
 package io.github.ppzxc.smq;
 
+import static io.github.ppzxc.smq.TypeCasts.requireType;
+
 import java.time.Duration;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -17,7 +19,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             single = QueueOptions.defaults().singleActiveConsumer(true);
             q = smq.declare("ordered", single);
             final var assertionValue7Argument1 = q.options().singleActiveConsumer();
@@ -27,7 +29,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
             final var assertionValue5Argument2 = smq.declare("ordered", single).options();
             evaluatePmdArgument(assertionValue5Argument2);
             final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+            e = requireType(assertionValue4, QueueDeclarationConflictException.class);
             final var assertionValue3Argument2 = e.existing();
             evaluatePmdArgument(assertionValue3Argument2);
             final var assertionValue2Argument1 =
@@ -44,7 +46,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             single = QueueOptions.defaults().singleActiveConsumer(true);
             q = smq.declare("ordered", single);
             final var assertionValue7Argument1 = q.options().singleActiveConsumer();
@@ -54,7 +56,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
             final var assertionValue5Argument2 = smq.declare("ordered", single).options();
             evaluatePmdArgument(assertionValue5Argument2);
             final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+            e = requireType(assertionValue4, QueueDeclarationConflictException.class);
             final var assertionValue3Argument2 = e.existing();
             evaluatePmdArgument(assertionValue3Argument2);
             final var assertionValue2Argument1 =
@@ -71,7 +73,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             single = QueueOptions.defaults().singleActiveConsumer(true);
             q = smq.declare("ordered", single);
             final var assertionValue7Argument1 = q.options().singleActiveConsumer();
@@ -81,7 +83,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
             final var assertionValue5Argument2 = smq.declare("ordered", single).options();
             Assertions.assertEquals(single, assertionValue5Argument2, "Options should match the expected value.");
             final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+            e = requireType(assertionValue4, QueueDeclarationConflictException.class);
             final var assertionValue3Argument2 = e.existing();
             evaluatePmdArgument(assertionValue3Argument2);
             final var assertionValue2Argument1 =
@@ -98,7 +100,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             single = QueueOptions.defaults().singleActiveConsumer(true);
             q = smq.declare("ordered", single);
             final var assertionValue7Argument1 = q.options().singleActiveConsumer();
@@ -112,7 +114,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
                     QueueDeclarationConflictException.class,
                     assertionValue4,
                     "Declare should throw QueueDeclarationConflictException.");
-            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+            e = requireType(assertionValue4, QueueDeclarationConflictException.class);
             final var assertionValue3Argument2 = e.existing();
             evaluatePmdArgument(assertionValue3Argument2);
             final var assertionValue2Argument1 =
@@ -129,7 +131,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             single = QueueOptions.defaults().singleActiveConsumer(true);
             q = smq.declare("ordered", single);
             final var assertionValue7Argument1 = q.options().singleActiveConsumer();
@@ -139,7 +141,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
             final var assertionValue5Argument2 = smq.declare("ordered", single).options();
             evaluatePmdArgument(assertionValue5Argument2);
             final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+            e = requireType(assertionValue4, QueueDeclarationConflictException.class);
             final var assertionValue3Argument2 = e.existing();
             Assertions.assertEquals(single, assertionValue3Argument2, "Existing should match the expected value.");
             final var assertionValue2Argument1 =
@@ -156,7 +158,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             single = QueueOptions.defaults().singleActiveConsumer(true);
             q = smq.declare("ordered", single);
             final var assertionValue7Argument1 = q.options().singleActiveConsumer();
@@ -166,7 +168,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
             final var assertionValue5Argument2 = smq.declare("ordered", single).options();
             evaluatePmdArgument(assertionValue5Argument2);
             final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+            e = requireType(assertionValue4, QueueDeclarationConflictException.class);
             final var assertionValue3Argument2 = e.existing();
             evaluatePmdArgument(assertionValue3Argument2);
             final var assertionValue2Argument1 =
@@ -183,7 +185,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             single = QueueOptions.defaults().singleActiveConsumer(true);
             q = smq.declare("ordered", single);
             final var assertionValue7Argument1 = q.options().singleActiveConsumer();
@@ -193,7 +195,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
             final var assertionValue5Argument2 = smq.declare("ordered", single).options();
             evaluatePmdArgument(assertionValue5Argument2);
             final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-            e = (QueueDeclarationConflictException) (QueueDeclarationConflictException) assertionValue4;
+            e = requireType(assertionValue4, QueueDeclarationConflictException.class);
             final var assertionValue3Argument2 = e.existing();
             evaluatePmdArgument(assertionValue3Argument2);
             final var assertionValue2Argument1 =
@@ -209,7 +211,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
 
     @Test
     @DisplayName("단일 활성 큐에서는 기한이 지난 리스의 연장이 STALE이고 리스를 되살리지 않는다 — single Active Expired Lease Redelivers")
-    void singleActiveExpiredLeaseRedelivers() throws Exception {
+    void singleActiveExpiredLeaseRedelivers() throws InterruptedException {
         final Queue q;
         final List<MessageId> ids;
         final Chunk first;
@@ -228,7 +230,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
 
     @Test
     @DisplayName("단일 활성 큐에서는 기한이 지난 리스의 연장이 STALE이고 리스를 되살리지 않는다 — single Active Late Extension Is Stale")
-    void singleActiveLateExtensionIsStale() throws Exception {
+    void singleActiveLateExtensionIsStale() throws InterruptedException {
         final Queue q;
         final List<MessageId> ids;
         final Chunk first;
@@ -246,7 +248,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
 
     @Test
     @DisplayName("단일 활성 큐에서는 기한이 지난 리스의 연장이 STALE이고 리스를 되살리지 않는다 — single Active Late Extension Preserves Counts")
-    void singleActiveLateExtensionPreservesCounts() throws Exception {
+    void singleActiveLateExtensionPreservesCounts() throws InterruptedException {
         final Queue q;
         final Chunk first;
         q = this.open(Duration.ofSeconds(10L))
@@ -262,7 +264,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
 
     @Test
     @DisplayName("단일 활성 큐에서는 기한이 지난 리스의 연장이 STALE이고 리스를 되살리지 않는다 — second Lease Can Be Settled After Stale Extension")
-    void secondLeaseCanBeSettledAfterStaleExtension() throws Exception {
+    void secondLeaseCanBeSettledAfterStaleExtension() throws InterruptedException {
         final Queue q;
         final Chunk first;
         final Chunk second;
@@ -279,7 +281,7 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
 
     @Test
     @DisplayName("단일 활성 큐에서는 기한이 지난 리스의 연장이 STALE이고 리스를 되살리지 않는다 — stale Extension Does Not Revive Lease")
-    void staleExtensionDoesNotReviveLease() throws Exception {
+    void staleExtensionDoesNotReviveLease() throws InterruptedException {
         final Queue q;
         final List<MessageId> ids;
         final Chunk first;

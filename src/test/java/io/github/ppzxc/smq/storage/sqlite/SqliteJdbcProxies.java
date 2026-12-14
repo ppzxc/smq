@@ -1,12 +1,14 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
+import static io.github.ppzxc.smq.TypeCasts.proxyOf;
+import static io.github.ppzxc.smq.TypeCasts.requireType;
+
 import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.QueueCounts;
 import io.github.ppzxc.smq.QueueOptions;
 import io.github.ppzxc.smq.storage.NewMessage;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -91,10 +93,7 @@ final class SqliteJdbcProxies {
     }
 
     private static Connection countingImmediateBeginsConnection(final Connection real, final AtomicInteger begins) {
-        return (Connection) Proxy.newProxyInstance(
-                Connection.class.getClassLoader(),
-                new Class<?>[] {Connection.class},
-                (p, m, a) -> interceptCreateStatement(real, m, a, begins));
+        return proxyOf(Connection.class, (p, m, a) -> interceptCreateStatement(real, m, a, begins));
     }
 
     private static Connection promotedCountConnection(final Path path, final Durability durability, final long promoted)
@@ -103,10 +102,7 @@ final class SqliteJdbcProxies {
     }
 
     private static Connection promotedCountConnection(final Connection real, final long promoted) {
-        return (Connection) Proxy.newProxyInstance(
-                Connection.class.getClassLoader(),
-                new Class<?>[] {Connection.class},
-                (p, m, a) -> interceptPromoteStatement(real, m, a, promoted));
+        return proxyOf(Connection.class, (p, m, a) -> interceptPromoteStatement(real, m, a, promoted));
     }
 
     private static @Nullable Object interceptCreateStatement(
@@ -114,23 +110,22 @@ final class SqliteJdbcProxies {
             final Method method,
             final @Nullable Object @Nullable [] args,
             final AtomicInteger begins)
-            throws Throwable {
+            throws SQLException {
         final Object result;
         result = invokeTarget(real, method, args);
         if (!method.getName().equals("createStatement")) {
             return result;
         }
-        return countingImmediateBeginsStatement((Statement) Objects.requireNonNull(result), begins);
+        return countingImmediateBeginsStatement(requireType(Objects.requireNonNull(result), Statement.class), begins);
     }
 
     private static Statement countingImmediateBeginsStatement(final Statement st, final AtomicInteger begins) {
-        return (Statement) Proxy.newProxyInstance(
-                Statement.class.getClassLoader(), new Class<?>[] {Statement.class}, (p, m, a) -> {
-                    if (isBeginImmediateExecute(m, a)) {
-                        begins.incrementAndGet();
-                    }
-                    return invokeTarget(st, m, a);
-                });
+        return proxyOf(Statement.class, (p, m, a) -> {
+            if (isBeginImmediateExecute(m, a)) {
+                begins.incrementAndGet();
+            }
+            return invokeTarget(st, m, a);
+        });
     }
 
     private static boolean isBeginImmediateExecute(final Method method, final @Nullable Object @Nullable [] args) {
@@ -142,11 +137,12 @@ final class SqliteJdbcProxies {
 
     private static @Nullable Object interceptPromoteStatement(
             final Connection real, final Method method, final @Nullable Object @Nullable [] args, final long promoted)
-            throws Throwable {
+            throws SQLException {
         final Object result;
         result = invokeTarget(real, method, args);
         if (isPromoteAvailableStatement(method, args)) {
-            return promotedCountStatement((PreparedStatement) Objects.requireNonNull(result), promoted);
+            return promotedCountStatement(
+                    requireType(Objects.requireNonNull(result), PreparedStatement.class), promoted);
         }
         return result;
     }
@@ -159,10 +155,7 @@ final class SqliteJdbcProxies {
     }
 
     private static PreparedStatement promotedCountStatement(final PreparedStatement statement, final long promoted) {
-        return (PreparedStatement) Proxy.newProxyInstance(
-                PreparedStatement.class.getClassLoader(),
-                new Class<?>[] {PreparedStatement.class},
-                (p, m, a) -> invokePromotedCountStatement(statement, m, a, promoted));
+        return proxyOf(PreparedStatement.class, (p, m, a) -> invokePromotedCountStatement(statement, m, a, promoted));
     }
 
     private static @Nullable Object invokePromotedCountStatement(
@@ -170,7 +163,7 @@ final class SqliteJdbcProxies {
             final Method method,
             final @Nullable Object @Nullable [] args,
             final long promoted)
-            throws Throwable {
+            throws SQLException {
         if (method.getName().equals("executeLargeUpdate")) {
             statement.executeLargeUpdate();
             return promoted;
@@ -183,11 +176,26 @@ final class SqliteJdbcProxies {
     }
 
     private static @Nullable Object invokeTarget(
-            final Object target, final Method method, final @Nullable Object @Nullable [] args) throws Throwable {
+            final Object target, final Method method, final @Nullable Object @Nullable [] args) throws SQLException {
         try {
             return method.invoke(target, args);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
         } catch (InvocationTargetException e) {
-            throw e.getCause();
+            rethrow(Objects.requireNonNull(e.getCause()));
+            return null;
+        }
+    }
+
+    static void rethrow(final Throwable failure) throws SQLException {
+        switch (failure) {
+            case SQLException sqlException -> throw sqlException;
+            case Error error -> throw error;
+            case IllegalArgumentException illegalArgumentException -> throw illegalArgumentException;
+            case IllegalStateException illegalStateException -> throw illegalStateException;
+            case SecurityException securityException -> throw securityException;
+            case UnsupportedOperationException unsupportedOperationException -> throw unsupportedOperationException;
+            default -> throw new SQLException(failure);
         }
     }
 

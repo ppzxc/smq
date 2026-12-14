@@ -1,14 +1,18 @@
 package io.github.ppzxc.smq;
 
+import static io.github.ppzxc.smq.TypeCasts.requireType;
+
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
@@ -66,7 +70,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("최대 전달 횟수를 지정하지 않은 큐는 무제한이다")
     void declaredDeadLetterQueueHasUnlimitedDeliveriesByDefault() {
         final Queue q;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             smq.declare("dead", QueueOptions.defaults());
             q = smq.declare("orders", QueueOptions.defaults().deadLetterQueue("dead"));
             Assertions.assertTrue(
@@ -77,7 +81,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("최대 전달 횟수를 지정하지 않아도 dead letter 큐는 저장된다")
     void declaredQueueRetainsDeadLetterWithoutDeliveryLimit() {
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             smq.declare("dead", QueueOptions.defaults());
             smq.declare("orders", QueueOptions.defaults().deadLetterQueue("dead"));
             Assertions.assertEquals(
@@ -92,7 +96,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     void
             designatingYourselfAsADeadLetterQueueResultsInAnErrorAndDesignatingANonExistentQueueResultsInADeclarationError() {
         final QueueNotFoundException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             final var assertionValue5 = captureThrowable(
                     () -> smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders")));
             Assertions.assertInstanceOf(
@@ -102,7 +106,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
             evaluatePmdArgument(assertionValue4);
             final var assertionValue3 = captureThrowable(
                     () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
-            e = (QueueNotFoundException) (QueueNotFoundException) assertionValue3;
+            e = requireType(assertionValue3, QueueNotFoundException.class);
             final var assertionValue2Argument2 = e.queue();
             evaluatePmdArgument(assertionValue2Argument2);
             final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
@@ -115,7 +119,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     void
             designatingYourselfAsADeadLetterQueueResultsInAnErrorAndDesignatingANonExistentQueueResultsInADeclarationErrorCheck2() {
         final QueueNotFoundException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             final var assertionValue5 = captureThrowable(
                     () -> smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders")));
             evaluatePmdArgument(assertionValue5);
@@ -125,7 +129,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
                     IllegalArgumentException.class, assertionValue4, "Declare should throw IllegalArgumentException.");
             final var assertionValue3 = captureThrowable(
                     () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
-            e = (QueueNotFoundException) (QueueNotFoundException) assertionValue3;
+            e = requireType(assertionValue3, QueueNotFoundException.class);
             final var assertionValue2Argument2 = e.queue();
             evaluatePmdArgument(assertionValue2Argument2);
             final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
@@ -138,7 +142,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     void
             designatingYourselfAsADeadLetterQueueResultsInAnErrorAndDesignatingANonExistentQueueResultsInADeclarationErrorCheck3() {
         final QueueNotFoundException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             final var assertionValue5 = captureThrowable(
                     () -> smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders")));
             evaluatePmdArgument(assertionValue5);
@@ -147,7 +151,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
             evaluatePmdArgument(assertionValue4);
             final var assertionValue3 = captureThrowable(
                     () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
-            e = (QueueNotFoundException) (QueueNotFoundException) assertionValue3;
+            e = requireType(assertionValue3, QueueNotFoundException.class);
             final var assertionValue2Argument2 = e.queue();
             Assertions.assertEquals("missing", assertionValue2Argument2, "Queue should match the expected value.");
             final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
@@ -160,7 +164,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     void
             designatingYourselfAsADeadLetterQueueResultsInAnErrorAndDesignatingANonExistentQueueResultsInADeclarationErrorCheck4() {
         final QueueNotFoundException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             final var assertionValue5 = captureThrowable(
                     () -> smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders")));
             evaluatePmdArgument(assertionValue5);
@@ -169,7 +173,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
             evaluatePmdArgument(assertionValue4);
             final var assertionValue3 = captureThrowable(
                     () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
-            e = (QueueNotFoundException) (QueueNotFoundException) assertionValue3;
+            e = requireType(assertionValue3, QueueNotFoundException.class);
             final var assertionValue2Argument2 = e.queue();
             evaluatePmdArgument(assertionValue2Argument2);
             final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
@@ -183,7 +187,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     void
             designatingYourselfAsADeadLetterQueueResultsInAnErrorAndDesignatingANonExistentQueueResultsInADeclarationErrorCheck5() {
         final QueueNotFoundException e;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             final var assertionValue5 = captureThrowable(
                     () -> smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders")));
             evaluatePmdArgument(assertionValue5);
@@ -192,7 +196,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
             evaluatePmdArgument(assertionValue4);
             final var assertionValue3 = captureThrowable(
                     () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
-            e = (QueueNotFoundException) (QueueNotFoundException) assertionValue3;
+            e = requireType(assertionValue3, QueueNotFoundException.class);
             final var assertionValue2Argument2 = e.queue();
             Assertions.assertEquals("missing", assertionValue2Argument2, "Queue should match the expected value.");
             final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
@@ -221,7 +225,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("참조 중인 dead letter 큐 삭제는 거부한다")
     void referencedDeadLetterQueueCannotBeDeleted() {
-        try (Smq smq = this.deadLetterReferenceScenario()) {
+        try (Smq smq = this.deadLetterReferenceScenario(); ) {
             Assertions.assertThrows(
                     QueueInUseException.class,
                     () -> smq.delete("dead"),
@@ -261,7 +265,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("참조된 dead letter 큐는 삭제 거부 뒤에도 존재한다")
     void referencedDeadLetterQueueRemainsAfterRejectedDeletion() {
-        try (Smq smq = this.deadLetterReferenceScenario()) {
+        try (Smq smq = this.deadLetterReferenceScenario(); ) {
             this.deleteReferencedDeadQueue(smq);
             Assertions.assertEquals("dead", smq.queue("dead").name(), "The referenced queue should remain.");
         }
@@ -270,7 +274,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("참조 큐를 지운 뒤 dead letter 큐도 삭제할 수 있다")
     void deadLetterQueueCanBeDeletedAfterRemovingReference() {
-        try (Smq smq = this.deadLetterReferenceScenario()) {
+        try (Smq smq = this.deadLetterReferenceScenario(); ) {
             smq.delete("orders");
             Assertions.assertTrue(smq.delete("dead"), "The unreferenced queue should be deleted.");
         }
@@ -280,7 +284,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @ValueSource(strings = {"b", "c"})
     @DisplayName("dead letter 큐 연쇄에서 참조 중인 큐는 지울 수 없다")
     void referencedDeadLetterQueueCannotBeDeleted(final String name) {
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             smq.declare("c", QueueOptions.defaults());
             smq.declare("b", QueueOptions.defaults().deadLetterQueue("c"));
             smq.declare("a", QueueOptions.defaults().deadLetterQueue("b"));
@@ -293,7 +297,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @ValueSource(strings = {"a", "b", "c"})
     @DisplayName("dead letter 큐 연쇄에서 참조를 제거한 큐는 지울 수 있다")
     void unreferencedDeadLetterQueueCanBeDeleted(final String name) {
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             smq.declare("c", QueueOptions.defaults());
             smq.declare("b", QueueOptions.defaults().deadLetterQueue("c"));
             smq.declare("a", QueueOptions.defaults().deadLetterQueue("b"));
@@ -309,10 +313,11 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("최대 전달 횟수 이동은 dead letter 꺼내기를 깨운다")
-    void movingTheMaximumNumberOfDeliveriesWakesUpTheDeadLetterDequeueOperation() throws Exception {
+    void movingTheMaximumNumberOfDeliveriesWakesUpTheDeadLetterDequeueOperation()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final Queue dead;
         final Queue q;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             dead = smq.declare("dead", QueueOptions.defaults());
             q = smq.declare("q", QueueOptions.defaults().maxDeliveries(1, "dead"));
             q.publish(msg("poison"));
@@ -334,13 +339,13 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("reject한 메시지는 dead letter 큐로 옮겨지고 payload와 헤더를 유지하며 smq 헤더를 갖는다 — check 1")
     void rejectedMessagesAreMovedToTheDeadLetterQueueRetainTheirPayloadAndHeaderAndHaveAnSMQHeaderCheck1()
-            throws Exception {
+            throws InterruptedException {
         final Queue dead;
         final Queue q;
         final MessageId id;
         final Chunk c;
         final int assertionValue1Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             dead = smq.declare("orders.dead", QueueOptions.defaults());
             q = smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders.dead"));
             id = q.publish(msg("poison").withHeaders(Map.of("trace", "t-1")));
@@ -372,13 +377,13 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("reject한 메시지는 dead letter 큐로 옮겨지고 payload와 헤더를 유지하며 smq 헤더를 갖는다 — check 2")
     void rejectedMessagesAreMovedToTheDeadLetterQueueRetainTheirPayloadAndHeaderAndHaveAnSMQHeaderCheck2()
-            throws Exception {
+            throws InterruptedException {
         final Queue dead;
         final Queue q;
         final MessageId id;
         final Chunk c;
         final boolean assertionValue2Argument1;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             dead = smq.declare("orders.dead", QueueOptions.defaults());
             q = smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders.dead"));
             id = q.publish(msg("poison").withHeaders(Map.of("trace", "t-1")));
@@ -409,14 +414,14 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("reject한 메시지는 dead letter 큐로 옮겨지고 payload와 헤더를 유지하며 smq 헤더를 갖는다 — check 3")
     void rejectedMessagesAreMovedToTheDeadLetterQueueRetainTheirPayloadAndHeaderAndHaveAnSMQHeaderCheck3()
-            throws Exception {
+            throws InterruptedException {
         final Queue dead;
         final Queue q;
         final MessageId id;
         final Chunk c;
         final QueueCounts assertionValue3Argument1;
         final QueueCounts assertionValue3Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             dead = smq.declare("orders.dead", QueueOptions.defaults());
             q = smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders.dead"));
             id = q.publish(msg("poison").withHeaders(Map.of("trace", "t-1")));
@@ -449,14 +454,14 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("reject한 메시지는 dead letter 큐로 옮겨지고 payload와 헤더를 유지하며 smq 헤더를 갖는다 — check 4")
     void rejectedMessagesAreMovedToTheDeadLetterQueueRetainTheirPayloadAndHeaderAndHaveAnSMQHeaderCheck4()
-            throws Exception {
+            throws InterruptedException {
         final Queue dead;
         final Queue q;
         final MessageId id;
         final Chunk c;
         final QueueCounts assertionValue4Argument1;
         final QueueCounts assertionValue4Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             dead = smq.declare("orders.dead", QueueOptions.defaults());
             q = smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders.dead"));
             id = q.publish(msg("poison").withHeaders(Map.of("trace", "t-1")));
@@ -489,14 +494,14 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("reject한 메시지는 dead letter 큐로 옮겨지고 payload와 헤더를 유지하며 smq 헤더를 갖는다 — check 5")
     void rejectedMessagesAreMovedToTheDeadLetterQueueRetainTheirPayloadAndHeaderAndHaveAnSMQHeaderCheck5()
-            throws Exception {
+            throws InterruptedException {
         final Queue dead;
         final Queue q;
         final MessageId id;
         final Chunk c;
         final Message moved;
         final String assertionValue5Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             dead = smq.declare("orders.dead", QueueOptions.defaults());
             q = smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders.dead"));
             id = q.publish(msg("poison").withHeaders(Map.of("trace", "t-1")));
@@ -528,14 +533,14 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("reject한 메시지는 dead letter 큐로 옮겨지고 payload와 헤더를 유지하며 smq 헤더를 갖는다 — check 6")
     void rejectedMessagesAreMovedToTheDeadLetterQueueRetainTheirPayloadAndHeaderAndHaveAnSMQHeaderCheck6()
-            throws Exception {
+            throws InterruptedException {
         final Queue dead;
         final Queue q;
         final MessageId id;
         final Chunk c;
         final Message moved;
         final String assertionValue6Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             dead = smq.declare("orders.dead", QueueOptions.defaults());
             q = smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders.dead"));
             id = q.publish(msg("poison").withHeaders(Map.of("trace", "t-1")));
@@ -567,14 +572,14 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("reject한 메시지는 dead letter 큐로 옮겨지고 payload와 헤더를 유지하며 smq 헤더를 갖는다 — check 7")
     void rejectedMessagesAreMovedToTheDeadLetterQueueRetainTheirPayloadAndHeaderAndHaveAnSMQHeaderCheck7()
-            throws Exception {
+            throws InterruptedException {
         final Queue dead;
         final Queue q;
         final MessageId id;
         final Chunk c;
         final Message moved;
         final String assertionValue7Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             dead = smq.declare("orders.dead", QueueOptions.defaults());
             q = smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders.dead"));
             id = q.publish(msg("poison").withHeaders(Map.of("trace", "t-1")));
@@ -606,7 +611,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("reject한 메시지는 dead letter 큐로 옮겨지고 payload와 헤더를 유지하며 smq 헤더를 갖는다 — check 8")
     void rejectedMessagesAreMovedToTheDeadLetterQueueRetainTheirPayloadAndHeaderAndHaveAnSMQHeaderCheck8()
-            throws Exception {
+            throws InterruptedException {
         final Queue dead;
         final Queue q;
         final MessageId id;
@@ -614,7 +619,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
         final Message moved;
         final Map<String, String> assertionValue8Argument1;
         final Map<String, String> assertionValue8Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             dead = smq.declare("orders.dead", QueueOptions.defaults());
             q = smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders.dead"));
             id = q.publish(msg("poison").withHeaders(Map.of("trace", "t-1")));
@@ -646,12 +651,12 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("reject한 메시지의 이전 리스로 다시 정산하면 STALE이다 — check 1")
-    void ifARejectedMessageIsSettledAgainWithItsPreviousLeaseItBecomesSTALECheck1() throws Exception {
+    void ifARejectedMessageIsSettledAgainWithItsPreviousLeaseItBecomesSTALECheck1() throws InterruptedException {
         final Queue q;
         final MessageId id;
         final Chunk c;
         final boolean assertionValue1Argument1;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             smq.declare("dead", QueueOptions.defaults());
             q = smq.declare("q", QueueOptions.defaults().deadLetterQueue("dead"));
             id = q.publish(msg("a"));
@@ -666,12 +671,12 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("reject한 메시지의 이전 리스로 다시 정산하면 STALE이다 — check 2")
-    void ifARejectedMessageIsSettledAgainWithItsPreviousLeaseItBecomesSTALECheck2() throws Exception {
+    void ifARejectedMessageIsSettledAgainWithItsPreviousLeaseItBecomesSTALECheck2() throws InterruptedException {
         final Queue q;
         final MessageId id;
         final Chunk c;
         final Outcome assertionValue2Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             smq.declare("dead", QueueOptions.defaults());
             q = smq.declare("q", QueueOptions.defaults().deadLetterQueue("dead"));
             id = q.publish(msg("a"));
@@ -688,13 +693,13 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("reject한 메시지의 이전 리스로 다시 정산하면 STALE이다 — check 3")
-    void ifARejectedMessageIsSettledAgainWithItsPreviousLeaseItBecomesSTALECheck3() throws Exception {
+    void ifARejectedMessageIsSettledAgainWithItsPreviousLeaseItBecomesSTALECheck3() throws InterruptedException {
         final Queue q;
         final MessageId id;
         final Chunk c;
         final QueueCounts assertionValue3Argument1;
         final QueueCounts assertionValue3Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             smq.declare("dead", QueueOptions.defaults());
             q = smq.declare("q", QueueOptions.defaults().deadLetterQueue("dead"));
             id = q.publish(msg("a"));
@@ -712,14 +717,14 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("다른 컨슈머가 다시 꺼간 메시지의 reject는 STALE이고 dead letter 큐에 아무것도 넣지 않는다 — check 1")
     void
             theRejectOfAMessageThatHasBeenRetrievedAgainByAnotherConsumerIsSTALEAndNothingIsPlacedInTheDeadLetterQueueCheck1()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue q;
         final MessageId id;
         final Chunk slow;
         final Chunk fast;
         final List<MessageId> assertionValue1Argument1;
         final List<MessageId> assertionValue1Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             evaluate(smq.declare("dead", QueueOptions.defaults()));
             q = smq.declare("q", QueueOptions.defaults().deadLetterQueue("dead"));
             id = q.publish(msg("a"));
@@ -741,7 +746,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("다른 컨슈머가 다시 꺼간 메시지의 reject는 STALE이고 dead letter 큐에 아무것도 넣지 않는다 — check 2")
     void
             theRejectOfAMessageThatHasBeenRetrievedAgainByAnotherConsumerIsSTALEAndNothingIsPlacedInTheDeadLetterQueueCheck2()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue dead;
         final Queue q;
         final MessageId id;
@@ -749,7 +754,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
         final Chunk fast;
         final QueueCounts assertionValue2Argument1;
         final QueueCounts assertionValue2Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             dead = smq.declare("dead", QueueOptions.defaults());
             q = smq.declare("q", QueueOptions.defaults().deadLetterQueue("dead"));
             id = q.publish(msg("a"));
@@ -770,14 +775,14 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("다른 컨슈머가 다시 꺼간 메시지의 reject는 STALE이고 dead letter 큐에 아무것도 넣지 않는다 — check 3")
     void
             theRejectOfAMessageThatHasBeenRetrievedAgainByAnotherConsumerIsSTALEAndNothingIsPlacedInTheDeadLetterQueueCheck3()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue q;
         final MessageId id;
         final Chunk slow;
         final Chunk fast;
         final QueueCounts assertionValue3Argument1;
         final QueueCounts assertionValue3Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             evaluate(smq.declare("dead", QueueOptions.defaults()));
             q = smq.declare("q", QueueOptions.defaults().deadLetterQueue("dead"));
             id = q.publish(msg("a"));
@@ -798,13 +803,13 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("다른 컨슈머가 다시 꺼간 메시지의 reject는 STALE이고 dead letter 큐에 아무것도 넣지 않는다 — check 4")
     void
             theRejectOfAMessageThatHasBeenRetrievedAgainByAnotherConsumerIsSTALEAndNothingIsPlacedInTheDeadLetterQueueCheck4()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue q;
         final MessageId id;
         final Chunk slow;
         final Chunk fast;
         final boolean assertionValue4Argument1;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             evaluate(smq.declare("dead", QueueOptions.defaults()));
             q = smq.declare("q", QueueOptions.defaults().deadLetterQueue("dead"));
             id = q.publish(msg("a"));
@@ -823,7 +828,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("dead letter 큐가 없는 큐에서 reject하면 NoDeadLetterQueueException이고 섞인 정산 전체가 반영되지 않는다 — check 1")
     void
             ifYouRejectInAQueueWithoutADeadLetterQueueANoDeadLetterQueueExceptionIsThrownAndTheEntireMixedSettlementIsNotReflectedCheck1()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue q;
         final MessageId a;
         final MessageId b;
@@ -846,7 +851,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("dead letter 큐가 없는 큐에서 reject하면 NoDeadLetterQueueException이고 섞인 정산 전체가 반영되지 않는다 — check 2")
     void
             ifYouRejectInAQueueWithoutADeadLetterQueueANoDeadLetterQueueExceptionIsThrownAndTheEntireMixedSettlementIsNotReflectedCheck2()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue q;
         final MessageId a;
         final MessageId b;
@@ -873,7 +878,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("dead letter 큐가 없는 큐에서 reject하면 NoDeadLetterQueueException이고 섞인 정산 전체가 반영되지 않는다 — check 3")
     void
             ifYouRejectInAQueueWithoutADeadLetterQueueANoDeadLetterQueueExceptionIsThrownAndTheEntireMixedSettlementIsNotReflectedCheck3()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue q;
         final MessageId a;
         final MessageId b;
@@ -897,7 +902,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("dead letter 큐가 없는 큐에서 reject하면 NoDeadLetterQueueException이고 섞인 정산 전체가 반영되지 않는다 — check 4")
     void
             ifYouRejectInAQueueWithoutADeadLetterQueueANoDeadLetterQueueExceptionIsThrownAndTheEntireMixedSettlementIsNotReflectedCheck4()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue q;
         final MessageId a;
         final MessageId b;
@@ -922,7 +927,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("dead letter 큐가 없는 큐에서 reject하면 NoDeadLetterQueueException이고 섞인 정산 전체가 반영되지 않는다 — check 5")
     void
             ifYouRejectInAQueueWithoutADeadLetterQueueANoDeadLetterQueueExceptionIsThrownAndTheEntireMixedSettlementIsNotReflectedCheck5()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue q;
         final List<MessageId> ids;
         final Chunk c;
@@ -953,7 +958,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("dead letter 큐가 없는 큐에서도 다른 컨슈머가 다시 꺼간 메시지의 reject는 예외가 아니라 STALE이다 — check 1")
     void
             evenInAQueueWithoutADeadLetterQueueTheRejectOfAMessageThatAnotherConsumerHasRetrievedAgainIsNotAnExceptionButSTALECheck1()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue q;
         final MessageId id;
         final Chunk slow;
@@ -977,7 +982,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("dead letter 큐가 없는 큐에서도 다른 컨슈머가 다시 꺼간 메시지의 reject는 예외가 아니라 STALE이다 — check 2")
     void
             evenInAQueueWithoutADeadLetterQueueTheRejectOfAMessageThatAnotherConsumerHasRetrievedAgainIsNotAnExceptionButSTALECheck2()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue q;
         final MessageId id;
         final Chunk slow;
@@ -1001,7 +1006,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("dead letter 큐가 없는 큐에서도 다른 컨슈머가 다시 꺼간 메시지의 reject는 예외가 아니라 STALE이다 — check 3")
     void
             evenInAQueueWithoutADeadLetterQueueTheRejectOfAMessageThatAnotherConsumerHasRetrievedAgainIsNotAnExceptionButSTALECheck3()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue q;
         final MessageId id;
         final Chunk slow;
@@ -1021,7 +1026,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 1")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck1()
-            throws Exception {
+            throws InterruptedException {
         final Queue last;
         final Queue middle;
         final Queue q;
@@ -1031,7 +1036,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
         final Message m;
         final Chunk lastChunk;
         final Message end;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             last = smq.declare("last", QueueOptions.defaults());
             middle = smq.declare("middle", QueueOptions.defaults().deadLetterQueue("last"));
             q = smq.declare("q", QueueOptions.defaults().deadLetterQueue("middle"));
@@ -1055,7 +1060,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 2")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck2()
-            throws Exception {
+            throws InterruptedException {
         final Queue last;
         final Queue middle;
         final Queue q;
@@ -1065,7 +1070,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
         final String assertionValue2Argument2;
         final Chunk lastChunk;
         final Message end;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             last = smq.declare("last", QueueOptions.defaults());
             middle = smq.declare("middle", QueueOptions.defaults().deadLetterQueue("last"));
             q = smq.declare("q", QueueOptions.defaults().deadLetterQueue("middle"));
@@ -1089,7 +1094,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 3")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck3()
-            throws Exception {
+            throws InterruptedException {
         final Queue last;
         final Queue middle;
         final Queue q;
@@ -1099,7 +1104,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
         final boolean assertionValue3Argument1;
         final Chunk lastChunk;
         final Message end;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             last = smq.declare("last", QueueOptions.defaults());
             middle = smq.declare("middle", QueueOptions.defaults().deadLetterQueue("last"));
             q = smq.declare("q", QueueOptions.defaults().deadLetterQueue("middle"));
@@ -1123,7 +1128,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 4")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck4()
-            throws Exception {
+            throws InterruptedException {
         final Queue last;
         final Queue middle;
         final Queue q;
@@ -1133,7 +1138,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
         final Chunk lastChunk;
         final Message end;
         final String assertionValue4Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             last = smq.declare("last", QueueOptions.defaults());
             middle = smq.declare("middle", QueueOptions.defaults().deadLetterQueue("last"));
             q = smq.declare("q", QueueOptions.defaults().deadLetterQueue("middle"));
@@ -1157,7 +1162,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 5")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck5()
-            throws Exception {
+            throws InterruptedException {
         final Queue last;
         final Queue middle;
         final Queue q;
@@ -1167,7 +1172,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
         final Chunk lastChunk;
         final Message end;
         final String assertionValue5Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             last = smq.declare("last", QueueOptions.defaults());
             middle = smq.declare("middle", QueueOptions.defaults().deadLetterQueue("last"));
             q = smq.declare("q", QueueOptions.defaults().deadLetterQueue("middle"));
@@ -1191,7 +1196,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 6")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck6()
-            throws Exception {
+            throws InterruptedException {
         final Queue last;
         final Queue middle;
         final Queue q;
@@ -1201,7 +1206,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
         final Chunk lastChunk;
         final Message end;
         final String assertionValue6Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             last = smq.declare("last", QueueOptions.defaults());
             middle = smq.declare("middle", QueueOptions.defaults().deadLetterQueue("last"));
             q = smq.declare("q", QueueOptions.defaults().deadLetterQueue("middle"));
@@ -1228,7 +1233,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 7")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck7()
-            throws Exception {
+            throws InterruptedException {
         final Queue last;
         final Queue middle;
         final Queue q;
@@ -1238,7 +1243,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
         final Chunk lastChunk;
         final Message end;
         final Throwable assertionValue7Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             last = smq.declare("last", QueueOptions.defaults());
             middle = smq.declare("middle", QueueOptions.defaults().deadLetterQueue("last"));
             q = smq.declare("q", QueueOptions.defaults().deadLetterQueue("middle"));
@@ -1264,7 +1269,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 8")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck8()
-            throws Exception {
+            throws InterruptedException {
         final Queue last;
         final Queue middle;
         final Queue q;
@@ -1274,7 +1279,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
         final Chunk lastChunk;
         final Message end;
         final NoDeadLetterQueueException e;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             last = smq.declare("last", QueueOptions.defaults());
             middle = smq.declare("middle", QueueOptions.defaults().deadLetterQueue("last"));
             q = smq.declare("q", QueueOptions.defaults().deadLetterQueue("middle"));
@@ -1300,7 +1305,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @Test
     @DisplayName("dead letter 큐는 평범한 큐라 꺼내고 정산하고 연쇄로 dead letter를 둘 수 있다 — check 9")
     void sinceTheDeadLetterQueueIsAnOrdinaryQueueYouCanRetrieveMessagesSettleThemAndPlaceDeadLettersInAChainCheck9()
-            throws Exception {
+            throws InterruptedException {
         final Queue last;
         final Queue middle;
         final Queue q;
@@ -1310,7 +1315,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
         final Chunk lastChunk;
         final Message end;
         final boolean assertionValue9Argument1;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             last = smq.declare("last", QueueOptions.defaults());
             middle = smq.declare("middle", QueueOptions.defaults().deadLetterQueue("last"));
             q = smq.declare("q", QueueOptions.defaults().deadLetterQueue("middle"));
@@ -1332,12 +1337,13 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("smq 접두사는 예약이라 같은 이름의 사용자 헤더는 시스템 값으로 덮어써진다 — check 1")
-    void theSmqPrefixIsReservedSoUserHeadersWithTheSameNameAreOverwrittenBySystemValuesCheck1() throws Exception {
+    void theSmqPrefixIsReservedSoUserHeadersWithTheSameNameAreOverwrittenBySystemValuesCheck1()
+            throws InterruptedException {
         final Queue dead;
         final Queue q;
         final MessageId id;
         final boolean assertionValue1Argument1;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             dead = smq.declare("dead", QueueOptions.defaults());
             q = smq.declare("q", QueueOptions.defaults().deadLetterQueue("dead"));
             id = q.publish(msg("a").withHeaders(Map.of("smq-reason", "mine", "trace", "t-1")));
@@ -1351,13 +1357,14 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("smq 접두사는 예약이라 같은 이름의 사용자 헤더는 시스템 값으로 덮어써진다 — check 2")
-    void theSmqPrefixIsReservedSoUserHeadersWithTheSameNameAreOverwrittenBySystemValuesCheck2() throws Exception {
+    void theSmqPrefixIsReservedSoUserHeadersWithTheSameNameAreOverwrittenBySystemValuesCheck2()
+            throws InterruptedException {
         final Queue dead;
         final Queue q;
         final MessageId id;
         final Message moved;
         final String assertionValue2Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             dead = smq.declare("dead", QueueOptions.defaults());
             q = smq.declare("q", QueueOptions.defaults().deadLetterQueue("dead"));
             id = q.publish(msg("a").withHeaders(Map.of("smq-reason", "mine", "trace", "t-1")));
@@ -1371,13 +1378,14 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("smq 접두사는 예약이라 같은 이름의 사용자 헤더는 시스템 값으로 덮어써진다 — check 3")
-    void theSmqPrefixIsReservedSoUserHeadersWithTheSameNameAreOverwrittenBySystemValuesCheck3() throws Exception {
+    void theSmqPrefixIsReservedSoUserHeadersWithTheSameNameAreOverwrittenBySystemValuesCheck3()
+            throws InterruptedException {
         final Queue dead;
         final Queue q;
         final MessageId id;
         final Message moved;
         final String assertionValue3Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             dead = smq.declare("dead", QueueOptions.defaults());
             q = smq.declare("q", QueueOptions.defaults().deadLetterQueue("dead"));
             id = q.publish(msg("a").withHeaders(Map.of("smq-reason", "mine", "trace", "t-1")));
@@ -1393,12 +1401,12 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("최대 전달 횟수에 도달한 메시지는 다시 꺼낼 때 dead letter 큐로 옮겨지고 꺼내기는 다음 메시지로 진행한다 — check 1")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsAreMovedToTheDeadLetterQueueWhenTheyAreRetrievedAgainAndTheRetrievalProcessContinuesWithTheNextMessageCheck1()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue dead;
         final Queue q;
         final MessageId a;
         final boolean assertionValue1Argument1;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             dead = smq.declare("dead", QueueOptions.defaults());
             q = smq.declare("q", QueueOptions.defaults().maxDeliveries(2, "dead"));
             a = q.publish(msg("a").withHeaders(Map.of("trace", "t-1")));
@@ -1432,12 +1440,12 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("최대 전달 횟수에 도달한 메시지는 다시 꺼낼 때 dead letter 큐로 옮겨지고 꺼내기는 다음 메시지로 진행한다 — check 2")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsAreMovedToTheDeadLetterQueueWhenTheyAreRetrievedAgainAndTheRetrievalProcessContinuesWithTheNextMessageCheck2()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue dead;
         final Queue q;
         final MessageId a;
         final boolean assertionValue2Argument1;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             dead = smq.declare("dead", QueueOptions.defaults());
             q = smq.declare("q", QueueOptions.defaults().maxDeliveries(2, "dead"));
             a = q.publish(msg("a").withHeaders(Map.of("trace", "t-1")));
@@ -1471,7 +1479,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("최대 전달 횟수에 도달한 메시지는 다시 꺼낼 때 dead letter 큐로 옮겨지고 꺼내기는 다음 메시지로 진행한다 — check 3")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsAreMovedToTheDeadLetterQueueWhenTheyAreRetrievedAgainAndTheRetrievalProcessContinuesWithTheNextMessageCheck3()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue dead;
         final Queue q;
         final MessageId a;
@@ -1479,7 +1487,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
         final Chunk c;
         final List<MessageId> assertionValue3Argument1;
         final List<MessageId> assertionValue3Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             dead = smq.declare("dead", QueueOptions.defaults());
             q = smq.declare("q", QueueOptions.defaults().maxDeliveries(2, "dead"));
             a = q.publish(msg("a").withHeaders(Map.of("trace", "t-1")));
@@ -1515,13 +1523,13 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("최대 전달 횟수에 도달한 메시지는 다시 꺼낼 때 dead letter 큐로 옮겨지고 꺼내기는 다음 메시지로 진행한다 — check 4")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsAreMovedToTheDeadLetterQueueWhenTheyAreRetrievedAgainAndTheRetrievalProcessContinuesWithTheNextMessageCheck4()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue dead;
         final Queue q;
         final MessageId a;
         final Chunk c;
         final int assertionValue4Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             dead = smq.declare("dead", QueueOptions.defaults());
             q = smq.declare("q", QueueOptions.defaults().maxDeliveries(2, "dead"));
             a = q.publish(msg("a").withHeaders(Map.of("trace", "t-1")));
@@ -1555,13 +1563,13 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("최대 전달 횟수에 도달한 메시지는 다시 꺼낼 때 dead letter 큐로 옮겨지고 꺼내기는 다음 메시지로 진행한다 — check 5")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsAreMovedToTheDeadLetterQueueWhenTheyAreRetrievedAgainAndTheRetrievalProcessContinuesWithTheNextMessageCheck5()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue dead;
         final Queue q;
         final MessageId a;
         final QueueCounts assertionValue5Argument1;
         final QueueCounts assertionValue5Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             dead = smq.declare("dead", QueueOptions.defaults());
             q = smq.declare("q", QueueOptions.defaults().maxDeliveries(2, "dead"));
             a = q.publish(msg("a").withHeaders(Map.of("trace", "t-1")));
@@ -1596,13 +1604,13 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("최대 전달 횟수에 도달한 메시지는 다시 꺼낼 때 dead letter 큐로 옮겨지고 꺼내기는 다음 메시지로 진행한다 — check 6")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsAreMovedToTheDeadLetterQueueWhenTheyAreRetrievedAgainAndTheRetrievalProcessContinuesWithTheNextMessageCheck6()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue dead;
         final Queue q;
         final MessageId a;
         final Message moved;
         final String assertionValue6Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             dead = smq.declare("dead", QueueOptions.defaults());
             q = smq.declare("q", QueueOptions.defaults().maxDeliveries(2, "dead"));
             a = q.publish(msg("a").withHeaders(Map.of("trace", "t-1")));
@@ -1636,13 +1644,13 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("최대 전달 횟수에 도달한 메시지는 다시 꺼낼 때 dead letter 큐로 옮겨지고 꺼내기는 다음 메시지로 진행한다 — check 7")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsAreMovedToTheDeadLetterQueueWhenTheyAreRetrievedAgainAndTheRetrievalProcessContinuesWithTheNextMessageCheck7()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue dead;
         final Queue q;
         final MessageId a;
         final Message moved;
         final String assertionValue7Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             dead = smq.declare("dead", QueueOptions.defaults());
             q = smq.declare("q", QueueOptions.defaults().maxDeliveries(2, "dead"));
             a = q.publish(msg("a").withHeaders(Map.of("trace", "t-1")));
@@ -1676,13 +1684,13 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("최대 전달 횟수에 도달한 메시지는 다시 꺼낼 때 dead letter 큐로 옮겨지고 꺼내기는 다음 메시지로 진행한다 — check 8")
     void
             messagesThatHaveReachedTheMaximumNumberOfDeliveryAttemptsAreMovedToTheDeadLetterQueueWhenTheyAreRetrievedAgainAndTheRetrievalProcessContinuesWithTheNextMessageCheck8()
-                    throws Exception {
+                    throws InterruptedException {
         final Queue dead;
         final Queue q;
         final MessageId a;
         final Message moved;
         final String assertionValue8Argument2;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             dead = smq.declare("dead", QueueOptions.defaults());
             q = smq.declare("q", QueueOptions.defaults().maxDeliveries(2, "dead"));
             a = q.publish(msg("a").withHeaders(Map.of("trace", "t-1")));

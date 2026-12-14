@@ -1,10 +1,12 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
+import static io.github.ppzxc.smq.TypeCasts.proxyOf;
+import static io.github.ppzxc.smq.TypeCasts.requireType;
+
 import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.SmqStorageException;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.ResultSet;
@@ -18,6 +20,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import java.util.logging.Handler;
@@ -41,7 +44,7 @@ class TransactionExecutorEdgeTest {
     private Connection connection;
 
     @BeforeEach
-    void setUp() throws Exception {
+    void setUp() throws SQLException {
         this.connection = SqliteStorage.connect(this.dir.resolve("t.db"), Durability.PROCESS_CRASH);
         try (Statement s = this.connection.createStatement()) {
             TransactionExecutor.configureWal(s);
@@ -50,14 +53,14 @@ class TransactionExecutorEdgeTest {
     }
 
     @AfterEach
-    void tearDown() throws Exception {
+    void tearDown() throws SQLException {
         if (this.connection != null) {
             this.connection.close();
         }
     }
 
     @Test
-    void closeLogsWarningWhenConnectionCloseFails() throws Exception {
+    void closeLogsWarningWhenConnectionCloseFails() {
         final List<LogRecord> warnings;
         final TransactionExecutor ex;
         warnings = new ArrayList<>();
@@ -67,17 +70,16 @@ class TransactionExecutorEdgeTest {
     }
 
     private static Connection closeFailingConnection() {
-        return (Connection) Proxy.newProxyInstance(
-                Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
-                    if ("close".equals(method.getName())) {
-                        throw new SQLException("close fail");
-                    }
-                    return null;
-                });
+        return proxyOf(Connection.class, (proxy, method, args) -> {
+            if ("close".equals(method.getName())) {
+                throw new SQLException("close fail");
+            }
+            return null;
+        });
     }
 
     @Test
-    void closeReleasesLockForOtherThreads() throws Exception {
+    void closeReleasesLockForOtherThreads() throws InterruptedException, TimeoutException {
         final TransactionExecutor ex;
         final @Nullable Throwable cause;
         ex = new TransactionExecutor(this.connection);
@@ -92,7 +94,7 @@ class TransactionExecutorEdgeTest {
     }
 
     private static @Nullable Throwable readFailureAfterClose(
-            final ExecutorService threads, final TransactionExecutor ex) throws Exception {
+            final ExecutorService threads, final TransactionExecutor ex) throws InterruptedException, TimeoutException {
         try {
             evaluate(threads.submit(() -> ex.read(
                             c -> {
@@ -130,7 +132,7 @@ class TransactionExecutorEdgeTest {
     }
 
     @Test
-    void afterCommitHookFailureLogsErrorAndReturnsCommitResult() throws Exception {
+    void afterCommitHookFailureLogsErrorAndReturnsCommitResult() {
         final List<LogRecord> errors;
         final TransactionExecutor ex;
         final int[] result;
@@ -188,7 +190,7 @@ class TransactionExecutorEdgeTest {
     }
 
     @Test
-    void busyCheckpointResultLogsWarningWithoutCause() throws Exception {
+    void busyCheckpointResultLogsWarningWithoutCause() {
         final List<LogRecord> warnings;
         final TransactionExecutor ex;
         warnings = new ArrayList<>();
@@ -205,7 +207,7 @@ class TransactionExecutorEdgeTest {
     }
 
     @Test
-    void checkpointFailureLogsWarningWithCauseAttached() throws Exception {
+    void checkpointFailureLogsWarningWithCauseAttached() {
         final List<LogRecord> warnings;
         final SQLException injected;
         final TransactionExecutor ex;
@@ -224,7 +226,7 @@ class TransactionExecutorEdgeTest {
     }
 
     @Test
-    void checkpointRuntimeFailureIsLoggedAndCommitSucceeds() throws Exception {
+    void checkpointRuntimeFailureIsLoggedAndCommitSucceeds() {
         final List<LogRecord> warnings;
         final TransactionExecutor ex;
         warnings = new ArrayList<>();
@@ -269,7 +271,7 @@ class TransactionExecutorEdgeTest {
     }
 
     @Test
-    void emptyCheckpointResultIsHandled() throws Exception {
+    void emptyCheckpointResultIsHandled() {
         final List<LogRecord> warnings;
         final TransactionExecutor ex;
         warnings = new ArrayList<>();
@@ -288,7 +290,7 @@ class TransactionExecutorEdgeTest {
     }
 
     @Test
-    void walSizeReadErrorIsLoggedAndCommitSucceeds() throws Exception {
+    void walSizeReadErrorIsLoggedAndCommitSucceeds() {
         final List<LogRecord> warnings;
         final TransactionExecutor ex;
         warnings = new ArrayList<>();
@@ -305,7 +307,7 @@ class TransactionExecutorEdgeTest {
     }
 
     @Test
-    void walLocationErrorIsLoggedAndCommitSucceeds() throws Exception {
+    void walLocationErrorIsLoggedAndCommitSucceeds() {
         final List<LogRecord> warnings;
         final TransactionExecutor ex;
         warnings = new ArrayList<>();
@@ -322,7 +324,7 @@ class TransactionExecutorEdgeTest {
     }
 
     @Test
-    void checkpointErrorIsLoggedAndCommitSucceeds() throws Exception {
+    void checkpointErrorIsLoggedAndCommitSucceeds() {
         final List<LogRecord> warnings;
         final TransactionExecutor ex;
         warnings = new ArrayList<>();
@@ -339,7 +341,7 @@ class TransactionExecutorEdgeTest {
     }
 
     @Test
-    void sizeReadAfterRewindErrorIsLogged() throws Exception {
+    void sizeReadAfterRewindErrorIsLogged() {
         final List<LogRecord> warnings;
         final AtomicInteger reads;
         final TransactionExecutor ex;
@@ -388,20 +390,16 @@ class TransactionExecutorEdgeTest {
             final String fragment,
             final Supplier<@Nullable Throwable> onMatch,
             final Supplier<ResultSet> resultSet) {
-        return (Connection) Proxy.newProxyInstance(
-                Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
-                    final Object result;
-                    final Statement st;
-                    result = invoke(method, real, args);
-                    if (!"createStatement".equals(method.getName())) {
-                        return result;
-                    }
-                    st = (Statement) Objects.requireNonNull(result);
-                    return Proxy.newProxyInstance(
-                            Statement.class.getClassLoader(),
-                            new Class<?>[] {Statement.class},
-                            (p, m, a) -> handleStatementCall(m, st, a, fragment, onMatch, resultSet));
-                });
+        return proxyOf(Connection.class, (proxy, method, args) -> {
+            final Object result;
+            final Statement st;
+            result = invoke(method, real, args);
+            if (!"createStatement".equals(method.getName())) {
+                return result;
+            }
+            st = requireType(Objects.requireNonNull(result), Statement.class);
+            return proxyOf(Statement.class, (p, m, a) -> handleStatementCall(m, st, a, fragment, onMatch, resultSet));
+        });
     }
 
     private static @Nullable Object handleStatementCall(
@@ -411,13 +409,14 @@ class TransactionExecutorEdgeTest {
             final String fragment,
             final Supplier<@Nullable Throwable> onMatch,
             final Supplier<ResultSet> resultSet)
-            throws Throwable {
+            throws SQLException {
         if (matchesSql(m, args, fragment)) {
             final Throwable failure;
             final ResultSet replacement;
             failure = onMatch.get();
             if (failure != null) {
-                throw failure;
+                SqliteJdbcProxies.rethrow(failure);
+                return null;
             }
             replacement = resultSet.get();
             if (replacement != null) {
@@ -444,27 +443,26 @@ class TransactionExecutorEdgeTest {
     }
 
     private static ResultSet checkpointResultSet(final boolean next, final int status) {
-        return (ResultSet) Proxy.newProxyInstance(
-                ResultSet.class.getClassLoader(),
-                new Class<?>[] {ResultSet.class},
-                (proxy, method, args) -> switch (method.getName()) {
-                    case "next" -> next;
-                    case "getInt" -> status;
-                    default -> null;
-                });
+        return proxyOf(ResultSet.class, (proxy, method, args) -> switch (method.getName()) {
+            case "next" -> next;
+            case "getInt" -> status;
+            default -> null;
+        });
     }
 
     private static @Nullable Object invoke(final Method method, final Object target, final @Nullable Object[] args)
-            throws Throwable {
+            throws SQLException {
         try {
             return method.invoke(target, args);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
         } catch (InvocationTargetException e) {
-            throw e.getCause();
+            SqliteJdbcProxies.rethrow(Objects.requireNonNull(e.getCause()));
+            return null;
         }
     }
 
-    private static void withLogs(final Level minLevel, final List<LogRecord> records, final ThrowingRunnable body)
-            throws Exception {
+    private static void withLogs(final Level minLevel, final List<LogRecord> records, final ThrowingRunnable body) {
         final Handler handler;
         handler = new Handler() {
 
@@ -491,7 +489,7 @@ class TransactionExecutorEdgeTest {
 
     @FunctionalInterface
     private interface ThrowingRunnable {
-        void run() throws Exception;
+        void run();
     }
 
     private static void evaluate(@Nullable final Object ignored) {}

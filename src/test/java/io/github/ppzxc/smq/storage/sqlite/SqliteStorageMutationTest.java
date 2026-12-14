@@ -1,5 +1,8 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
+import static io.github.ppzxc.smq.TypeCasts.proxyOf;
+import static io.github.ppzxc.smq.TypeCasts.requireType;
+
 import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.IncompatibleStorageException;
 import io.github.ppzxc.smq.Message;
@@ -15,9 +18,9 @@ import io.github.ppzxc.smq.storage.Disposition.Kind;
 import io.github.ppzxc.smq.storage.NewMessage;
 import io.github.ppzxc.smq.storage.PullResult;
 import io.github.ppzxc.smq.storage.Result;
+import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -73,7 +76,7 @@ class SqliteStorageMutationTest {
     }
 
     @Test
-    void connectSetsZeroBusyTimeout() throws Exception {
+    void connectSetsZeroBusyTimeout() throws SQLException {
         final String busyTimeout;
         try (Connection c = SqliteStorage.connect(this.dir.resolve("bt.db"), Durability.PROCESS_CRASH);
                 Statement s = c.createStatement();
@@ -87,7 +90,7 @@ class SqliteStorageMutationTest {
     }
 
     @Test
-    void openRejectsNonSqliteFileAsIncompatibleStorage() throws Exception {
+    void openRejectsNonSqliteFileAsIncompatibleStorage() throws IOException {
         final Path garbage;
         garbage = this.dir.resolve("garbage.db");
         Files.write(garbage, "not a sqlite file".getBytes(StandardCharsets.UTF_8));
@@ -400,16 +403,15 @@ class SqliteStorageMutationTest {
     }
 
     private static SqliteStorage.Connector failingInitAndCloseConnector(final Throwable closeFailure) {
-        return (path, durability) -> (Connection) Proxy.newProxyInstance(
-                Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
-                    if ("close".equals(method.getName())) {
-                        throw closeFailure;
-                    }
-                    if ("createStatement".equals(method.getName())) {
-                        throw new SQLException("init fail");
-                    }
-                    return null;
-                });
+        return (path, durability) -> proxyOf(Connection.class, (proxy, method, args) -> {
+            if ("close".equals(method.getName())) {
+                SqliteJdbcProxies.rethrow(closeFailure);
+            }
+            if ("createStatement".equals(method.getName())) {
+                throw new SQLException("init fail");
+            }
+            return null;
+        });
     }
 
     private static SqliteStorage.Connector beginCountingConnector(final AtomicInteger begins) {
@@ -417,31 +419,29 @@ class SqliteStorageMutationTest {
     }
 
     private static Connection beginCountingConnection(final Connection real, final AtomicInteger begins) {
-        return (Connection) Proxy.newProxyInstance(
-                Connection.class.getClassLoader(),
-                new Class<?>[] {Connection.class},
-                (p, m, a) -> handleBeginCountingCall(real, m, a, begins));
+        return proxyOf(Connection.class, (p, m, a) -> handleBeginCountingCall(real, m, a, begins));
     }
 
     private static @Nullable Object handleBeginCountingCall(
             final Connection real, final Method m, final @Nullable Object[] a, final AtomicInteger begins)
-            throws Throwable {
+            throws SQLException {
         final Object result;
+        final Statement st;
         result = invoke(m, real, a);
         if (!"createStatement".equals(m.getName()) || result == null) {
             return result;
         }
-        return beginCountingStatement((Statement) result, begins);
+        st = requireType(result, Statement.class);
+        return beginCountingStatement(st, begins);
     }
 
     private static Statement beginCountingStatement(final Statement statement, final AtomicInteger begins) {
-        return (Statement) Proxy.newProxyInstance(
-                Statement.class.getClassLoader(), new Class<?>[] {Statement.class}, (p, m, a) -> {
-                    if ("execute".equals(m.getName()) && a != null && a.length > 0 && "BEGIN IMMEDIATE".equals(a[0])) {
-                        begins.incrementAndGet();
-                    }
-                    return invoke(m, statement, a);
-                });
+        return proxyOf(Statement.class, (p, m, a) -> {
+            if ("execute".equals(m.getName()) && a != null && a.length > 0 && "BEGIN IMMEDIATE".equals(a[0])) {
+                begins.incrementAndGet();
+            }
+            return invoke(m, statement, a);
+        });
     }
 
     private static SqliteStorage.Connector reversingReturningPullConnector() {
@@ -449,15 +449,13 @@ class SqliteStorageMutationTest {
     }
 
     private static Connection reversePrepareConnection(final Connection real) {
-        return (Connection) Proxy.newProxyInstance(
-                Connection.class.getClassLoader(),
-                new Class<?>[] {Connection.class},
-                (p, m, a) -> handleReversePrepareCall(real, m, a));
+        return proxyOf(Connection.class, (p, m, a) -> handleReversePrepareCall(real, m, a));
     }
 
     private static @Nullable Object handleReversePrepareCall(
-            final Connection real, final Method m, final @Nullable Object[] a) throws Throwable {
+            final Connection real, final Method m, final @Nullable Object[] a) throws SQLException {
         final Object result;
+        final PreparedStatement ps;
         result = invoke(m, real, a);
         if (!"prepareStatement".equals(m.getName())
                 || a == null
@@ -466,13 +464,13 @@ class SqliteStorageMutationTest {
                 || !sql.contains("RETURNING id, payload")) {
             return result;
         }
-        return reverseResultSetStatement((PreparedStatement) Objects.requireNonNull(result));
+        ps = requireType(Objects.requireNonNull(result), PreparedStatement.class);
+        return reverseResultSetStatement(ps);
     }
 
     private static PreparedStatement reverseResultSetStatement(final PreparedStatement statement) {
-        return (PreparedStatement) Proxy.newProxyInstance(
-                PreparedStatement.class.getClassLoader(),
-                new Class<?>[] {PreparedStatement.class},
+        return proxyOf(
+                PreparedStatement.class,
                 (p, m, a) ->
                         "executeQuery".equals(m.getName()) ? reverseResultSet(statement) : invoke(m, statement, a));
     }
@@ -492,22 +490,22 @@ class SqliteStorageMutationTest {
     private static ResultSet rowsResultSet(final List<Object[]> rows) {
         final AtomicInteger index;
         index = new AtomicInteger(-1);
-        return (ResultSet) Proxy.newProxyInstance(
-                ResultSet.class.getClassLoader(),
-                new Class<?>[] {ResultSet.class},
-                (proxy, method, args) -> switch (method.getName()) {
-                    case "next" -> index.incrementAndGet() < rows.size();
-                    case "getLong", "getBytes", "getInt" -> rows.get(index.get())[(int) args[0] - 1];
-                    default -> null;
-                });
+        return proxyOf(ResultSet.class, (proxy, method, args) -> switch (method.getName()) {
+            case "next" -> index.incrementAndGet() < rows.size();
+            case "getLong", "getBytes", "getInt" -> rows.get(index.get())[(int) args[0] - 1];
+            default -> null;
+        });
     }
 
     private static @Nullable Object invoke(final Method method, final Object target, final @Nullable Object[] args)
-            throws Throwable {
+            throws SQLException {
         try {
             return method.invoke(target, args);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
         } catch (InvocationTargetException e) {
-            throw e.getCause();
+            SqliteJdbcProxies.rethrow(Objects.requireNonNull(e.getCause()));
+            return null;
         }
     }
 

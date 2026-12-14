@@ -15,13 +15,16 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
@@ -56,6 +59,54 @@ abstract class StorageContractLeaseTest {
     @AfterEach
     void closeStorage() {
         this.storage.close();
+    }
+
+    @Test
+    @DisplayName("NewMessage를 만든 뒤 원본 배열과 맵을 바꿔도 발행 결과는 생성 시점 값이다")
+    void publishUsesTheConstructionTimeSnapshot() {
+        final byte[] payload;
+        final Map<String, String> headers;
+        final NewMessage message;
+        final Message pulled;
+        payload = new byte[] {1, 2};
+        headers = new HashMap<>();
+        headers.put("key", "original");
+        message = new NewMessage(payload, headers);
+        payload[0] = 9;
+        headers.put("key", "changed");
+        this.storage.declare("q", QueueOptions.defaults());
+        this.storage.publish("q", List.of(message), InstantSource.fixed(T0));
+        pulled = this.storage
+                .pull("q", 1, LEASE, InstantSource.fixed(T0))
+                .messages()
+                .getFirst();
+        Assertions.assertArrayEquals(new byte[] {1, 2}, pulled.payload(), "Payload should match the expected value.");
+        Assertions.assertEquals(
+                Map.of("key", "original"), pulled.headers(), "Headers should match the expected value.");
+    }
+
+    @Test
+    @DisplayName("발행 뒤 원본 배열과 맵을 바꿔도 저장된 메시지는 바뀌지 않는다")
+    void publishedMessageIsIsolatedFromCallerMutations() {
+        final byte[] payload;
+        final Map<String, String> headers;
+        final NewMessage message;
+        final Message pulled;
+        payload = new byte[] {1, 2};
+        headers = new HashMap<>();
+        headers.put("key", "original");
+        message = new NewMessage(payload, headers);
+        this.storage.declare("q", QueueOptions.defaults());
+        this.storage.publish("q", List.of(message), InstantSource.fixed(T0));
+        payload[0] = 9;
+        headers.put("key", "changed");
+        pulled = this.storage
+                .pull("q", 1, LEASE, InstantSource.fixed(T0))
+                .messages()
+                .getFirst();
+        Assertions.assertArrayEquals(new byte[] {1, 2}, pulled.payload(), "Payload should match the expected value.");
+        Assertions.assertEquals(
+                Map.of("key", "original"), pulled.headers(), "Headers should match the expected value.");
     }
 
     @Test
@@ -649,7 +700,8 @@ abstract class StorageContractLeaseTest {
 
     @Test
     @DisplayName("리스 만료 정각의 재꺼내기와 정산 경합은 직렬 순서 중 하나와 일치한다 — check 1")
-    void theReFetchAndSettlementRaceAtTheExactTimeOfLeaseExpirationCorrespondToOneOfTheSerialOrders() throws Exception {
+    void theReFetchAndSettlementRaceAtTheExactTimeOfLeaseExpirationCorrespondToOneOfTheSerialOrders()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final PullResult old;
         final CountDownLatch start;
         this.storage.declare("q", QueueOptions.defaults());
@@ -701,7 +753,7 @@ abstract class StorageContractLeaseTest {
     @Test
     @DisplayName("리스 만료 정각의 재꺼내기와 정산 경합은 직렬 순서 중 하나와 일치한다 — check 2")
     void theReFetchAndSettlementRaceAtTheExactTimeOfLeaseExpirationCorrespondToOneOfTheSerialOrdersCheck2()
-            throws Exception {
+            throws ExecutionException, InterruptedException, TimeoutException {
         final PullResult old;
         final CountDownLatch start;
         this.storage.declare("q", QueueOptions.defaults());
@@ -753,7 +805,7 @@ abstract class StorageContractLeaseTest {
     @Test
     @DisplayName("리스 만료 정각의 재꺼내기와 정산 경합은 직렬 순서 중 하나와 일치한다 — check 3")
     void theReFetchAndSettlementRaceAtTheExactTimeOfLeaseExpirationCorrespondToOneOfTheSerialOrdersCheck3()
-            throws Exception {
+            throws ExecutionException, InterruptedException, TimeoutException {
         final PullResult old;
         final CountDownLatch start;
         this.storage.declare("q", QueueOptions.defaults());
@@ -806,7 +858,7 @@ abstract class StorageContractLeaseTest {
     @Test
     @DisplayName("리스 만료 정각의 재꺼내기와 정산 경합은 직렬 순서 중 하나와 일치한다 — check 4")
     void theReFetchAndSettlementRaceAtTheExactTimeOfLeaseExpirationCorrespondToOneOfTheSerialOrdersCheck4()
-            throws Exception {
+            throws ExecutionException, InterruptedException, TimeoutException {
         final PullResult old;
         final CountDownLatch start;
         this.storage.declare("q", QueueOptions.defaults());
@@ -860,7 +912,7 @@ abstract class StorageContractLeaseTest {
     @Test
     @DisplayName("리스 만료 정각의 재꺼내기와 정산 경합은 직렬 순서 중 하나와 일치한다 — check 5")
     void theReFetchAndSettlementRaceAtTheExactTimeOfLeaseExpirationCorrespondToOneOfTheSerialOrdersCheck5()
-            throws Exception {
+            throws ExecutionException, InterruptedException, TimeoutException {
         final PullResult old;
         final CountDownLatch start;
         this.storage.declare("q", QueueOptions.defaults());
@@ -911,7 +963,8 @@ abstract class StorageContractLeaseTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 1")
-    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeased() throws Exception {
+    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeased()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicReference<Throwable> failure;
@@ -933,10 +986,11 @@ abstract class StorageContractLeaseTest {
             pull = new Thread(() -> {
                 try {
                     this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0), Duration.ofSeconds(30L));
-                } catch (Throwable e) {
+                } catch (InterruptedException e) {
                     failure.set(e);
                 }
             });
+            pull.setUncaughtExceptionHandler((thread, error) -> failure.set(error));
             try {
                 final long deadline;
                 pull.start();
@@ -966,7 +1020,8 @@ abstract class StorageContractLeaseTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 2")
-    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck2() throws Exception {
+    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck2()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicReference<Throwable> failure;
@@ -988,10 +1043,11 @@ abstract class StorageContractLeaseTest {
             pull = new Thread(() -> {
                 try {
                     this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0), Duration.ofSeconds(30L));
-                } catch (Throwable e) {
+                } catch (InterruptedException e) {
                     failure.set(e);
                 }
             });
+            pull.setUncaughtExceptionHandler((thread, error) -> failure.set(error));
             try {
                 final long deadline;
                 pull.start();
@@ -1022,7 +1078,8 @@ abstract class StorageContractLeaseTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 3")
-    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck3() throws Exception {
+    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck3()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicReference<Throwable> failure;
@@ -1044,10 +1101,11 @@ abstract class StorageContractLeaseTest {
             pull = new Thread(() -> {
                 try {
                     this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0), Duration.ofSeconds(30L));
-                } catch (Throwable e) {
+                } catch (InterruptedException e) {
                     failure.set(e);
                 }
             });
+            pull.setUncaughtExceptionHandler((thread, error) -> failure.set(error));
             try {
                 final long deadline;
                 pull.start();
@@ -1077,7 +1135,8 @@ abstract class StorageContractLeaseTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 4")
-    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck4() throws Exception {
+    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck4()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicReference<Throwable> failure;
@@ -1099,10 +1158,11 @@ abstract class StorageContractLeaseTest {
             pull = new Thread(() -> {
                 try {
                     this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0), Duration.ofSeconds(30L));
-                } catch (Throwable e) {
+                } catch (InterruptedException e) {
                     failure.set(e);
                 }
             });
+            pull.setUncaughtExceptionHandler((thread, error) -> failure.set(error));
             try {
                 final long deadline;
                 pull.start();
@@ -1135,7 +1195,8 @@ abstract class StorageContractLeaseTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 5")
-    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck5() throws Exception {
+    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck5()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicReference<Throwable> failure;
@@ -1157,10 +1218,11 @@ abstract class StorageContractLeaseTest {
             pull = new Thread(() -> {
                 try {
                     this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0), Duration.ofSeconds(30L));
-                } catch (Throwable e) {
+                } catch (InterruptedException e) {
                     failure.set(e);
                 }
             });
+            pull.setUncaughtExceptionHandler((thread, error) -> failure.set(error));
             try {
                 final long deadline;
                 pull.start();

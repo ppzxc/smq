@@ -9,12 +9,14 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentHashMap.KeySetView;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +28,8 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("빈 큐의 매우 긴 대기는 발행하면 깨어난다")
-    void aVeryLongWaitInAnEmptyQueueWakesUpWhenAMessageIsPublished() throws Exception {
+    void aVeryLongWaitInAnEmptyQueueWakesUpWhenAMessageIsPublished()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final Queue q;
         q = this.open().declare("long-wait", QueueOptions.defaults());
         try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
@@ -41,7 +44,7 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("메시지를 발행하면 매우 긴 대기에서 깨어난다")
-    void publishedMessageWakesVeryLongWait() throws Exception {
+    void publishedMessageWakesVeryLongWait() throws ExecutionException, InterruptedException, TimeoutException {
         final Queue q;
         q = this.open().declare("wait-empty", QueueOptions.defaults());
         try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
@@ -58,7 +61,7 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("wait 동안 기다리다 도착한 메시지를 돌려준다")
-    void returnsTheMessageThatArrivesWhileWaitingForTheSpecifiedWaitTime() throws Exception {
+    void returnsTheMessageThatArrivesWhileWaitingForTheSpecifiedWaitTime() throws InterruptedException {
         final Queue q;
         final Thread publisher;
         final Chunk c;
@@ -78,7 +81,7 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("여러 스레드가 하나의 Smq를 함께 써도 모든 메시지가 정확히 한 번 전달된다 — check 1")
-    void evenIfMultipleThreadsUseASingleSmqTogetherAllMessagesAreDeliveredExactlyOnce() throws Exception {
+    void evenIfMultipleThreadsUseASingleSmqTogetherAllMessagesAreDeliveredExactlyOnce() throws InterruptedException {
         final ConcurrentDeliveryResult result;
         result = this.runConcurrentDeliveryScenario();
         Assertions.assertEquals(0, result.duplicates(), "Duplicates should match the expected value.");
@@ -86,7 +89,8 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("여러 스레드가 하나의 Smq를 함께 써도 모든 메시지가 정확히 한 번 전달된다 — check 2")
-    void evenIfMultipleThreadsUseASingleSmqTogetherAllMessagesAreDeliveredExactlyOnceCheck2() throws Exception {
+    void evenIfMultipleThreadsUseASingleSmqTogetherAllMessagesAreDeliveredExactlyOnceCheck2()
+            throws InterruptedException {
         final ConcurrentDeliveryResult result;
         result = this.runConcurrentDeliveryScenario();
         Assertions.assertEquals(result.total(), result.seenCount(), "Size should match the expected value.");
@@ -94,14 +98,15 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("여러 스레드가 하나의 Smq를 함께 써도 모든 메시지가 정확히 한 번 전달된다 — check 3")
-    void evenIfMultipleThreadsUseASingleSmqTogetherAllMessagesAreDeliveredExactlyOnceCheck3() throws Exception {
+    void evenIfMultipleThreadsUseASingleSmqTogetherAllMessagesAreDeliveredExactlyOnceCheck3()
+            throws InterruptedException {
         final ConcurrentDeliveryResult result;
         result = this.runConcurrentDeliveryScenario();
         Assertions.assertEquals(
                 new QueueCounts(0L, 0L, 0L), result.counts(), "Counts should match the expected value.");
     }
 
-    private ConcurrentDeliveryResult runConcurrentDeliveryScenario() throws Exception {
+    private ConcurrentDeliveryResult runConcurrentDeliveryScenario() throws InterruptedException {
         final Queue q;
         final int producers;
         final int perProducer;
@@ -178,10 +183,11 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("최대 전달 횟수 이동은 dead letter 꺼내기를 깨운다")
-    void movingTheMaximumNumberOfDeliveriesWakesUpTheDeadLetterDequeueOperation() throws Exception {
+    void movingTheMaximumNumberOfDeliveriesWakesUpTheDeadLetterDequeueOperation()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final Queue dead;
         final Queue q;
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             dead = smq.declare("dead", QueueOptions.defaults());
             q = smq.declare("q", QueueOptions.defaults().maxDeliveries(1, "dead"));
             q.publish(msg("poison"));
@@ -203,8 +209,8 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
     @Test
     @DisplayName("단일 활성 컨슈머 큐에서 여러 스레드가 동시에 꺼내도 리스 중인 청크는 하나다 — check 1")
     void evenIfMultipleThreadsAreDequeuedSimultaneouslyFromASingleActiveConsumerQueueThereIsOnlyOneChunkUnderLease()
-            throws Exception {
-        try (Smq smq = this.open(Duration.ofMinutes(10L))) {
+            throws InterruptedException {
+        try (Smq smq = this.open(Duration.ofMinutes(10L)); ) {
             for (int round = 0; round < 300; round++) {
                 final Queue q;
                 final AtomicInteger got;
@@ -235,8 +241,8 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
     @DisplayName("단일 활성 컨슈머 큐에서 여러 스레드가 동시에 꺼내도 리스 중인 청크는 하나다 — check 2")
     void
             evenIfMultipleThreadsAreDequeuedSimultaneouslyFromASingleActiveConsumerQueueThereIsOnlyOneChunkUnderLeaseCheck2()
-                    throws Exception {
-        try (Smq smq = this.open(Duration.ofMinutes(10L))) {
+                    throws InterruptedException {
+        try (Smq smq = this.open(Duration.ofMinutes(10L)); ) {
             for (int round = 0; round < 300; round++) {
                 final Queue q;
                 final AtomicInteger got;
@@ -264,9 +270,10 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("여러 스레드가 동시에 꺼내도 같은 메시지가 두 리스에 묶이지 않는다")
-    void evenIfMultipleThreadsRetrieveMessagesSimultaneouslyTheSameMessageWillNotBeBoundToTwoLeases() throws Exception {
+    void evenIfMultipleThreadsRetrieveMessagesSimultaneouslyTheSameMessageWillNotBeBoundToTwoLeases()
+            throws InterruptedException {
         final ConcurrentPullResult result;
-        try (Smq smq = this.open(Duration.ofMinutes(10L))) {
+        try (Smq smq = this.open(Duration.ofMinutes(10L)); ) {
             result = collectConcurrentPullResult(smq);
             Assertions.assertTrue(result.failures().isEmpty(), "동시 꺼내기 계약 위반: " + String.join("; ", result.failures()));
         }
@@ -274,11 +281,12 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
 
     record ConcurrentPullResult(int roundsWithEmptyChunk, List<String> failures) {}
 
-    static ConcurrentPullResult collectConcurrentPullResult(final Smq smq) throws Exception {
+    static ConcurrentPullResult collectConcurrentPullResult(final Smq smq) throws InterruptedException {
         return collectConcurrentPullResult(smq, "race");
     }
 
-    static ConcurrentPullResult collectConcurrentPullResult(final Smq smq, final String queuePrefix) throws Exception {
+    static ConcurrentPullResult collectConcurrentPullResult(final Smq smq, final String queuePrefix)
+            throws InterruptedException {
         int roundsWithEmptyChunk;
         final List<String> failures;
         roundsWithEmptyChunk = 0;
@@ -346,8 +354,8 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("같은 청크를 동시에 정산하면 메시지마다 정확히 한 쪽만 OK다 — check 1")
-    void ifTheSameChunkIsSettledSimultaneouslyExactlyOneSideIsOKForEachMessageCheck1() throws Exception {
-        try (Smq smq = this.open(Duration.ofMinutes(10L))) {
+    void ifTheSameChunkIsSettledSimultaneouslyExactlyOneSideIsOKForEachMessageCheck1() throws InterruptedException {
+        try (Smq smq = this.open(Duration.ofMinutes(10L)); ) {
             for (int round = 0; round < 300; round++) {
                 final Queue q;
                 final Chunk chunk;
@@ -375,8 +383,8 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("같은 청크를 동시에 정산하면 메시지마다 정확히 한 쪽만 OK다 — check 2")
-    void ifTheSameChunkIsSettledSimultaneouslyExactlyOneSideIsOKForEachMessageCheck2() throws Exception {
-        try (Smq smq = this.open(Duration.ofMinutes(10L))) {
+    void ifTheSameChunkIsSettledSimultaneouslyExactlyOneSideIsOKForEachMessageCheck2() throws InterruptedException {
+        try (Smq smq = this.open(Duration.ofMinutes(10L)); ) {
             for (int round = 0; round < 300; round++) {
                 final Queue q;
                 final Chunk chunk;
@@ -408,9 +416,10 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("여러 스레드가 동시에 발행해도 id는 겹치지 않고 모두 들어간다")
-    void evenIfMultipleThreadsArePublishedSimultaneouslyTheIDsDoNotOverlapAndAllOfThemAreIncluded() throws Exception {
+    void evenIfMultipleThreadsArePublishedSimultaneouslyTheIDsDoNotOverlapAndAllOfThemAreIncluded()
+            throws InterruptedException {
         final ConcurrentPublishSnapshot expected;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             expected = new ConcurrentPublishSnapshot(12, 12, new QueueCounts(12L, 0L, 0L));
             for (int round = 0; round < 300; round++) {
                 final Queue q;
@@ -430,8 +439,9 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("여러 스레드가 동시에 연장해도 모두 OK이고 리스는 유지된다 — check 1")
-    void evenIfMultipleThreadsAreExtendedSimultaneouslyAllAreOKAndTheLeaseIsMaintainedCheck1() throws Exception {
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+    void evenIfMultipleThreadsAreExtendedSimultaneouslyAllAreOKAndTheLeaseIsMaintainedCheck1()
+            throws InterruptedException {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             for (int round = 0; round < 300; round++) {
                 final Queue q;
                 final Chunk chunk;
@@ -456,8 +466,9 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("여러 스레드가 동시에 연장해도 모두 OK이고 리스는 유지된다 — check 2")
-    void evenIfMultipleThreadsAreExtendedSimultaneouslyAllAreOKAndTheLeaseIsMaintainedCheck2() throws Exception {
-        try (Smq smq = this.open(Duration.ofSeconds(10L))) {
+    void evenIfMultipleThreadsAreExtendedSimultaneouslyAllAreOKAndTheLeaseIsMaintainedCheck2()
+            throws InterruptedException {
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
             for (int round = 0; round < 300; round++) {
                 final Queue q;
                 final Chunk chunk;
@@ -483,27 +494,33 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
 
     static void runConcurrently(final List<ThrowingRunnable> tasks) throws InterruptedException {
         final CountDownLatch start;
-        final AtomicReference<Throwable> failure;
+        final List<FutureTask<Void>> running;
         final List<Thread> threads;
         start = new CountDownLatch(1);
-        failure = new AtomicReference<>();
+        running = new ArrayList<>();
         threads = new ArrayList<>();
         for (final ThrowingRunnable task : tasks) {
-            threads.add(Thread.ofPlatform().start(() -> {
-                try {
-                    start.await();
-                    task.run();
-                } catch (Throwable e) {
-                    failure.set(e);
-                }
-            }));
+            final FutureTask<Void> future;
+            future = new FutureTask<>(() -> {
+                start.await();
+                task.run();
+                return null;
+            });
+            running.add(future);
+            threads.add(Thread.ofPlatform().start(future));
         }
         start.countDown();
         for (final Thread t : threads) {
             t.join(30_000L);
             Assertions.assertFalse(t.isAlive(), "Thread should not be alive.");
         }
-        Assertions.assertNull(failure.get(), "Failure should be null.");
+        for (final FutureTask<Void> future : running) {
+            try {
+                future.get();
+            } catch (ExecutionException expected) {
+                throw new AssertionError("Worker thread failed.", expected);
+            }
+        }
     }
 
     private static void evaluate(@Nullable final Object ignored) {}
@@ -512,6 +529,6 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
 
     @FunctionalInterface
     interface ThrowingRunnable {
-        void run() throws Exception;
+        void run() throws InterruptedException;
     }
 }

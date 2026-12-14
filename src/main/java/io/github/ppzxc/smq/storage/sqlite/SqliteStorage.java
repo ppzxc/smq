@@ -17,6 +17,7 @@ import io.github.ppzxc.smq.storage.Disposition;
 import io.github.ppzxc.smq.storage.Extended;
 import io.github.ppzxc.smq.storage.LeaseToken;
 import io.github.ppzxc.smq.storage.NewMessage;
+import io.github.ppzxc.smq.storage.NewMessageAccess;
 import io.github.ppzxc.smq.storage.PullResult;
 import io.github.ppzxc.smq.storage.Result;
 import io.github.ppzxc.smq.storage.Storage;
@@ -27,6 +28,7 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.Serial;
 import java.io.UncheckedIOException;
+import java.nio.ByteBuffer;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -484,7 +486,7 @@ public final class SqliteStorage implements Storage {
                 for (final NewMessage m : batch) {
                     final Instant availableAt;
                     ps.setLong(1, queueId);
-                    ps.setBytes(2, m.payload());
+                    NewMessageAccess.bindPayload(m, ps, 2);
                     ps.setBytes(3, encodeHeaders(m.headers()));
                     ps.setLong(4, toNanos(now));
                     availableAt = m.availableAt(now);
@@ -844,7 +846,7 @@ public final class SqliteStorage implements Storage {
                 while (rs.next()) {
                     found.add(new Exhausted(
                             rs.getLong(1),
-                            rs.getBytes(2),
+                            ByteBuffer.wrap(rs.getBytes(2)),
                             decodeHeaders(rs.getBytes(3)),
                             rs.getInt(4),
                             rs.getInt(5) != 0));
@@ -860,7 +862,7 @@ public final class SqliteStorage implements Storage {
                 PreparedStatement delete = c.prepareStatement("DELETE FROM message WHERE id = ?")) {
             for (final Exhausted e : moving) {
                 insert.setLong(1, dlqId);
-                insert.setBytes(2, e.payload());
+                insert.setBytes(2, e.payload().array());
                 insert.setBytes(
                         3,
                         encodeHeaders(DeadLetters.headers(
@@ -885,8 +887,8 @@ public final class SqliteStorage implements Storage {
 
     private record MoveResult(boolean remain, boolean moved) {}
 
-    @SuppressWarnings("ArrayRecordComponent")
-    private record Exhausted(long id, byte[] payload, Map<String, String> headers, int deliveryCount, boolean leased) {}
+    private record Exhausted(
+            long id, ByteBuffer payload, Map<String, String> headers, int deliveryCount, boolean leased) {}
 
     private static long delayBarrier(final Connection c, final long queueId) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement(SELECT_DELAY_BARRIER)) {

@@ -17,7 +17,7 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("pull은 id 순서로 최대 max개를 돌려주고 메타데이터를 담는다 — pull Respects Maximum Count")
-    void pullRespectsMaximumCount() throws Exception {
+    void pullRespectsMaximumCount() throws InterruptedException {
         final Queue q;
         final Chunk c;
         q = this.open().declare("q", QueueOptions.defaults());
@@ -28,7 +28,7 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("pull은 id 순서로 최대 max개를 돌려주고 메타데이터를 담는다 — pull Returns Message Ids In Order")
-    void pullReturnsMessageIdsInOrder() throws Exception {
+    void pullReturnsMessageIdsInOrder() throws InterruptedException {
         final Queue q;
         final List<MessageId> ids;
         final Chunk c;
@@ -43,7 +43,7 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("pull은 id 순서로 최대 max개를 돌려주고 메타데이터를 담는다 — pull Returns First Payload")
-    void pullReturnsFirstPayload() throws Exception {
+    void pullReturnsFirstPayload() throws InterruptedException {
         final Queue q;
         final Chunk c;
         q = this.open().declare("q", QueueOptions.defaults());
@@ -54,7 +54,7 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("pull은 id 순서로 최대 max개를 돌려주고 메타데이터를 담는다 — pull Returns Delivery Count")
-    void pullReturnsDeliveryCount() throws Exception {
+    void pullReturnsDeliveryCount() throws InterruptedException {
         final Queue q;
         final Chunk c;
         q = this.open().declare("q", QueueOptions.defaults());
@@ -65,7 +65,7 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("pull은 id 순서로 최대 max개를 돌려주고 메타데이터를 담는다 — pull Returns Published At")
-    void pullReturnsPublishedAt() throws Exception {
+    void pullReturnsPublishedAt() throws InterruptedException {
         final Queue q;
         final Chunk c;
         q = this.open().declare("q", QueueOptions.defaults());
@@ -76,7 +76,7 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("pull은 id 순서로 최대 max개를 돌려주고 메타데이터를 담는다 — pull Returns Queue Name")
-    void pullReturnsQueueName() throws Exception {
+    void pullReturnsQueueName() throws InterruptedException {
         final Queue q;
         final Chunk c;
         q = this.open().declare("q", QueueOptions.defaults());
@@ -87,7 +87,7 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("메시지가 없으면 null이나 예외가 아니라 빈 청크 — empty Pull Returns Chunk")
-    void emptyPullReturnsChunk() throws Exception {
+    void emptyPullReturnsChunk() throws InterruptedException {
         final Queue q;
         final Chunk c;
         q = this.open().declare("q", QueueOptions.defaults());
@@ -97,7 +97,7 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("메시지가 없으면 null이나 예외가 아니라 빈 청크 — empty Pull Returns No Messages")
-    void emptyPullReturnsNoMessages() throws Exception {
+    void emptyPullReturnsNoMessages() throws InterruptedException {
         final Queue q;
         final Chunk c;
         q = this.open().declare("q", QueueOptions.defaults());
@@ -107,7 +107,7 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("메시지가 없으면 null이나 예외가 아니라 빈 청크 — empty Pull Settlement Has No Outcomes")
-    void emptyPullSettlementHasNoOutcomes() throws Exception {
+    void emptyPullSettlementHasNoOutcomes() throws InterruptedException {
         final Queue q;
         final Chunk c;
         q = this.open().declare("q", QueueOptions.defaults());
@@ -121,7 +121,7 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
     void invalidPullArgumentsAreRejected(final InvalidPull invalid) {
         final Queue q;
         final Executable call;
-        try (Smq smq = this.open()) {
+        try (Smq smq = this.open(); ) {
             q = smq.declare("q", QueueOptions.defaults());
             call = switch (invalid) {
                 case ZERO_COUNT -> () -> q.pull(0, Duration.ZERO);
@@ -136,7 +136,7 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("wait가 지나면 빈 청크이고 시계가 멈춰 있어도 돌아온다 — wait Returns No Messages")
-    void waitReturnsNoMessages() throws Exception {
+    void waitReturnsNoMessages() throws InterruptedException {
         final Queue q;
         final Chunk c;
         q = this.open().declare("q", QueueOptions.defaults());
@@ -147,7 +147,7 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("wait가 지나면 빈 청크이고 시계가 멈춰 있어도 돌아온다 — empty Wait Has No Lease Deadline")
-    void emptyWaitHasNoLeaseDeadline() throws Exception {
+    void emptyWaitHasNoLeaseDeadline() throws InterruptedException {
         final Queue q;
         final Chunk c;
         q = this.open().declare("q", QueueOptions.defaults());
@@ -158,7 +158,7 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("wait가 지나면 빈 청크이고 시계가 멈춰 있어도 돌아온다 — empty Wait Finishes Within Timeout")
-    void emptyWaitFinishesWithinTimeout() throws Exception {
+    void emptyWaitFinishesWithinTimeout() throws InterruptedException {
         final Queue q;
         final long start;
         q = this.open().declare("q", QueueOptions.defaults());
@@ -170,7 +170,7 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("빈 청크의 리스 기한과 빈 청크 연장의 기한은 null이다 — empty Chunk Has No Messages")
-    void emptyChunkHasNoMessages() throws Exception {
+    void emptyChunkHasNoMessages() throws InterruptedException {
         final Queue q;
         final Chunk empty;
         q = this.open().declare("q", QueueOptions.defaults());
@@ -180,7 +180,7 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("빈 청크의 리스 기한과 빈 청크 연장의 기한은 null이다 — empty Chunk Has No Lease Deadline")
-    void emptyChunkHasNoLeaseDeadline() throws Exception {
+    void emptyChunkHasNoLeaseDeadline() throws InterruptedException {
         final Queue q;
         final Chunk empty;
         q = this.open().declare("q", QueueOptions.defaults());
@@ -190,7 +190,7 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("리스 기한은 주입한 시계와 리스 시간으로 계산된다")
-    void defaultLeaseDeadlineUsesInjectedClock() throws Exception {
+    void defaultLeaseDeadlineUsesInjectedClock() throws InterruptedException {
         final Queue q;
         q = this.open(Duration.ofSeconds(45L)).declare("q", QueueOptions.defaults());
         q.publish(msg("a"));
@@ -202,7 +202,7 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("지정한 리스 기한은 주입한 시계와 리스 시간으로 계산된다")
-    void explicitLeaseDeadlineUsesInjectedClock() throws Exception {
+    void explicitLeaseDeadlineUsesInjectedClock() throws InterruptedException {
         final Queue q;
         q = this.open(Duration.ofSeconds(45L)).declare("q", QueueOptions.defaults());
         q.publish(msg("a"));
@@ -216,7 +216,7 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
 
     @Test
     @DisplayName("기본 리스 시간은 30초")
-    void theDefaultLeaseTimeIs30Seconds() throws Exception {
+    void theDefaultLeaseTimeIs30Seconds() throws InterruptedException {
         final Queue q;
         q = this.open().declare("q", QueueOptions.defaults());
         q.publish(msg("a"));

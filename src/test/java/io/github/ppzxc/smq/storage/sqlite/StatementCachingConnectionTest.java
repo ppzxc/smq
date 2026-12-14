@@ -1,6 +1,7 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
-import java.lang.reflect.Proxy;
+import static io.github.ppzxc.smq.TypeCasts.proxyOf;
+
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -23,7 +24,7 @@ class StatementCachingConnectionTest {
     private static final Logger CACHE_LOGGER = Logger.getLogger(StatementCachingConnection.class.getName());
 
     @Test
-    void reusedStatementClearsBoundParameters() throws Exception {
+    void reusedStatementClearsBoundParameters() throws SQLException {
         final String secondValue;
         try (Connection raw = DriverManager.getConnection("jdbc:sqlite::memory:");
                 Connection wrapped = StatementCachingConnection.wrap(raw)) {
@@ -47,7 +48,7 @@ class StatementCachingConnectionTest {
     }
 
     @Test
-    void twoArgGeneratedKeysPrepareStatementReusesCachedStatement() throws Exception {
+    void twoArgGeneratedKeysPrepareStatementReusesCachedStatement() throws SQLException {
         final AtomicInteger prepares;
         prepares = new AtomicInteger();
         try (Connection wrapped = StatementCachingConnection.wrap(stubConnection(prepares, null))) {
@@ -62,7 +63,7 @@ class StatementCachingConnectionTest {
     }
 
     @Test
-    void twoArgNonIntegerPrepareStatementBypassesCache() throws Exception {
+    void twoArgNonIntegerPrepareStatementBypassesCache() throws SQLException {
         final AtomicInteger prepares;
         prepares = new AtomicInteger();
         try (Connection wrapped = StatementCachingConnection.wrap(stubConnection(prepares, null))) {
@@ -77,7 +78,7 @@ class StatementCachingConnectionTest {
     }
 
     @Test
-    void threeArgPrepareStatementBypassesCache() throws Exception {
+    void threeArgPrepareStatementBypassesCache() throws SQLException {
         final AtomicInteger prepares;
         prepares = new AtomicInteger();
         try (Connection wrapped = StatementCachingConnection.wrap(stubConnection(prepares, null))) {
@@ -94,7 +95,7 @@ class StatementCachingConnectionTest {
     }
 
     @Test
-    void closeLogsWarningWhenCachedStatementCloseFails() throws Exception {
+    void closeLogsWarningWhenCachedStatementCloseFails() throws SQLException {
         final List<LogRecord> warnings;
         final Handler handler;
         final AtomicInteger prepares;
@@ -130,7 +131,7 @@ class StatementCachingConnectionTest {
     }
 
     @Test
-    void closeAttemptsEveryCachedStatementWhenOneCloseFails() throws Exception {
+    void closeAttemptsEveryCachedStatementWhenOneCloseFails() throws SQLException {
         final AtomicInteger closes;
         final AtomicInteger failures;
         closes = new AtomicInteger();
@@ -147,7 +148,7 @@ class StatementCachingConnectionTest {
     }
 
     @Test
-    void invokePropagatesOriginalTargetFailures() throws Exception {
+    void invokePropagatesOriginalTargetFailures() throws SQLException {
         final SQLException sql;
         final IllegalStateException runtime;
         final AssertionError error;
@@ -175,7 +176,7 @@ class StatementCachingConnectionTest {
     }
 
     @Test
-    void preparedStatementInvocationPropagatesOriginalFailure() throws Exception {
+    void preparedStatementInvocationPropagatesOriginalFailure() throws SQLException {
         final SQLException failure;
         failure = new SQLException("execute");
         try (Connection wrapped = StatementCachingConnection.wrap(failingStatementConnection(failure));
@@ -194,82 +195,69 @@ class StatementCachingConnectionTest {
     }
 
     private static Connection closeTrackingConnection(final AtomicInteger closes, final AtomicInteger failures) {
-        return (Connection) Proxy.newProxyInstance(
-                Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
-                    if ("prepareStatement".equals(method.getName())) {
-                        return closeTrackingStatement("SELECT 1".equals(args[0]), closes, failures);
-                    }
-                    return null;
-                });
+        return proxyOf(Connection.class, (proxy, method, args) -> {
+            if ("prepareStatement".equals(method.getName())) {
+                return closeTrackingStatement("SELECT 1".equals(args[0]), closes, failures);
+            }
+            return null;
+        });
     }
 
     private static PreparedStatement closeTrackingStatement(
             final boolean fail, final AtomicInteger closes, final AtomicInteger failures) {
-        return (PreparedStatement) Proxy.newProxyInstance(
-                PreparedStatement.class.getClassLoader(),
-                new Class<?>[] {PreparedStatement.class},
-                (proxy, method, args) -> {
-                    if ("close".equals(method.getName())) {
-                        closes.incrementAndGet();
-                        if (fail) {
-                            failures.incrementAndGet();
-                            throw new SQLException("close boom");
-                        }
-                    }
-                    return null;
-                });
+        return proxyOf(PreparedStatement.class, (proxy, method, args) -> {
+            if ("close".equals(method.getName())) {
+                closes.incrementAndGet();
+                if (fail) {
+                    failures.incrementAndGet();
+                    throw new SQLException("close boom");
+                }
+            }
+            return null;
+        });
     }
 
     private static Connection failingConnection(final Throwable failure) {
-        return (Connection) Proxy.newProxyInstance(
-                Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
-                    if ("prepareStatement".equals(method.getName())) {
+        return proxyOf(Connection.class, (proxy, method, args) -> {
+            if ("prepareStatement".equals(method.getName())) {
+                throw failure;
+            }
+            return null;
+        });
+    }
+
+    private static Connection failingStatementConnection(final SQLException failure) {
+        return proxyOf(Connection.class, (proxy, method, args) -> {
+            if ("prepareStatement".equals(method.getName())) {
+                return proxyOf(PreparedStatement.class, (p, m, a) -> {
+                    if ("executeQuery".equals(m.getName())) {
                         throw failure;
                     }
                     return null;
                 });
-    }
-
-    private static Connection failingStatementConnection(final SQLException failure) {
-        return (Connection) Proxy.newProxyInstance(
-                Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
-                    if ("prepareStatement".equals(method.getName())) {
-                        return Proxy.newProxyInstance(
-                                PreparedStatement.class.getClassLoader(),
-                                new Class<?>[] {PreparedStatement.class},
-                                (p, m, a) -> {
-                                    if ("executeQuery".equals(m.getName())) {
-                                        throw failure;
-                                    }
-                                    return null;
-                                });
-                    }
-                    return null;
-                });
+            }
+            return null;
+        });
     }
 
     private static Connection stubConnection(
             final AtomicInteger prepares, final @Nullable SQLException closeStatementFailure) {
-        return (Connection) Proxy.newProxyInstance(
-                Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
-                    if ("prepareStatement".equals(method.getName())) {
-                        prepares.incrementAndGet();
-                        return stubPreparedStatement(closeStatementFailure);
-                    }
-                    return null;
-                });
+        return proxyOf(Connection.class, (proxy, method, args) -> {
+            if ("prepareStatement".equals(method.getName())) {
+                prepares.incrementAndGet();
+                return stubPreparedStatement(closeStatementFailure);
+            }
+            return null;
+        });
     }
 
     private static PreparedStatement stubPreparedStatement(final @Nullable SQLException closeFailure) {
-        return (PreparedStatement) Proxy.newProxyInstance(
-                PreparedStatement.class.getClassLoader(),
-                new Class<?>[] {PreparedStatement.class},
-                (proxy, method, args) -> {
-                    if ("close".equals(method.getName()) && closeFailure != null) {
-                        throw closeFailure;
-                    }
-                    return null;
-                });
+        return proxyOf(PreparedStatement.class, (proxy, method, args) -> {
+            if ("close".equals(method.getName()) && closeFailure != null) {
+                throw closeFailure;
+            }
+            return null;
+        });
     }
 
     private static void evaluate(@Nullable final Object ignored) {}

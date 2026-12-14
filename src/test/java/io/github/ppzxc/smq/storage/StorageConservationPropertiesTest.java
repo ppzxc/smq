@@ -68,12 +68,12 @@ class StorageConservationPropertiesTest {
     }
 
     @Property(tries = 200)
-    void commandSequencesPreserveMemoryQueueState(@ForAll("commands") final List<Command> commands) throws Exception {
+    void commandSequencesPreserveMemoryQueueState(@ForAll("commands") final List<Command> commands) {
         executeCommands(StorageFactory.MEMORY, Path.of("."), commands);
     }
 
     @Property(tries = 50)
-    void commandSequencesPreserveSqliteQueueState(@ForAll("commands") final List<Command> commands) throws Exception {
+    void commandSequencesPreserveSqliteQueueState(@ForAll("commands") final List<Command> commands) throws IOException {
         final Path directory;
         directory = Files.createTempDirectory("smq-jqwik-");
         try {
@@ -85,7 +85,7 @@ class StorageConservationPropertiesTest {
     }
 
     private static void executeCommands(
-            final StorageFactory factory, final Path directory, final List<Command> commands) throws Exception {
+            final StorageFactory factory, final Path directory, final List<Command> commands) {
         final List<MessageId> published;
         final Map<MessageId, Instant> leased;
         int acknowledged;

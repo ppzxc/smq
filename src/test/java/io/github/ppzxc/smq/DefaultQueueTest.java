@@ -169,14 +169,13 @@ class DefaultQueueTest {
     @DisplayName("대기 기한에 정확히 도달하면 다시 꺼내지 않는다")
     void anEmptyPullAtTheExactDeadlineDoesNotPullAgain() throws InterruptedException {
         final AtomicLong now;
-        final ScriptedStorage storage;
         final ChangeHint hint;
         final PullWaiter waiter;
         final DefaultQueue queue;
         final AtomicReference<Duration> observedWait;
         now = new AtomicLong(Duration.ofMillis(3).toNanos());
         observedWait = new AtomicReference<>();
-        storage = new ScriptedStorage(PullResult.empty(), delivered()) {
+        try (ScriptedStorage storage = new ScriptedStorage(PullResult.empty(), delivered()) {
             @Override
             public PullResult pull(
                     final String name,
@@ -198,27 +197,28 @@ class DefaultQueueTest {
             public Optional<Instant> nextReadyAt(final String name, final InstantSource clock, final Duration wait) {
                 throw new AssertionError("A pull at its deadline must not query the next ready time.");
             }
-        };
-        hint = new ChangeHint() {
-            @Override
-            public long version() {
-                return 0;
-            }
+        }) {
+            hint = new ChangeHint() {
+                @Override
+                public long version() {
+                    return 0;
+                }
 
-            @Override
-            public void await(final long seen, final Duration timeout) {}
+                @Override
+                public void await(final long seen, final Duration timeout) {}
 
-            @Override
-            public void wake() {}
-        };
-        waiter = new PullWaiter(hint, true, false, CountingHint::new, now::get);
-        queue = new DefaultQueue(
-                storage, () -> T0, Duration.ofSeconds(10), waiter, new Object(), "q", QueueOptions.defaults());
+                @Override
+                public void wake() {}
+            };
+            waiter = new PullWaiter(hint, true, false, CountingHint::new, now::get);
+            queue = new DefaultQueue(
+                    storage, () -> T0, Duration.ofSeconds(10), waiter, new Object(), "q", QueueOptions.defaults());
 
-        assertEquals(
-                List.of(true, 1, Duration.ofMillis(1)),
-                List.of(queue.pull(1, Duration.ofMillis(1)).isEmpty(), storage.pulls, observedWait.get()),
-                "The queue should pass remaining time once and stop at the deadline.");
+            assertEquals(
+                    List.of(true, 1, Duration.ofMillis(1)),
+                    List.of(queue.pull(1, Duration.ofMillis(1)).isEmpty(), storage.pulls, observedWait.get()),
+                    "The queue should pass remaining time once and stop at the deadline.");
+        }
     }
 
     @Test

@@ -1145,9 +1145,8 @@ class TransactionExecutorTest {
         try (Connection memory = DriverManager.getConnection("jdbc:sqlite::memory:")) {
             final AtomicInteger lookups;
             final TransactionExecutor ex;
-            final Connection counting;
             lookups = new AtomicInteger();
-            counting = proxyOf(Connection.class, (proxy, method, args) -> {
+            try (Connection counting = proxyOf(Connection.class, (proxy, method, args) -> {
                 final Object result;
                 final Statement st;
                 result = invoke(method, memory, args);
@@ -1161,20 +1160,21 @@ class TransactionExecutorTest {
                     }
                     return invoke(m, st, a);
                 });
-            });
-            try (Statement s = memory.createStatement()) {
-                s.execute("CREATE TABLE t (v INTEGER)");
+            })) {
+                try (Statement s = memory.createStatement()) {
+                    s.execute("CREATE TABLE t (v INTEGER)");
+                }
+                ex = new TransactionExecutor(counting);
+                for (int i = 0; i < every * 5; i++) {
+                    ex.execute(c -> {
+                        try (Statement s = c.createStatement()) {
+                            s.execute("INSERT INTO t VALUES (1)");
+                        }
+                        return Boolean.TRUE;
+                    });
+                }
+                Assertions.assertEquals(1, lookups.get(), "Lookups should match the expected value.");
             }
-            ex = new TransactionExecutor(counting);
-            for (int i = 0; i < every * 5; i++) {
-                ex.execute(c -> {
-                    try (Statement s = c.createStatement()) {
-                        s.execute("INSERT INTO t VALUES (1)");
-                    }
-                    return Boolean.TRUE;
-                });
-            }
-            Assertions.assertEquals(1, lookups.get(), "Lookups should match the expected value.");
         }
     }
 

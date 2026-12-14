@@ -119,19 +119,19 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
     @EnumSource(InvalidPull.class)
     @DisplayName("꺼내기의 잘못된 인자는 거부한다")
     void invalidPullArgumentsAreRejected(final InvalidPull invalid) {
-        final Smq smq;
         final Queue q;
         final Executable call;
-        smq = this.open();
-        q = smq.declare("q", QueueOptions.defaults());
-        call = switch (invalid) {
-            case ZERO_COUNT -> () -> q.pull(0, Duration.ZERO);
-            case NEGATIVE_COUNT -> () -> q.pull(-1, Duration.ZERO);
-            case NEGATIVE_WAIT -> () -> q.pull(1, Duration.ofSeconds(-1L));
-            case ZERO_LEASE -> () -> q.pull(1, Duration.ZERO, Duration.ZERO);
-            case NEGATIVE_LEASE -> () -> smq.queue("q").pull(1, Duration.ZERO, Duration.ofSeconds(-1L));
-        };
-        assertThrows(IllegalArgumentException.class, call, "An invalid pull argument should be rejected.");
+        try (Smq smq = this.open(); ) {
+            q = smq.declare("q", QueueOptions.defaults());
+            call = switch (invalid) {
+                case ZERO_COUNT -> () -> q.pull(0, Duration.ZERO);
+                case NEGATIVE_COUNT -> () -> q.pull(-1, Duration.ZERO);
+                case NEGATIVE_WAIT -> () -> q.pull(1, Duration.ofSeconds(-1L));
+                case ZERO_LEASE -> () -> q.pull(1, Duration.ZERO, Duration.ZERO);
+                case NEGATIVE_LEASE -> () -> smq.queue("q").pull(1, Duration.ZERO, Duration.ofSeconds(-1L));
+            };
+            assertThrows(IllegalArgumentException.class, call, "An invalid pull argument should be rejected.");
+        }
     }
 
     @Test

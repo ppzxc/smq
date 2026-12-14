@@ -39,51 +39,52 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("닫힌 뒤 큐 선언은 실패한다")
     void queueDeclarationFailsAfterClosing() {
-        final Smq smq;
-        smq = this.open();
-        smq.close();
-        Assertions.assertThrows(
-                IllegalStateException.class,
-                () -> smq.declare("q", QueueOptions.defaults()),
-                "Declare should throw IllegalStateException.");
+        try (Smq smq = this.open(); ) {
+            smq.close();
+            Assertions.assertThrows(
+                    IllegalStateException.class,
+                    () -> smq.declare("q", QueueOptions.defaults()),
+                    "Declare should throw IllegalStateException.");
+        }
     }
 
     @ParameterizedTest
     @EnumSource(ClosedOperation.class)
     @DisplayName("닫힌 뒤 조회와 큐 연산은 실패한다")
     void afterClosingQueryAndQueueOperationsFail(final ClosedOperation operation) throws InterruptedException {
-        final Smq smq;
         final Queue q;
         final Chunk chunk;
         final Chunk empty;
         final Executable call;
         final Class<? extends RuntimeException> expected;
-        smq = this.open();
-        q = smq.declare("q", QueueOptions.defaults());
-        q.publish(msg("a"));
-        chunk = q.pull(1, Duration.ZERO);
-        empty = q.pull(1, Duration.ZERO);
-        smq.close();
-        call = switch (operation) {
-            case QUEUE -> () -> smq.queue("q");
-            case DELETE -> () -> smq.delete("q");
-            case SNAPSHOT -> () -> smq.snapshot(this.dir.resolve("snapshot.db"));
-            case COUNTS -> q::counts;
-            case PUBLISH -> () -> q.publish(msg("b"));
-            case PUBLISH_EMPTY -> () -> q.publish(List.of());
-            case SETTLE -> () -> q.settle(chunk.ackAll());
-            case SETTLE_EMPTY -> () -> q.settle(empty.ackAll());
-            case EXTEND -> () -> q.extend(chunk, Duration.ofSeconds(1L));
-            case EXTEND_EMPTY -> () -> q.extend(empty, Duration.ofSeconds(1L));
-            case INVALID_COUNT -> () -> q.pull(0, Duration.ZERO);
-            case INVALID_WAIT -> () -> q.pull(1, Duration.ofSeconds(-1L));
-            case INVALID_LEASE -> () -> q.pull(1, Duration.ZERO, Duration.ZERO);
-        };
-        expected = switch (operation) {
-            case INVALID_COUNT, INVALID_WAIT, INVALID_LEASE -> IllegalArgumentException.class;
-            default -> IllegalStateException.class;
-        };
-        Assertions.assertThrows(expected, call, "The operation should reject the closed queue or invalid argument.");
+        try (Smq smq = this.open(); ) {
+            q = smq.declare("q", QueueOptions.defaults());
+            q.publish(msg("a"));
+            chunk = q.pull(1, Duration.ZERO);
+            empty = q.pull(1, Duration.ZERO);
+            smq.close();
+            call = switch (operation) {
+                case QUEUE -> () -> smq.queue("q");
+                case DELETE -> () -> smq.delete("q");
+                case SNAPSHOT -> () -> smq.snapshot(this.dir.resolve("snapshot.db"));
+                case COUNTS -> q::counts;
+                case PUBLISH -> () -> q.publish(msg("b"));
+                case PUBLISH_EMPTY -> () -> q.publish(List.of());
+                case SETTLE -> () -> q.settle(chunk.ackAll());
+                case SETTLE_EMPTY -> () -> q.settle(empty.ackAll());
+                case EXTEND -> () -> q.extend(chunk, Duration.ofSeconds(1L));
+                case EXTEND_EMPTY -> () -> q.extend(empty, Duration.ofSeconds(1L));
+                case INVALID_COUNT -> () -> q.pull(0, Duration.ZERO);
+                case INVALID_WAIT -> () -> q.pull(1, Duration.ofSeconds(-1L));
+                case INVALID_LEASE -> () -> q.pull(1, Duration.ZERO, Duration.ZERO);
+            };
+            expected = switch (operation) {
+                case INVALID_COUNT, INVALID_WAIT, INVALID_LEASE -> IllegalArgumentException.class;
+                default -> IllegalStateException.class;
+            };
+            Assertions.assertThrows(
+                    expected, call, "The operation should reject the closed queue or invalid argument.");
+        }
     }
 
     @Test
@@ -131,41 +132,42 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("큐마다 메시지가 분리된다 — other Queue Has No Ready Messages")
     void otherQueueHasNoReadyMessages() {
-        final Smq smq;
         final Queue a;
         final Queue b;
-        smq = this.open();
-        a = smq.declare("a", QueueOptions.defaults());
-        b = smq.declare("b", QueueOptions.defaults());
-        a.publish(msg("x"));
-        Assertions.assertEquals(0L, b.counts().ready(), "Ready should match the expected value.");
+        try (Smq smq = this.open(); ) {
+            a = smq.declare("a", QueueOptions.defaults());
+            b = smq.declare("b", QueueOptions.defaults());
+            a.publish(msg("x"));
+            Assertions.assertEquals(0L, b.counts().ready(), "Ready should match the expected value.");
+        }
     }
 
     @Test
     @DisplayName("큐마다 메시지가 분리된다 — other Queue Does Not Deliver Published Message")
     void otherQueueDoesNotDeliverPublishedMessage() throws InterruptedException {
-        final Smq smq;
         final Queue a;
         final Queue b;
-        smq = this.open();
-        a = smq.declare("a", QueueOptions.defaults());
-        b = smq.declare("b", QueueOptions.defaults());
-        a.publish(msg("x"));
-        Assertions.assertTrue(b.pull(1, Duration.ZERO).messages().isEmpty(), "Messages should be empty.");
+        try (Smq smq = this.open(); ) {
+            a = smq.declare("a", QueueOptions.defaults());
+            b = smq.declare("b", QueueOptions.defaults());
+            a.publish(msg("x"));
+            Assertions.assertTrue(b.pull(1, Duration.ZERO).messages().isEmpty(), "Messages should be empty.");
+        }
     }
 
     @Test
     @DisplayName("큐마다 메시지가 분리된다 — published Message Remains In Its Own Queue")
     void publishedMessageRemainsInItsOwnQueue() throws InterruptedException {
-        final Smq smq;
         final Queue a;
         final Queue b;
-        smq = this.open();
-        a = smq.declare("a", QueueOptions.defaults());
-        b = smq.declare("b", QueueOptions.defaults());
-        a.publish(msg("x"));
-        b.pull(1, Duration.ZERO);
-        Assertions.assertEquals(1, a.pull(1, Duration.ZERO).messages().size(), "Size should match the expected value.");
+        try (Smq smq = this.open(); ) {
+            a = smq.declare("a", QueueOptions.defaults());
+            b = smq.declare("b", QueueOptions.defaults());
+            a.publish(msg("x"));
+            b.pull(1, Duration.ZERO);
+            Assertions.assertEquals(
+                    1, a.pull(1, Duration.ZERO).messages().size(), "Size should match the expected value.");
+        }
     }
 
     @Test
@@ -261,10 +263,10 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("없는 queue 조회는 QueueNotFoundException이다")
     void missingQueueLookupThrows() {
-        final Smq smq;
-        smq = this.declaredQueueManager();
-        Assertions.assertThrows(
-                QueueNotFoundException.class, () -> smq.queue("missing"), "A missing queue lookup should fail.");
+        try (Smq smq = this.declaredQueueManager(); ) {
+            Assertions.assertThrows(
+                    QueueNotFoundException.class, () -> smq.queue("missing"), "A missing queue lookup should fail.");
+        }
     }
 
     @Test
@@ -397,41 +399,44 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @MethodSource("invalidQueueNames")
     @DisplayName("잘못된 이름으로 큐를 선언할 수 없다")
     void invalidQueueNamesCannotBeDeclared(final String name) {
-        final Smq smq;
-        smq = this.open();
-        Assertions.assertThrows(
-                IllegalArgumentException.class,
-                () -> smq.declare(name, QueueOptions.defaults()),
-                "Declaring an invalid queue name should fail.");
+        try (Smq smq = this.open(); ) {
+            Assertions.assertThrows(
+                    IllegalArgumentException.class,
+                    () -> smq.declare(name, QueueOptions.defaults()),
+                    "Declaring an invalid queue name should fail.");
+        }
     }
 
     @ParameterizedTest
     @MethodSource("invalidQueueNames")
     @DisplayName("잘못된 이름으로 큐를 조회할 수 없다")
     void invalidQueueNamesCannotBeLookedUp(final String name) {
-        final Smq smq;
-        smq = this.open();
-        Assertions.assertThrows(
-                IllegalArgumentException.class, () -> smq.queue(name), "Looking up an invalid queue name should fail.");
+        try (Smq smq = this.open(); ) {
+            Assertions.assertThrows(
+                    IllegalArgumentException.class,
+                    () -> smq.queue(name),
+                    "Looking up an invalid queue name should fail.");
+        }
     }
 
     @ParameterizedTest
     @EnumSource(InvalidPull.class)
     @DisplayName("꺼내기의 잘못된 인자는 거부한다")
     void invalidPullArgumentsAreRejected(final InvalidPull invalid) {
-        final Smq smq;
         final Queue q;
         final Executable call;
-        smq = this.open();
-        q = smq.declare("q", QueueOptions.defaults());
-        call = switch (invalid) {
-            case ZERO_COUNT -> () -> q.pull(0, Duration.ZERO);
-            case NEGATIVE_COUNT -> () -> q.pull(-1, Duration.ZERO);
-            case NEGATIVE_WAIT -> () -> q.pull(1, Duration.ofSeconds(-1L));
-            case ZERO_LEASE -> () -> q.pull(1, Duration.ZERO, Duration.ZERO);
-            case NEGATIVE_LEASE -> () -> smq.queue("q").pull(1, Duration.ZERO, Duration.ofSeconds(-1L));
-        };
-        Assertions.assertThrows(IllegalArgumentException.class, call, "An invalid pull argument should be rejected.");
+        try (Smq smq = this.open(); ) {
+            q = smq.declare("q", QueueOptions.defaults());
+            call = switch (invalid) {
+                case ZERO_COUNT -> () -> q.pull(0, Duration.ZERO);
+                case NEGATIVE_COUNT -> () -> q.pull(-1, Duration.ZERO);
+                case NEGATIVE_WAIT -> () -> q.pull(1, Duration.ofSeconds(-1L));
+                case ZERO_LEASE -> () -> q.pull(1, Duration.ZERO, Duration.ZERO);
+                case NEGATIVE_LEASE -> () -> smq.queue("q").pull(1, Duration.ZERO, Duration.ofSeconds(-1L));
+            };
+            Assertions.assertThrows(
+                    IllegalArgumentException.class, call, "An invalid pull argument should be rejected.");
+        }
     }
 
     @Test
@@ -451,203 +456,203 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("같은 옵션으로 여러 번 선언해도 아무 일이 없다 — redeclared Queue Retains Options")
     void redeclaredQueueRetainsOptions() {
-        final Smq smq;
         final QueueOptions options;
         final Queue first;
         final Queue again;
-        smq = this.open();
-        smq.declare("orders.dead", QueueOptions.defaults());
-        options = QueueOptions.defaults().maxDeliveries(5, "orders.dead");
-        first = smq.declare("orders", options);
-        first.publish(msg("a"));
-        again = smq.declare("orders", options);
-        Assertions.assertEquals(options, again.options(), "Options should match the expected value.");
+        try (Smq smq = this.open(); ) {
+            smq.declare("orders.dead", QueueOptions.defaults());
+            options = QueueOptions.defaults().maxDeliveries(5, "orders.dead");
+            first = smq.declare("orders", options);
+            first.publish(msg("a"));
+            again = smq.declare("orders", options);
+            Assertions.assertEquals(options, again.options(), "Options should match the expected value.");
+        }
     }
 
     @Test
     @DisplayName("같은 옵션으로 여러 번 선언해도 아무 일이 없다 — lookup After Redeclaration Retains Options")
     void lookupAfterRedeclarationRetainsOptions() {
-        final Smq smq;
         final QueueOptions options;
         final Queue first;
-        smq = this.open();
-        smq.declare("orders.dead", QueueOptions.defaults());
-        options = QueueOptions.defaults().maxDeliveries(5, "orders.dead");
-        first = smq.declare("orders", options);
-        first.publish(msg("a"));
-        smq.declare("orders", options);
-        Assertions.assertEquals(options, smq.queue("orders").options(), "Options should match the expected value.");
+        try (Smq smq = this.open(); ) {
+            smq.declare("orders.dead", QueueOptions.defaults());
+            options = QueueOptions.defaults().maxDeliveries(5, "orders.dead");
+            first = smq.declare("orders", options);
+            first.publish(msg("a"));
+            smq.declare("orders", options);
+            Assertions.assertEquals(options, smq.queue("orders").options(), "Options should match the expected value.");
+        }
     }
 
     @Test
     @DisplayName("같은 옵션으로 여러 번 선언해도 아무 일이 없다 — redeclaration Preserves Messages")
     void redeclarationPreservesMessages() {
-        final Smq smq;
         final QueueOptions options;
         final Queue first;
         final Queue again;
-        smq = this.open();
-        smq.declare("orders.dead", QueueOptions.defaults());
-        options = QueueOptions.defaults().maxDeliveries(5, "orders.dead");
-        first = smq.declare("orders", options);
-        first.publish(msg("a"));
-        again = smq.declare("orders", options);
-        Assertions.assertEquals(1L, again.counts().ready(), "Ready should match the expected value.");
+        try (Smq smq = this.open(); ) {
+            smq.declare("orders.dead", QueueOptions.defaults());
+            options = QueueOptions.defaults().maxDeliveries(5, "orders.dead");
+            first = smq.declare("orders", options);
+            first.publish(msg("a"));
+            again = smq.declare("orders", options);
+            Assertions.assertEquals(1L, again.counts().ready(), "Ready should match the expected value.");
+        }
     }
 
     @Test
     @DisplayName("이미 있는 큐를 다른 옵션으로 선언하면 기존과 요청 옵션을 담은 QueueDeclarationConflictException — check 1")
     void
             ifAnExistingQueueIsDeclaredWithDifferentOptionsAQueueDeclarationConflictExceptionContainingTheExistingOptionsAndTheRequestedOptionsWillBeThrown() {
-        final Smq smq;
         final QueueOptions existing;
         final QueueOptions requested;
         final QueueDeclarationConflictException e;
-        smq = this.open();
-        smq.declare("dead", QueueOptions.defaults());
-        existing = QueueOptions.defaults().maxDeliveries(3, "dead");
-        requested = QueueOptions.defaults().maxDeliveries(5, "dead");
-        smq.declare("orders", existing);
-        final var assertionValue6 = captureThrowable(() -> smq.declare("orders", requested));
-        Assertions.assertInstanceOf(
-                QueueDeclarationConflictException.class,
-                assertionValue6,
-                "Declare should throw QueueDeclarationConflictException.");
-        e = requireType(assertionValue6, QueueDeclarationConflictException.class);
-        final var assertionValue4Argument2 = e.queue();
-        evaluatePmdArgument(assertionValue4Argument2);
-        final var assertionValue3Argument2 = e.existing();
-        evaluatePmdArgument(assertionValue3Argument2);
-        final var assertionValue2Argument2 = e.requested();
-        evaluatePmdArgument(assertionValue2Argument2);
-        final var assertionValue1Argument2 = smq.queue("orders").options();
-        evaluatePmdArgument(assertionValue1Argument2);
+        try (Smq smq = this.open(); ) {
+            smq.declare("dead", QueueOptions.defaults());
+            existing = QueueOptions.defaults().maxDeliveries(3, "dead");
+            requested = QueueOptions.defaults().maxDeliveries(5, "dead");
+            smq.declare("orders", existing);
+            final var assertionValue6 = captureThrowable(() -> smq.declare("orders", requested));
+            Assertions.assertInstanceOf(
+                    QueueDeclarationConflictException.class,
+                    assertionValue6,
+                    "Declare should throw QueueDeclarationConflictException.");
+            e = requireType(assertionValue6, QueueDeclarationConflictException.class);
+            final var assertionValue4Argument2 = e.queue();
+            evaluatePmdArgument(assertionValue4Argument2);
+            final var assertionValue3Argument2 = e.existing();
+            evaluatePmdArgument(assertionValue3Argument2);
+            final var assertionValue2Argument2 = e.requested();
+            evaluatePmdArgument(assertionValue2Argument2);
+            final var assertionValue1Argument2 = smq.queue("orders").options();
+            evaluatePmdArgument(assertionValue1Argument2);
+        }
     }
 
     @Test
     @DisplayName("이미 있는 큐를 다른 옵션으로 선언하면 기존과 요청 옵션을 담은 QueueDeclarationConflictException — check 2")
     void
             ifAnExistingQueueIsDeclaredWithDifferentOptionsAQueueDeclarationConflictExceptionContainingTheExistingOptionsAndTheRequestedOptionsWillBeThrownCheck2() {
-        final Smq smq;
         final QueueOptions existing;
         final QueueOptions requested;
         final QueueDeclarationConflictException e;
-        smq = this.open();
-        smq.declare("dead", QueueOptions.defaults());
-        existing = QueueOptions.defaults().maxDeliveries(3, "dead");
-        requested = QueueOptions.defaults().maxDeliveries(5, "dead");
-        smq.declare("orders", existing);
-        final var assertionValue6 = captureThrowable(() -> smq.declare("orders", requested));
-        e = requireType(assertionValue6, QueueDeclarationConflictException.class);
-        Assertions.assertInstanceOf(SmqException.class, e, "Value should be an instance of SmqException.");
-        final var assertionValue4Argument2 = e.queue();
-        evaluatePmdArgument(assertionValue4Argument2);
-        final var assertionValue3Argument2 = e.existing();
-        evaluatePmdArgument(assertionValue3Argument2);
-        final var assertionValue2Argument2 = e.requested();
-        evaluatePmdArgument(assertionValue2Argument2);
-        final var assertionValue1Argument2 = smq.queue("orders").options();
-        evaluatePmdArgument(assertionValue1Argument2);
+        try (Smq smq = this.open(); ) {
+            smq.declare("dead", QueueOptions.defaults());
+            existing = QueueOptions.defaults().maxDeliveries(3, "dead");
+            requested = QueueOptions.defaults().maxDeliveries(5, "dead");
+            smq.declare("orders", existing);
+            final var assertionValue6 = captureThrowable(() -> smq.declare("orders", requested));
+            e = requireType(assertionValue6, QueueDeclarationConflictException.class);
+            Assertions.assertInstanceOf(SmqException.class, e, "Value should be an instance of SmqException.");
+            final var assertionValue4Argument2 = e.queue();
+            evaluatePmdArgument(assertionValue4Argument2);
+            final var assertionValue3Argument2 = e.existing();
+            evaluatePmdArgument(assertionValue3Argument2);
+            final var assertionValue2Argument2 = e.requested();
+            evaluatePmdArgument(assertionValue2Argument2);
+            final var assertionValue1Argument2 = smq.queue("orders").options();
+            evaluatePmdArgument(assertionValue1Argument2);
+        }
     }
 
     @Test
     @DisplayName("이미 있는 큐를 다른 옵션으로 선언하면 기존과 요청 옵션을 담은 QueueDeclarationConflictException — check 3")
     void
             ifAnExistingQueueIsDeclaredWithDifferentOptionsAQueueDeclarationConflictExceptionContainingTheExistingOptionsAndTheRequestedOptionsWillBeThrownCheck3() {
-        final Smq smq;
         final QueueOptions existing;
         final QueueOptions requested;
         final QueueDeclarationConflictException e;
-        smq = this.open();
-        smq.declare("dead", QueueOptions.defaults());
-        existing = QueueOptions.defaults().maxDeliveries(3, "dead");
-        requested = QueueOptions.defaults().maxDeliveries(5, "dead");
-        smq.declare("orders", existing);
-        final var assertionValue6 = captureThrowable(() -> smq.declare("orders", requested));
-        e = requireType(assertionValue6, QueueDeclarationConflictException.class);
-        final var assertionValue4Argument2 = e.queue();
-        Assertions.assertEquals("orders", assertionValue4Argument2, "Queue should match the expected value.");
-        final var assertionValue3Argument2 = e.existing();
-        evaluatePmdArgument(assertionValue3Argument2);
-        final var assertionValue2Argument2 = e.requested();
-        evaluatePmdArgument(assertionValue2Argument2);
-        final var assertionValue1Argument2 = smq.queue("orders").options();
-        evaluatePmdArgument(assertionValue1Argument2);
+        try (Smq smq = this.open(); ) {
+            smq.declare("dead", QueueOptions.defaults());
+            existing = QueueOptions.defaults().maxDeliveries(3, "dead");
+            requested = QueueOptions.defaults().maxDeliveries(5, "dead");
+            smq.declare("orders", existing);
+            final var assertionValue6 = captureThrowable(() -> smq.declare("orders", requested));
+            e = requireType(assertionValue6, QueueDeclarationConflictException.class);
+            final var assertionValue4Argument2 = e.queue();
+            Assertions.assertEquals("orders", assertionValue4Argument2, "Queue should match the expected value.");
+            final var assertionValue3Argument2 = e.existing();
+            evaluatePmdArgument(assertionValue3Argument2);
+            final var assertionValue2Argument2 = e.requested();
+            evaluatePmdArgument(assertionValue2Argument2);
+            final var assertionValue1Argument2 = smq.queue("orders").options();
+            evaluatePmdArgument(assertionValue1Argument2);
+        }
     }
 
     @Test
     @DisplayName("이미 있는 큐를 다른 옵션으로 선언하면 기존과 요청 옵션을 담은 QueueDeclarationConflictException — check 4")
     void
             ifAnExistingQueueIsDeclaredWithDifferentOptionsAQueueDeclarationConflictExceptionContainingTheExistingOptionsAndTheRequestedOptionsWillBeThrownCheck4() {
-        final Smq smq;
         final QueueOptions existing;
         final QueueOptions requested;
         final QueueDeclarationConflictException e;
-        smq = this.open();
-        smq.declare("dead", QueueOptions.defaults());
-        existing = QueueOptions.defaults().maxDeliveries(3, "dead");
-        requested = QueueOptions.defaults().maxDeliveries(5, "dead");
-        smq.declare("orders", existing);
-        final var assertionValue6 = captureThrowable(() -> smq.declare("orders", requested));
-        e = requireType(assertionValue6, QueueDeclarationConflictException.class);
-        final var assertionValue4Argument2 = e.queue();
-        evaluatePmdArgument(assertionValue4Argument2);
-        final var assertionValue3Argument2 = e.existing();
-        Assertions.assertEquals(existing, assertionValue3Argument2, "Existing should match the expected value.");
-        final var assertionValue2Argument2 = e.requested();
-        evaluatePmdArgument(assertionValue2Argument2);
-        final var assertionValue1Argument2 = smq.queue("orders").options();
-        evaluatePmdArgument(assertionValue1Argument2);
+        try (Smq smq = this.open(); ) {
+            smq.declare("dead", QueueOptions.defaults());
+            existing = QueueOptions.defaults().maxDeliveries(3, "dead");
+            requested = QueueOptions.defaults().maxDeliveries(5, "dead");
+            smq.declare("orders", existing);
+            final var assertionValue6 = captureThrowable(() -> smq.declare("orders", requested));
+            e = requireType(assertionValue6, QueueDeclarationConflictException.class);
+            final var assertionValue4Argument2 = e.queue();
+            evaluatePmdArgument(assertionValue4Argument2);
+            final var assertionValue3Argument2 = e.existing();
+            Assertions.assertEquals(existing, assertionValue3Argument2, "Existing should match the expected value.");
+            final var assertionValue2Argument2 = e.requested();
+            evaluatePmdArgument(assertionValue2Argument2);
+            final var assertionValue1Argument2 = smq.queue("orders").options();
+            evaluatePmdArgument(assertionValue1Argument2);
+        }
     }
 
     @Test
     @DisplayName("이미 있는 큐를 다른 옵션으로 선언하면 기존과 요청 옵션을 담은 QueueDeclarationConflictException — check 5")
     void
             ifAnExistingQueueIsDeclaredWithDifferentOptionsAQueueDeclarationConflictExceptionContainingTheExistingOptionsAndTheRequestedOptionsWillBeThrownCheck5() {
-        final Smq smq;
         final QueueOptions existing;
         final QueueOptions requested;
         final QueueDeclarationConflictException e;
-        smq = this.open();
-        smq.declare("dead", QueueOptions.defaults());
-        existing = QueueOptions.defaults().maxDeliveries(3, "dead");
-        requested = QueueOptions.defaults().maxDeliveries(5, "dead");
-        smq.declare("orders", existing);
-        final var assertionValue6 = captureThrowable(() -> smq.declare("orders", requested));
-        e = requireType(assertionValue6, QueueDeclarationConflictException.class);
-        final var assertionValue4Argument2 = e.queue();
-        evaluatePmdArgument(assertionValue4Argument2);
-        final var assertionValue3Argument2 = e.existing();
-        evaluatePmdArgument(assertionValue3Argument2);
-        final var assertionValue2Argument2 = e.requested();
-        Assertions.assertEquals(requested, assertionValue2Argument2, "Requested should match the expected value.");
-        final var assertionValue1Argument2 = smq.queue("orders").options();
-        evaluatePmdArgument(assertionValue1Argument2);
+        try (Smq smq = this.open(); ) {
+            smq.declare("dead", QueueOptions.defaults());
+            existing = QueueOptions.defaults().maxDeliveries(3, "dead");
+            requested = QueueOptions.defaults().maxDeliveries(5, "dead");
+            smq.declare("orders", existing);
+            final var assertionValue6 = captureThrowable(() -> smq.declare("orders", requested));
+            e = requireType(assertionValue6, QueueDeclarationConflictException.class);
+            final var assertionValue4Argument2 = e.queue();
+            evaluatePmdArgument(assertionValue4Argument2);
+            final var assertionValue3Argument2 = e.existing();
+            evaluatePmdArgument(assertionValue3Argument2);
+            final var assertionValue2Argument2 = e.requested();
+            Assertions.assertEquals(requested, assertionValue2Argument2, "Requested should match the expected value.");
+            final var assertionValue1Argument2 = smq.queue("orders").options();
+            evaluatePmdArgument(assertionValue1Argument2);
+        }
     }
 
     @Test
     @DisplayName("이미 있는 큐를 다른 옵션으로 선언하면 기존과 요청 옵션을 담은 QueueDeclarationConflictException — check 6")
     void
             ifAnExistingQueueIsDeclaredWithDifferentOptionsAQueueDeclarationConflictExceptionContainingTheExistingOptionsAndTheRequestedOptionsWillBeThrownCheck6() {
-        final Smq smq;
         final QueueOptions existing;
         final QueueOptions requested;
         final QueueDeclarationConflictException e;
-        smq = this.open();
-        smq.declare("dead", QueueOptions.defaults());
-        existing = QueueOptions.defaults().maxDeliveries(3, "dead");
-        requested = QueueOptions.defaults().maxDeliveries(5, "dead");
-        smq.declare("orders", existing);
-        final var assertionValue6 = captureThrowable(() -> smq.declare("orders", requested));
-        e = requireType(assertionValue6, QueueDeclarationConflictException.class);
-        final var assertionValue4Argument2 = e.queue();
-        evaluatePmdArgument(assertionValue4Argument2);
-        final var assertionValue3Argument2 = e.existing();
-        evaluatePmdArgument(assertionValue3Argument2);
-        final var assertionValue2Argument2 = e.requested();
-        evaluatePmdArgument(assertionValue2Argument2);
-        final var assertionValue1Argument2 = smq.queue("orders").options();
-        Assertions.assertEquals(existing, assertionValue1Argument2, "Options should match the expected value.");
+        try (Smq smq = this.open(); ) {
+            smq.declare("dead", QueueOptions.defaults());
+            existing = QueueOptions.defaults().maxDeliveries(3, "dead");
+            requested = QueueOptions.defaults().maxDeliveries(5, "dead");
+            smq.declare("orders", existing);
+            final var assertionValue6 = captureThrowable(() -> smq.declare("orders", requested));
+            e = requireType(assertionValue6, QueueDeclarationConflictException.class);
+            final var assertionValue4Argument2 = e.queue();
+            evaluatePmdArgument(assertionValue4Argument2);
+            final var assertionValue3Argument2 = e.existing();
+            evaluatePmdArgument(assertionValue3Argument2);
+            final var assertionValue2Argument2 = e.requested();
+            evaluatePmdArgument(assertionValue2Argument2);
+            final var assertionValue1Argument2 = smq.queue("orders").options();
+            Assertions.assertEquals(existing, assertionValue1Argument2, "Options should match the expected value.");
+        }
     }
 
     @Test
@@ -687,337 +692,337 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("최대 전달 횟수를 지정하지 않은 큐는 무제한이다")
     void declaredDeadLetterQueueHasUnlimitedDeliveriesByDefault() {
-        final Smq smq;
         final Queue q;
-        smq = this.open();
-        smq.declare("dead", QueueOptions.defaults());
-        q = smq.declare("orders", QueueOptions.defaults().deadLetterQueue("dead"));
-        Assertions.assertTrue(
-                q.options().maxDeliveries().isEmpty(), "The declared queue should have no delivery limit.");
+        try (Smq smq = this.open(); ) {
+            smq.declare("dead", QueueOptions.defaults());
+            q = smq.declare("orders", QueueOptions.defaults().deadLetterQueue("dead"));
+            Assertions.assertTrue(
+                    q.options().maxDeliveries().isEmpty(), "The declared queue should have no delivery limit.");
+        }
     }
 
     @Test
     @DisplayName("최대 전달 횟수를 지정하지 않아도 dead letter 큐는 저장된다")
     void declaredQueueRetainsDeadLetterWithoutDeliveryLimit() {
-        final Smq smq;
-        smq = this.open();
-        smq.declare("dead", QueueOptions.defaults());
-        smq.declare("orders", QueueOptions.defaults().deadLetterQueue("dead"));
-        Assertions.assertEquals(
-                Optional.of("dead"),
-                smq.queue("orders").options().deadLetterQueue(),
-                "The declared queue should retain its dead letter queue.");
+        try (Smq smq = this.open(); ) {
+            smq.declare("dead", QueueOptions.defaults());
+            smq.declare("orders", QueueOptions.defaults().deadLetterQueue("dead"));
+            Assertions.assertEquals(
+                    Optional.of("dead"),
+                    smq.queue("orders").options().deadLetterQueue(),
+                    "The declared queue should retain its dead letter queue.");
+        }
     }
 
     @Test
     @DisplayName("자기 자신을 dead letter 큐로 지정하면 오류이고 없는 큐를 지정하면 선언 오류다 — check 1")
     void
             designatingYourselfAsADeadLetterQueueResultsInAnErrorAndDesignatingANonExistentQueueResultsInADeclarationError() {
-        final Smq smq;
         final QueueNotFoundException e;
-        smq = this.open();
-        final var assertionValue5 = captureThrowable(
-                () -> smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders")));
-        Assertions.assertInstanceOf(
-                IllegalArgumentException.class, assertionValue5, "Declare should throw IllegalArgumentException.");
-        final var assertionValue4 = captureThrowable(
-                () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "orders")));
-        evaluatePmdArgument(assertionValue4);
-        final var assertionValue3 = captureThrowable(
-                () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
-        e = requireType(assertionValue3, QueueNotFoundException.class);
-        final var assertionValue2Argument2 = e.queue();
-        evaluatePmdArgument(assertionValue2Argument2);
-        final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
-        evaluatePmdArgument(assertionValue1);
+        try (Smq smq = this.open(); ) {
+            final var assertionValue5 = captureThrowable(
+                    () -> smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders")));
+            Assertions.assertInstanceOf(
+                    IllegalArgumentException.class, assertionValue5, "Declare should throw IllegalArgumentException.");
+            final var assertionValue4 = captureThrowable(
+                    () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "orders")));
+            evaluatePmdArgument(assertionValue4);
+            final var assertionValue3 = captureThrowable(
+                    () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
+            e = requireType(assertionValue3, QueueNotFoundException.class);
+            final var assertionValue2Argument2 = e.queue();
+            evaluatePmdArgument(assertionValue2Argument2);
+            final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
+            evaluatePmdArgument(assertionValue1);
+        }
     }
 
     @Test
     @DisplayName("자기 자신을 dead letter 큐로 지정하면 오류이고 없는 큐를 지정하면 선언 오류다 — check 2")
     void
             designatingYourselfAsADeadLetterQueueResultsInAnErrorAndDesignatingANonExistentQueueResultsInADeclarationErrorCheck2() {
-        final Smq smq;
         final QueueNotFoundException e;
-        smq = this.open();
-        final var assertionValue5 = captureThrowable(
-                () -> smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders")));
-        evaluatePmdArgument(assertionValue5);
-        final var assertionValue4 = captureThrowable(
-                () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "orders")));
-        Assertions.assertInstanceOf(
-                IllegalArgumentException.class, assertionValue4, "Declare should throw IllegalArgumentException.");
-        final var assertionValue3 = captureThrowable(
-                () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
-        e = requireType(assertionValue3, QueueNotFoundException.class);
-        final var assertionValue2Argument2 = e.queue();
-        evaluatePmdArgument(assertionValue2Argument2);
-        final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
-        evaluatePmdArgument(assertionValue1);
+        try (Smq smq = this.open(); ) {
+            final var assertionValue5 = captureThrowable(
+                    () -> smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders")));
+            evaluatePmdArgument(assertionValue5);
+            final var assertionValue4 = captureThrowable(
+                    () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "orders")));
+            Assertions.assertInstanceOf(
+                    IllegalArgumentException.class, assertionValue4, "Declare should throw IllegalArgumentException.");
+            final var assertionValue3 = captureThrowable(
+                    () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
+            e = requireType(assertionValue3, QueueNotFoundException.class);
+            final var assertionValue2Argument2 = e.queue();
+            evaluatePmdArgument(assertionValue2Argument2);
+            final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
+            evaluatePmdArgument(assertionValue1);
+        }
     }
 
     @Test
     @DisplayName("자기 자신을 dead letter 큐로 지정하면 오류이고 없는 큐를 지정하면 선언 오류다 — check 3")
     void
             designatingYourselfAsADeadLetterQueueResultsInAnErrorAndDesignatingANonExistentQueueResultsInADeclarationErrorCheck3() {
-        final Smq smq;
         final QueueNotFoundException e;
-        smq = this.open();
-        final var assertionValue5 = captureThrowable(
-                () -> smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders")));
-        evaluatePmdArgument(assertionValue5);
-        final var assertionValue4 = captureThrowable(
-                () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "orders")));
-        evaluatePmdArgument(assertionValue4);
-        final var assertionValue3 = captureThrowable(
-                () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
-        Assertions.assertInstanceOf(
-                QueueNotFoundException.class, assertionValue3, "Declare should throw QueueNotFoundException.");
-        e = requireType(assertionValue3, QueueNotFoundException.class);
-        final var assertionValue2Argument2 = e.queue();
-        evaluatePmdArgument(assertionValue2Argument2);
-        final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
-        evaluatePmdArgument(assertionValue1);
+        try (Smq smq = this.open(); ) {
+            final var assertionValue5 = captureThrowable(
+                    () -> smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders")));
+            evaluatePmdArgument(assertionValue5);
+            final var assertionValue4 = captureThrowable(
+                    () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "orders")));
+            evaluatePmdArgument(assertionValue4);
+            final var assertionValue3 = captureThrowable(
+                    () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
+            Assertions.assertInstanceOf(
+                    QueueNotFoundException.class, assertionValue3, "Declare should throw QueueNotFoundException.");
+            e = requireType(assertionValue3, QueueNotFoundException.class);
+            final var assertionValue2Argument2 = e.queue();
+            evaluatePmdArgument(assertionValue2Argument2);
+            final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
+            evaluatePmdArgument(assertionValue1);
+        }
     }
 
     @Test
     @DisplayName("자기 자신을 dead letter 큐로 지정하면 오류이고 없는 큐를 지정하면 선언 오류다 — check 4")
     void
             designatingYourselfAsADeadLetterQueueResultsInAnErrorAndDesignatingANonExistentQueueResultsInADeclarationErrorCheck4() {
-        final Smq smq;
         final QueueNotFoundException e;
-        smq = this.open();
-        final var assertionValue5 = captureThrowable(
-                () -> smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders")));
-        evaluatePmdArgument(assertionValue5);
-        final var assertionValue4 = captureThrowable(
-                () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "orders")));
-        evaluatePmdArgument(assertionValue4);
-        final var assertionValue3 = captureThrowable(
-                () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
-        e = requireType(assertionValue3, QueueNotFoundException.class);
-        final var assertionValue2Argument2 = e.queue();
-        Assertions.assertEquals("missing", assertionValue2Argument2, "Queue should match the expected value.");
-        final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
-        evaluatePmdArgument(assertionValue1);
+        try (Smq smq = this.open(); ) {
+            final var assertionValue5 = captureThrowable(
+                    () -> smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders")));
+            evaluatePmdArgument(assertionValue5);
+            final var assertionValue4 = captureThrowable(
+                    () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "orders")));
+            evaluatePmdArgument(assertionValue4);
+            final var assertionValue3 = captureThrowable(
+                    () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
+            e = requireType(assertionValue3, QueueNotFoundException.class);
+            final var assertionValue2Argument2 = e.queue();
+            Assertions.assertEquals("missing", assertionValue2Argument2, "Queue should match the expected value.");
+            final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
+            evaluatePmdArgument(assertionValue1);
+        }
     }
 
     @Test
     @DisplayName("자기 자신을 dead letter 큐로 지정하면 오류이고 없는 큐를 지정하면 선언 오류다 — check 5")
     void
             designatingYourselfAsADeadLetterQueueResultsInAnErrorAndDesignatingANonExistentQueueResultsInADeclarationErrorCheck5() {
-        final Smq smq;
         final QueueNotFoundException e;
-        smq = this.open();
-        final var assertionValue5 = captureThrowable(
-                () -> smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders")));
-        evaluatePmdArgument(assertionValue5);
-        final var assertionValue4 = captureThrowable(
-                () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "orders")));
-        evaluatePmdArgument(assertionValue4);
-        final var assertionValue3 = captureThrowable(
-                () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
-        e = requireType(assertionValue3, QueueNotFoundException.class);
-        final var assertionValue2Argument2 = e.queue();
-        evaluatePmdArgument(assertionValue2Argument2);
-        final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
-        Assertions.assertInstanceOf(
-                QueueNotFoundException.class, assertionValue1, "Queue should throw QueueNotFoundException.");
+        try (Smq smq = this.open(); ) {
+            final var assertionValue5 = captureThrowable(
+                    () -> smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders")));
+            evaluatePmdArgument(assertionValue5);
+            final var assertionValue4 = captureThrowable(
+                    () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "orders")));
+            evaluatePmdArgument(assertionValue4);
+            final var assertionValue3 = captureThrowable(
+                    () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
+            e = requireType(assertionValue3, QueueNotFoundException.class);
+            final var assertionValue2Argument2 = e.queue();
+            evaluatePmdArgument(assertionValue2Argument2);
+            final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
+            Assertions.assertInstanceOf(
+                    QueueNotFoundException.class, assertionValue1, "Queue should throw QueueNotFoundException.");
+        }
     }
 
     @Test
     @DisplayName("singleActiveConsumer가 저장되어 options와 재선언 비교에 반영된다 — check 1")
     void singleactiveconsumerIsStoredAndReflectedInTheComparisonBetweenOptionsAndReDeclarations() {
-        final Smq smq;
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        smq = this.open();
-        single = QueueOptions.defaults().singleActiveConsumer(true);
-        q = smq.declare("ordered", single);
-        final var assertionValue7Argument1 = q.options().singleActiveConsumer();
-        Assertions.assertTrue(assertionValue7Argument1, "Single active consumer mode should be enabled.");
-        final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue6Argument1);
-        final var assertionValue5Argument2 = smq.declare("ordered", single).options();
-        evaluatePmdArgument(assertionValue5Argument2);
-        final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-        e = requireType(assertionValue4, QueueDeclarationConflictException.class);
-        final var assertionValue3Argument2 = e.existing();
-        evaluatePmdArgument(assertionValue3Argument2);
-        final var assertionValue2Argument1 =
-                smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue2Argument1);
-        final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
-        evaluatePmdArgument(assertionValue1);
+        try (Smq smq = this.open(); ) {
+            single = QueueOptions.defaults().singleActiveConsumer(true);
+            q = smq.declare("ordered", single);
+            final var assertionValue7Argument1 = q.options().singleActiveConsumer();
+            Assertions.assertTrue(assertionValue7Argument1, "Single active consumer mode should be enabled.");
+            final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue6Argument1);
+            final var assertionValue5Argument2 = smq.declare("ordered", single).options();
+            evaluatePmdArgument(assertionValue5Argument2);
+            final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
+            e = requireType(assertionValue4, QueueDeclarationConflictException.class);
+            final var assertionValue3Argument2 = e.existing();
+            evaluatePmdArgument(assertionValue3Argument2);
+            final var assertionValue2Argument1 =
+                    smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue2Argument1);
+            final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
+            evaluatePmdArgument(assertionValue1);
+        }
     }
 
     @Test
     @DisplayName("singleActiveConsumer가 저장되어 options와 재선언 비교에 반영된다 — check 2")
     void singleactiveconsumerIsStoredAndReflectedInTheComparisonBetweenOptionsAndReDeclarationsCheck2() {
-        final Smq smq;
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        smq = this.open();
-        single = QueueOptions.defaults().singleActiveConsumer(true);
-        q = smq.declare("ordered", single);
-        final var assertionValue7Argument1 = q.options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue7Argument1);
-        final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
-        Assertions.assertTrue(assertionValue6Argument1, "Single active consumer mode should be enabled.");
-        final var assertionValue5Argument2 = smq.declare("ordered", single).options();
-        evaluatePmdArgument(assertionValue5Argument2);
-        final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-        e = requireType(assertionValue4, QueueDeclarationConflictException.class);
-        final var assertionValue3Argument2 = e.existing();
-        evaluatePmdArgument(assertionValue3Argument2);
-        final var assertionValue2Argument1 =
-                smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue2Argument1);
-        final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
-        evaluatePmdArgument(assertionValue1);
+        try (Smq smq = this.open(); ) {
+            single = QueueOptions.defaults().singleActiveConsumer(true);
+            q = smq.declare("ordered", single);
+            final var assertionValue7Argument1 = q.options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue7Argument1);
+            final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
+            Assertions.assertTrue(assertionValue6Argument1, "Single active consumer mode should be enabled.");
+            final var assertionValue5Argument2 = smq.declare("ordered", single).options();
+            evaluatePmdArgument(assertionValue5Argument2);
+            final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
+            e = requireType(assertionValue4, QueueDeclarationConflictException.class);
+            final var assertionValue3Argument2 = e.existing();
+            evaluatePmdArgument(assertionValue3Argument2);
+            final var assertionValue2Argument1 =
+                    smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue2Argument1);
+            final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
+            evaluatePmdArgument(assertionValue1);
+        }
     }
 
     @Test
     @DisplayName("singleActiveConsumer가 저장되어 options와 재선언 비교에 반영된다 — check 3")
     void singleactiveconsumerIsStoredAndReflectedInTheComparisonBetweenOptionsAndReDeclarationsCheck3() {
-        final Smq smq;
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        smq = this.open();
-        single = QueueOptions.defaults().singleActiveConsumer(true);
-        q = smq.declare("ordered", single);
-        final var assertionValue7Argument1 = q.options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue7Argument1);
-        final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue6Argument1);
-        final var assertionValue5Argument2 = smq.declare("ordered", single).options();
-        Assertions.assertEquals(single, assertionValue5Argument2, "Options should match the expected value.");
-        final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-        e = requireType(assertionValue4, QueueDeclarationConflictException.class);
-        final var assertionValue3Argument2 = e.existing();
-        evaluatePmdArgument(assertionValue3Argument2);
-        final var assertionValue2Argument1 =
-                smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue2Argument1);
-        final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
-        evaluatePmdArgument(assertionValue1);
+        try (Smq smq = this.open(); ) {
+            single = QueueOptions.defaults().singleActiveConsumer(true);
+            q = smq.declare("ordered", single);
+            final var assertionValue7Argument1 = q.options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue7Argument1);
+            final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue6Argument1);
+            final var assertionValue5Argument2 = smq.declare("ordered", single).options();
+            Assertions.assertEquals(single, assertionValue5Argument2, "Options should match the expected value.");
+            final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
+            e = requireType(assertionValue4, QueueDeclarationConflictException.class);
+            final var assertionValue3Argument2 = e.existing();
+            evaluatePmdArgument(assertionValue3Argument2);
+            final var assertionValue2Argument1 =
+                    smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue2Argument1);
+            final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
+            evaluatePmdArgument(assertionValue1);
+        }
     }
 
     @Test
     @DisplayName("singleActiveConsumer가 저장되어 options와 재선언 비교에 반영된다 — check 4")
     void singleactiveconsumerIsStoredAndReflectedInTheComparisonBetweenOptionsAndReDeclarationsCheck4() {
-        final Smq smq;
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        smq = this.open();
-        single = QueueOptions.defaults().singleActiveConsumer(true);
-        q = smq.declare("ordered", single);
-        final var assertionValue7Argument1 = q.options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue7Argument1);
-        final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue6Argument1);
-        final var assertionValue5Argument2 = smq.declare("ordered", single).options();
-        evaluatePmdArgument(assertionValue5Argument2);
-        final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-        Assertions.assertInstanceOf(
-                QueueDeclarationConflictException.class,
-                assertionValue4,
-                "Declare should throw QueueDeclarationConflictException.");
-        e = requireType(assertionValue4, QueueDeclarationConflictException.class);
-        final var assertionValue3Argument2 = e.existing();
-        evaluatePmdArgument(assertionValue3Argument2);
-        final var assertionValue2Argument1 =
-                smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue2Argument1);
-        final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
-        evaluatePmdArgument(assertionValue1);
+        try (Smq smq = this.open(); ) {
+            single = QueueOptions.defaults().singleActiveConsumer(true);
+            q = smq.declare("ordered", single);
+            final var assertionValue7Argument1 = q.options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue7Argument1);
+            final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue6Argument1);
+            final var assertionValue5Argument2 = smq.declare("ordered", single).options();
+            evaluatePmdArgument(assertionValue5Argument2);
+            final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
+            Assertions.assertInstanceOf(
+                    QueueDeclarationConflictException.class,
+                    assertionValue4,
+                    "Declare should throw QueueDeclarationConflictException.");
+            e = requireType(assertionValue4, QueueDeclarationConflictException.class);
+            final var assertionValue3Argument2 = e.existing();
+            evaluatePmdArgument(assertionValue3Argument2);
+            final var assertionValue2Argument1 =
+                    smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue2Argument1);
+            final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
+            evaluatePmdArgument(assertionValue1);
+        }
     }
 
     @Test
     @DisplayName("singleActiveConsumer가 저장되어 options와 재선언 비교에 반영된다 — check 5")
     void singleactiveconsumerIsStoredAndReflectedInTheComparisonBetweenOptionsAndReDeclarationsCheck5() {
-        final Smq smq;
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        smq = this.open();
-        single = QueueOptions.defaults().singleActiveConsumer(true);
-        q = smq.declare("ordered", single);
-        final var assertionValue7Argument1 = q.options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue7Argument1);
-        final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue6Argument1);
-        final var assertionValue5Argument2 = smq.declare("ordered", single).options();
-        evaluatePmdArgument(assertionValue5Argument2);
-        final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-        e = requireType(assertionValue4, QueueDeclarationConflictException.class);
-        final var assertionValue3Argument2 = e.existing();
-        Assertions.assertEquals(single, assertionValue3Argument2, "Existing should match the expected value.");
-        final var assertionValue2Argument1 =
-                smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue2Argument1);
-        final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
-        evaluatePmdArgument(assertionValue1);
+        try (Smq smq = this.open(); ) {
+            single = QueueOptions.defaults().singleActiveConsumer(true);
+            q = smq.declare("ordered", single);
+            final var assertionValue7Argument1 = q.options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue7Argument1);
+            final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue6Argument1);
+            final var assertionValue5Argument2 = smq.declare("ordered", single).options();
+            evaluatePmdArgument(assertionValue5Argument2);
+            final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
+            e = requireType(assertionValue4, QueueDeclarationConflictException.class);
+            final var assertionValue3Argument2 = e.existing();
+            Assertions.assertEquals(single, assertionValue3Argument2, "Existing should match the expected value.");
+            final var assertionValue2Argument1 =
+                    smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue2Argument1);
+            final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
+            evaluatePmdArgument(assertionValue1);
+        }
     }
 
     @Test
     @DisplayName("singleActiveConsumer가 저장되어 options와 재선언 비교에 반영된다 — check 6")
     void singleactiveconsumerIsStoredAndReflectedInTheComparisonBetweenOptionsAndReDeclarationsCheck6() {
-        final Smq smq;
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        smq = this.open();
-        single = QueueOptions.defaults().singleActiveConsumer(true);
-        q = smq.declare("ordered", single);
-        final var assertionValue7Argument1 = q.options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue7Argument1);
-        final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue6Argument1);
-        final var assertionValue5Argument2 = smq.declare("ordered", single).options();
-        evaluatePmdArgument(assertionValue5Argument2);
-        final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-        e = requireType(assertionValue4, QueueDeclarationConflictException.class);
-        final var assertionValue3Argument2 = e.existing();
-        evaluatePmdArgument(assertionValue3Argument2);
-        final var assertionValue2Argument1 =
-                smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
-        Assertions.assertFalse(assertionValue2Argument1, "Single active consumer mode should be disabled.");
-        final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
-        evaluatePmdArgument(assertionValue1);
+        try (Smq smq = this.open(); ) {
+            single = QueueOptions.defaults().singleActiveConsumer(true);
+            q = smq.declare("ordered", single);
+            final var assertionValue7Argument1 = q.options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue7Argument1);
+            final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue6Argument1);
+            final var assertionValue5Argument2 = smq.declare("ordered", single).options();
+            evaluatePmdArgument(assertionValue5Argument2);
+            final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
+            e = requireType(assertionValue4, QueueDeclarationConflictException.class);
+            final var assertionValue3Argument2 = e.existing();
+            evaluatePmdArgument(assertionValue3Argument2);
+            final var assertionValue2Argument1 =
+                    smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
+            Assertions.assertFalse(assertionValue2Argument1, "Single active consumer mode should be disabled.");
+            final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
+            evaluatePmdArgument(assertionValue1);
+        }
     }
 
     @Test
     @DisplayName("singleActiveConsumer가 저장되어 options와 재선언 비교에 반영된다 — check 7")
     void singleactiveconsumerIsStoredAndReflectedInTheComparisonBetweenOptionsAndReDeclarationsCheck7() {
-        final Smq smq;
         final QueueOptions single;
         final Queue q;
         final QueueDeclarationConflictException e;
-        smq = this.open();
-        single = QueueOptions.defaults().singleActiveConsumer(true);
-        q = smq.declare("ordered", single);
-        final var assertionValue7Argument1 = q.options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue7Argument1);
-        final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue6Argument1);
-        final var assertionValue5Argument2 = smq.declare("ordered", single).options();
-        evaluatePmdArgument(assertionValue5Argument2);
-        final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
-        e = requireType(assertionValue4, QueueDeclarationConflictException.class);
-        final var assertionValue3Argument2 = e.existing();
-        evaluatePmdArgument(assertionValue3Argument2);
-        final var assertionValue2Argument1 =
-                smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
-        evaluatePmdArgument(assertionValue2Argument1);
-        final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
-        Assertions.assertInstanceOf(
-                QueueDeclarationConflictException.class,
-                assertionValue1,
-                "Declare should throw QueueDeclarationConflictException.");
+        try (Smq smq = this.open(); ) {
+            single = QueueOptions.defaults().singleActiveConsumer(true);
+            q = smq.declare("ordered", single);
+            final var assertionValue7Argument1 = q.options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue7Argument1);
+            final var assertionValue6Argument1 = smq.queue("ordered").options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue6Argument1);
+            final var assertionValue5Argument2 = smq.declare("ordered", single).options();
+            evaluatePmdArgument(assertionValue5Argument2);
+            final var assertionValue4 = captureThrowable(() -> smq.declare("ordered", QueueOptions.defaults()));
+            e = requireType(assertionValue4, QueueDeclarationConflictException.class);
+            final var assertionValue3Argument2 = e.existing();
+            evaluatePmdArgument(assertionValue3Argument2);
+            final var assertionValue2Argument1 =
+                    smq.declare("plain", QueueOptions.defaults()).options().singleActiveConsumer();
+            evaluatePmdArgument(assertionValue2Argument1);
+            final var assertionValue1 = captureThrowable(() -> smq.declare("plain", single));
+            Assertions.assertInstanceOf(
+                    QueueDeclarationConflictException.class,
+                    assertionValue1,
+                    "Declare should throw QueueDeclarationConflictException.");
+        }
     }
 
     private Smq queueWithMessagesForDeletion() {
@@ -1037,10 +1042,10 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("같은 큐를 두 번째 삭제하면 false를 반환한다")
     void deletingQueueAgainReturnsFalse() {
-        final Smq smq;
-        smq = this.queueWithMessagesForDeletion();
-        smq.delete("orders");
-        Assertions.assertFalse(smq.delete("orders"), "An absent queue should not be deleted.");
+        try (Smq smq = this.queueWithMessagesForDeletion(); ) {
+            smq.delete("orders");
+            Assertions.assertFalse(smq.delete("orders"), "An absent queue should not be deleted.");
+        }
     }
 
     @Test
@@ -1054,11 +1059,11 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("삭제한 큐를 조회하면 QueueNotFoundException이다")
     void deletedQueueCannotBeLookedUp() {
-        final Smq smq;
-        smq = this.queueWithMessagesForDeletion();
-        smq.delete("orders");
-        Assertions.assertThrows(
-                QueueNotFoundException.class, () -> smq.queue("orders"), "A deleted queue should not be found.");
+        try (Smq smq = this.queueWithMessagesForDeletion(); ) {
+            smq.delete("orders");
+            Assertions.assertThrows(
+                    QueueNotFoundException.class, () -> smq.queue("orders"), "A deleted queue should not be found.");
+        }
     }
 
     @Test
@@ -1073,13 +1078,13 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("삭제한 큐를 다시 선언하면 메시지가 비어 있다")
     void redeclaredQueueStartsEmptyAfterDeletion() {
-        final Smq smq;
-        smq = this.queueWithMessagesForDeletion();
-        smq.delete("orders");
-        Assertions.assertEquals(
-                0L,
-                smq.declare("orders", QueueOptions.defaults()).counts().ready(),
-                "A redeclared queue should start empty.");
+        try (Smq smq = this.queueWithMessagesForDeletion(); ) {
+            smq.delete("orders");
+            Assertions.assertEquals(
+                    0L,
+                    smq.declare("orders", QueueOptions.defaults()).counts().ready(),
+                    "A redeclared queue should start empty.");
+        }
     }
 
     private Smq deadLetterReferenceScenario() {
@@ -1102,12 +1107,12 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("참조 중인 dead letter 큐 삭제는 거부한다")
     void referencedDeadLetterQueueCannotBeDeleted() {
-        final Smq smq;
-        smq = this.deadLetterReferenceScenario();
-        Assertions.assertThrows(
-                QueueInUseException.class,
-                () -> smq.delete("dead"),
-                "A referenced dead letter queue should not be deleted.");
+        try (Smq smq = this.deadLetterReferenceScenario(); ) {
+            Assertions.assertThrows(
+                    QueueInUseException.class,
+                    () -> smq.delete("dead"),
+                    "A referenced dead letter queue should not be deleted.");
+        }
     }
 
     @Test
@@ -1142,303 +1147,305 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
     @Test
     @DisplayName("참조된 dead letter 큐는 삭제 거부 뒤에도 존재한다")
     void referencedDeadLetterQueueRemainsAfterRejectedDeletion() {
-        final Smq smq;
-        smq = this.deadLetterReferenceScenario();
-        this.deleteReferencedDeadQueue(smq);
-        Assertions.assertEquals("dead", smq.queue("dead").name(), "The referenced queue should remain.");
+        try (Smq smq = this.deadLetterReferenceScenario(); ) {
+            this.deleteReferencedDeadQueue(smq);
+            Assertions.assertEquals("dead", smq.queue("dead").name(), "The referenced queue should remain.");
+        }
     }
 
     @Test
     @DisplayName("참조 큐를 지운 뒤 dead letter 큐도 삭제할 수 있다")
     void deadLetterQueueCanBeDeletedAfterRemovingReference() {
-        final Smq smq;
-        smq = this.deadLetterReferenceScenario();
-        smq.delete("orders");
-        Assertions.assertTrue(smq.delete("dead"), "The unreferenced queue should be deleted.");
+        try (Smq smq = this.deadLetterReferenceScenario(); ) {
+            smq.delete("orders");
+            Assertions.assertTrue(smq.delete("dead"), "The unreferenced queue should be deleted.");
+        }
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"b", "c"})
     @DisplayName("dead letter 큐 연쇄에서 참조 중인 큐는 지울 수 없다")
     void referencedDeadLetterQueueCannotBeDeleted(final String name) {
-        final Smq smq;
-        smq = this.open();
-        smq.declare("c", QueueOptions.defaults());
-        smq.declare("b", QueueOptions.defaults().deadLetterQueue("c"));
-        smq.declare("a", QueueOptions.defaults().deadLetterQueue("b"));
-        Assertions.assertThrows(
-                QueueInUseException.class, () -> smq.delete(name), "A referenced queue should not be deleted.");
+        try (Smq smq = this.open(); ) {
+            smq.declare("c", QueueOptions.defaults());
+            smq.declare("b", QueueOptions.defaults().deadLetterQueue("c"));
+            smq.declare("a", QueueOptions.defaults().deadLetterQueue("b"));
+            Assertions.assertThrows(
+                    QueueInUseException.class, () -> smq.delete(name), "A referenced queue should not be deleted.");
+        }
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"a", "b", "c"})
     @DisplayName("dead letter 큐 연쇄에서 참조를 제거한 큐는 지울 수 있다")
     void unreferencedDeadLetterQueueCanBeDeleted(final String name) {
-        final Smq smq;
-        smq = this.open();
-        smq.declare("c", QueueOptions.defaults());
-        smq.declare("b", QueueOptions.defaults().deadLetterQueue("c"));
-        smq.declare("a", QueueOptions.defaults().deadLetterQueue("b"));
-        if (!name.equals("a")) {
-            smq.delete("a");
+        try (Smq smq = this.open(); ) {
+            smq.declare("c", QueueOptions.defaults());
+            smq.declare("b", QueueOptions.defaults().deadLetterQueue("c"));
+            smq.declare("a", QueueOptions.defaults().deadLetterQueue("b"));
+            if (!name.equals("a")) {
+                smq.delete("a");
+            }
+            if (name.equals("c")) {
+                smq.delete("b");
+            }
+            Assertions.assertTrue(smq.delete(name), "An unreferenced queue should be deleted.");
         }
-        if (name.equals("c")) {
-            smq.delete("b");
-        }
-        Assertions.assertTrue(smq.delete(name), "An unreferenced queue should be deleted.");
     }
 
     @Test
     @DisplayName("삭제한 큐의 핸들로 발행하거나 꺼내면 QueueNotFoundException — deleted Queue Rejects Publish")
     void deletedQueueRejectsPublish() {
-        final Smq smq;
         final Queue q;
-        smq = this.open();
-        q = smq.declare("orders", QueueOptions.defaults());
-        smq.delete("orders");
-        Assertions.assertThrows(
-                QueueNotFoundException.class,
-                () -> q.publish(msg("a")),
-                "Publish should throw QueueNotFoundException.");
+        try (Smq smq = this.open(); ) {
+            q = smq.declare("orders", QueueOptions.defaults());
+            smq.delete("orders");
+            Assertions.assertThrows(
+                    QueueNotFoundException.class,
+                    () -> q.publish(msg("a")),
+                    "Publish should throw QueueNotFoundException.");
+        }
     }
 
     @Test
     @DisplayName("삭제한 큐의 핸들로 발행하거나 꺼내면 QueueNotFoundException — deleted Queue Rejects Pull")
     void deletedQueueRejectsPull() {
-        final Smq smq;
         final Queue q;
-        smq = this.open();
-        q = smq.declare("orders", QueueOptions.defaults());
-        smq.delete("orders");
-        Assertions.assertThrows(
-                QueueNotFoundException.class,
-                () -> q.pull(1, Duration.ZERO),
-                "Pull should throw QueueNotFoundException.");
+        try (Smq smq = this.open(); ) {
+            q = smq.declare("orders", QueueOptions.defaults());
+            smq.delete("orders");
+            Assertions.assertThrows(
+                    QueueNotFoundException.class,
+                    () -> q.pull(1, Duration.ZERO),
+                    "Pull should throw QueueNotFoundException.");
+        }
     }
 
     @Test
     @DisplayName("삭제한 큐의 핸들로 발행하거나 꺼내면 QueueNotFoundException — deleted Queue Rejects Counts")
     void deletedQueueRejectsCounts() {
-        final Smq smq;
         final Queue q;
-        smq = this.open();
-        q = smq.declare("orders", QueueOptions.defaults());
-        smq.delete("orders");
-        Assertions.assertThrows(QueueNotFoundException.class, q::counts, "Counts should throw QueueNotFoundException.");
+        try (Smq smq = this.open(); ) {
+            q = smq.declare("orders", QueueOptions.defaults());
+            smq.delete("orders");
+            Assertions.assertThrows(
+                    QueueNotFoundException.class, q::counts, "Counts should throw QueueNotFoundException.");
+        }
     }
 
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 1")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck1()
             throws InterruptedException {
-        final Smq smq;
         final Queue old;
         final Chunk oldChunk;
         final int assertionValue1Argument2;
         final Queue fresh;
         final Chunk freshChunk;
-        smq = this.open();
-        old = smq.declare("orders", QueueOptions.defaults());
-        old.publish(List.of(msg("old-1"), msg("old-2")));
-        oldChunk = old.pull(10, Duration.ZERO);
-        assertionValue1Argument2 = oldChunk.messages().size();
-        Assertions.assertEquals(2, assertionValue1Argument2, "Size should match the expected value.");
-        smq.delete("orders");
-        evaluate(old.settle(oldChunk.ackAll()));
-        fresh = smq.declare("orders", QueueOptions.defaults());
-        evaluate(new QueueCounts(0L, 0L, 0L));
-        fresh.publish(msg("new-1"));
-        freshChunk = fresh.pull(10, Duration.ZERO);
-        evaluate(fresh.settle(oldChunk.ackAll()));
-        evaluate(new QueueCounts(0L, 1L, 0L));
-        evaluate(fresh.settle(freshChunk.ackAll())
-                .byMessage()
-                .get(freshChunk.messages().getFirst().id()));
+        try (Smq smq = this.open(); ) {
+            old = smq.declare("orders", QueueOptions.defaults());
+            old.publish(List.of(msg("old-1"), msg("old-2")));
+            oldChunk = old.pull(10, Duration.ZERO);
+            assertionValue1Argument2 = oldChunk.messages().size();
+            Assertions.assertEquals(2, assertionValue1Argument2, "Size should match the expected value.");
+            smq.delete("orders");
+            evaluate(old.settle(oldChunk.ackAll()));
+            fresh = smq.declare("orders", QueueOptions.defaults());
+            evaluate(new QueueCounts(0L, 0L, 0L));
+            fresh.publish(msg("new-1"));
+            freshChunk = fresh.pull(10, Duration.ZERO);
+            evaluate(fresh.settle(oldChunk.ackAll()));
+            evaluate(new QueueCounts(0L, 1L, 0L));
+            evaluate(fresh.settle(freshChunk.ackAll())
+                    .byMessage()
+                    .get(freshChunk.messages().getFirst().id()));
+        }
     }
 
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 2")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck2()
             throws InterruptedException {
-        final Smq smq;
         final Queue old;
         final Chunk oldChunk;
         final Outcomes afterDelete;
         final Queue fresh;
         final Chunk freshChunk;
-        smq = this.open();
-        old = smq.declare("orders", QueueOptions.defaults());
-        old.publish(List.of(msg("old-1"), msg("old-2")));
-        oldChunk = old.pull(10, Duration.ZERO);
-        smq.delete("orders");
-        afterDelete = old.settle(oldChunk.ackAll());
-        for (final Message m : oldChunk.messages()) {
-            final Outcome assertionValue2Argument2;
-            assertionValue2Argument2 = afterDelete.byMessage().get(m.id());
-            Assertions.assertEquals(
-                    Outcome.STALE, assertionValue2Argument2, "By message should match the expected value.");
+        try (Smq smq = this.open(); ) {
+            old = smq.declare("orders", QueueOptions.defaults());
+            old.publish(List.of(msg("old-1"), msg("old-2")));
+            oldChunk = old.pull(10, Duration.ZERO);
+            smq.delete("orders");
+            afterDelete = old.settle(oldChunk.ackAll());
+            for (final Message m : oldChunk.messages()) {
+                final Outcome assertionValue2Argument2;
+                assertionValue2Argument2 = afterDelete.byMessage().get(m.id());
+                Assertions.assertEquals(
+                        Outcome.STALE, assertionValue2Argument2, "By message should match the expected value.");
+            }
+            fresh = smq.declare("orders", QueueOptions.defaults());
+            evaluate(new QueueCounts(0L, 0L, 0L));
+            fresh.publish(msg("new-1"));
+            freshChunk = fresh.pull(10, Duration.ZERO);
+            evaluate(fresh.settle(oldChunk.ackAll()));
+            evaluate(new QueueCounts(0L, 1L, 0L));
+            evaluate(fresh.settle(freshChunk.ackAll())
+                    .byMessage()
+                    .get(freshChunk.messages().getFirst().id()));
         }
-        fresh = smq.declare("orders", QueueOptions.defaults());
-        evaluate(new QueueCounts(0L, 0L, 0L));
-        fresh.publish(msg("new-1"));
-        freshChunk = fresh.pull(10, Duration.ZERO);
-        evaluate(fresh.settle(oldChunk.ackAll()));
-        evaluate(new QueueCounts(0L, 1L, 0L));
-        evaluate(fresh.settle(freshChunk.ackAll())
-                .byMessage()
-                .get(freshChunk.messages().getFirst().id()));
     }
 
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 3")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck3()
             throws InterruptedException {
-        final Smq smq;
         final Queue old;
         final Chunk oldChunk;
         final Queue fresh;
         final QueueCounts assertionValue3Argument1;
         final QueueCounts assertionValue3Argument2;
         final Chunk freshChunk;
-        smq = this.open();
-        old = smq.declare("orders", QueueOptions.defaults());
-        old.publish(List.of(msg("old-1"), msg("old-2")));
-        oldChunk = old.pull(10, Duration.ZERO);
-        smq.delete("orders");
-        evaluate(old.settle(oldChunk.ackAll()));
-        fresh = smq.declare("orders", QueueOptions.defaults());
-        assertionValue3Argument1 = new QueueCounts(0L, 0L, 0L);
-        assertionValue3Argument2 = fresh.counts();
-        Assertions.assertEquals(
-                assertionValue3Argument1, assertionValue3Argument2, "Counts should match the expected value.");
-        fresh.publish(msg("new-1"));
-        freshChunk = fresh.pull(10, Duration.ZERO);
-        evaluate(fresh.settle(oldChunk.ackAll()));
-        evaluate(new QueueCounts(0L, 1L, 0L));
-        evaluate(fresh.settle(freshChunk.ackAll())
-                .byMessage()
-                .get(freshChunk.messages().getFirst().id()));
+        try (Smq smq = this.open(); ) {
+            old = smq.declare("orders", QueueOptions.defaults());
+            old.publish(List.of(msg("old-1"), msg("old-2")));
+            oldChunk = old.pull(10, Duration.ZERO);
+            smq.delete("orders");
+            evaluate(old.settle(oldChunk.ackAll()));
+            fresh = smq.declare("orders", QueueOptions.defaults());
+            assertionValue3Argument1 = new QueueCounts(0L, 0L, 0L);
+            assertionValue3Argument2 = fresh.counts();
+            Assertions.assertEquals(
+                    assertionValue3Argument1, assertionValue3Argument2, "Counts should match the expected value.");
+            fresh.publish(msg("new-1"));
+            freshChunk = fresh.pull(10, Duration.ZERO);
+            evaluate(fresh.settle(oldChunk.ackAll()));
+            evaluate(new QueueCounts(0L, 1L, 0L));
+            evaluate(fresh.settle(freshChunk.ackAll())
+                    .byMessage()
+                    .get(freshChunk.messages().getFirst().id()));
+        }
     }
 
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 4")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck4()
             throws InterruptedException {
-        final Smq smq;
         final Queue old;
         final Chunk oldChunk;
         final Queue fresh;
         final Chunk freshChunk;
         final String assertionValue4Argument2;
-        smq = this.open();
-        old = smq.declare("orders", QueueOptions.defaults());
-        old.publish(List.of(msg("old-1"), msg("old-2")));
-        oldChunk = old.pull(10, Duration.ZERO);
-        smq.delete("orders");
-        evaluate(old.settle(oldChunk.ackAll()));
-        fresh = smq.declare("orders", QueueOptions.defaults());
-        evaluate(new QueueCounts(0L, 0L, 0L));
-        fresh.publish(msg("new-1"));
-        freshChunk = fresh.pull(10, Duration.ZERO);
-        assertionValue4Argument2 = text(freshChunk.messages().getFirst());
-        Assertions.assertEquals("new-1", assertionValue4Argument2, "Text should match the expected value.");
-        evaluate(fresh.settle(oldChunk.ackAll()));
-        evaluate(new QueueCounts(0L, 1L, 0L));
-        evaluate(fresh.settle(freshChunk.ackAll())
-                .byMessage()
-                .get(freshChunk.messages().getFirst().id()));
+        try (Smq smq = this.open(); ) {
+            old = smq.declare("orders", QueueOptions.defaults());
+            old.publish(List.of(msg("old-1"), msg("old-2")));
+            oldChunk = old.pull(10, Duration.ZERO);
+            smq.delete("orders");
+            evaluate(old.settle(oldChunk.ackAll()));
+            fresh = smq.declare("orders", QueueOptions.defaults());
+            evaluate(new QueueCounts(0L, 0L, 0L));
+            fresh.publish(msg("new-1"));
+            freshChunk = fresh.pull(10, Duration.ZERO);
+            assertionValue4Argument2 = text(freshChunk.messages().getFirst());
+            Assertions.assertEquals("new-1", assertionValue4Argument2, "Text should match the expected value.");
+            evaluate(fresh.settle(oldChunk.ackAll()));
+            evaluate(new QueueCounts(0L, 1L, 0L));
+            evaluate(fresh.settle(freshChunk.ackAll())
+                    .byMessage()
+                    .get(freshChunk.messages().getFirst().id()));
+        }
     }
 
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 5")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck5()
             throws InterruptedException {
-        final Smq smq;
         final Queue old;
         final Chunk oldChunk;
         final Queue fresh;
         final Chunk freshChunk;
         final Outcomes stale;
-        smq = this.open();
-        old = smq.declare("orders", QueueOptions.defaults());
-        old.publish(List.of(msg("old-1"), msg("old-2")));
-        oldChunk = old.pull(10, Duration.ZERO);
-        smq.delete("orders");
-        evaluate(old.settle(oldChunk.ackAll()));
-        fresh = smq.declare("orders", QueueOptions.defaults());
-        evaluate(new QueueCounts(0L, 0L, 0L));
-        fresh.publish(msg("new-1"));
-        freshChunk = fresh.pull(10, Duration.ZERO);
-        stale = fresh.settle(oldChunk.ackAll());
-        for (final Message m : oldChunk.messages()) {
-            final Outcome assertionValue5Argument2;
-            assertionValue5Argument2 = stale.byMessage().get(m.id());
-            Assertions.assertEquals(
-                    Outcome.STALE, assertionValue5Argument2, "By message should match the expected value.");
+        try (Smq smq = this.open(); ) {
+            old = smq.declare("orders", QueueOptions.defaults());
+            old.publish(List.of(msg("old-1"), msg("old-2")));
+            oldChunk = old.pull(10, Duration.ZERO);
+            smq.delete("orders");
+            evaluate(old.settle(oldChunk.ackAll()));
+            fresh = smq.declare("orders", QueueOptions.defaults());
+            evaluate(new QueueCounts(0L, 0L, 0L));
+            fresh.publish(msg("new-1"));
+            freshChunk = fresh.pull(10, Duration.ZERO);
+            stale = fresh.settle(oldChunk.ackAll());
+            for (final Message m : oldChunk.messages()) {
+                final Outcome assertionValue5Argument2;
+                assertionValue5Argument2 = stale.byMessage().get(m.id());
+                Assertions.assertEquals(
+                        Outcome.STALE, assertionValue5Argument2, "By message should match the expected value.");
+            }
+            evaluate(new QueueCounts(0L, 1L, 0L));
+            evaluate(fresh.settle(freshChunk.ackAll())
+                    .byMessage()
+                    .get(freshChunk.messages().getFirst().id()));
         }
-        evaluate(new QueueCounts(0L, 1L, 0L));
-        evaluate(fresh.settle(freshChunk.ackAll())
-                .byMessage()
-                .get(freshChunk.messages().getFirst().id()));
     }
 
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 6")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck6()
             throws InterruptedException {
-        final Smq smq;
         final Queue old;
         final Chunk oldChunk;
         final Queue fresh;
         final Chunk freshChunk;
         final QueueCounts assertionValue6Argument1;
         final QueueCounts assertionValue6Argument2;
-        smq = this.open();
-        old = smq.declare("orders", QueueOptions.defaults());
-        old.publish(List.of(msg("old-1"), msg("old-2")));
-        oldChunk = old.pull(10, Duration.ZERO);
-        smq.delete("orders");
-        evaluate(old.settle(oldChunk.ackAll()));
-        fresh = smq.declare("orders", QueueOptions.defaults());
-        evaluate(new QueueCounts(0L, 0L, 0L));
-        fresh.publish(msg("new-1"));
-        freshChunk = fresh.pull(10, Duration.ZERO);
-        evaluate(fresh.settle(oldChunk.ackAll()));
-        assertionValue6Argument1 = new QueueCounts(0L, 1L, 0L);
-        assertionValue6Argument2 = fresh.counts();
-        Assertions.assertEquals(
-                assertionValue6Argument1, assertionValue6Argument2, "Counts should match the expected value.");
-        evaluate(fresh.settle(freshChunk.ackAll())
-                .byMessage()
-                .get(freshChunk.messages().getFirst().id()));
+        try (Smq smq = this.open(); ) {
+            old = smq.declare("orders", QueueOptions.defaults());
+            old.publish(List.of(msg("old-1"), msg("old-2")));
+            oldChunk = old.pull(10, Duration.ZERO);
+            smq.delete("orders");
+            evaluate(old.settle(oldChunk.ackAll()));
+            fresh = smq.declare("orders", QueueOptions.defaults());
+            evaluate(new QueueCounts(0L, 0L, 0L));
+            fresh.publish(msg("new-1"));
+            freshChunk = fresh.pull(10, Duration.ZERO);
+            evaluate(fresh.settle(oldChunk.ackAll()));
+            assertionValue6Argument1 = new QueueCounts(0L, 1L, 0L);
+            assertionValue6Argument2 = fresh.counts();
+            Assertions.assertEquals(
+                    assertionValue6Argument1, assertionValue6Argument2, "Counts should match the expected value.");
+            evaluate(fresh.settle(freshChunk.ackAll())
+                    .byMessage()
+                    .get(freshChunk.messages().getFirst().id()));
+        }
     }
 
     @Test
     @DisplayName("삭제한 큐의 리스로 들어온 정산은 STALE이고 같은 이름으로 다시 선언한 큐는 새 큐다 — check 7")
     void aSettlementThatComesInAsALeaseOfADeletedQueueIsSTALEAndAQueueRedeclaredWithTheSameNameIsANewQueueCheck7()
             throws InterruptedException {
-        final Smq smq;
         final Queue old;
         final Chunk oldChunk;
         final Queue fresh;
         final Chunk freshChunk;
         final Outcome assertionValue7Argument2;
-        smq = this.open();
-        old = smq.declare("orders", QueueOptions.defaults());
-        old.publish(List.of(msg("old-1"), msg("old-2")));
-        oldChunk = old.pull(10, Duration.ZERO);
-        smq.delete("orders");
-        evaluate(old.settle(oldChunk.ackAll()));
-        fresh = smq.declare("orders", QueueOptions.defaults());
-        evaluate(new QueueCounts(0L, 0L, 0L));
-        fresh.publish(msg("new-1"));
-        freshChunk = fresh.pull(10, Duration.ZERO);
-        evaluate(fresh.settle(oldChunk.ackAll()));
-        evaluate(new QueueCounts(0L, 1L, 0L));
-        assertionValue7Argument2 = fresh.settle(freshChunk.ackAll())
-                .byMessage()
-                .get(freshChunk.messages().getFirst().id());
-        Assertions.assertEquals(Outcome.OK, assertionValue7Argument2, "By message should match the expected value.");
+        try (Smq smq = this.open(); ) {
+            old = smq.declare("orders", QueueOptions.defaults());
+            old.publish(List.of(msg("old-1"), msg("old-2")));
+            oldChunk = old.pull(10, Duration.ZERO);
+            smq.delete("orders");
+            evaluate(old.settle(oldChunk.ackAll()));
+            fresh = smq.declare("orders", QueueOptions.defaults());
+            evaluate(new QueueCounts(0L, 0L, 0L));
+            fresh.publish(msg("new-1"));
+            freshChunk = fresh.pull(10, Duration.ZERO);
+            evaluate(fresh.settle(oldChunk.ackAll()));
+            evaluate(new QueueCounts(0L, 1L, 0L));
+            assertionValue7Argument2 = fresh.settle(freshChunk.ackAll())
+                    .byMessage()
+                    .get(freshChunk.messages().getFirst().id());
+            Assertions.assertEquals(
+                    Outcome.OK, assertionValue7Argument2, "By message should match the expected value.");
+        }
     }
 
     @Test

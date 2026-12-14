@@ -185,24 +185,24 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
     @DisplayName("최대 전달 횟수 이동은 dead letter 꺼내기를 깨운다")
     void movingTheMaximumNumberOfDeliveriesWakesUpTheDeadLetterDequeueOperation()
             throws ExecutionException, InterruptedException, TimeoutException {
-        final Smq smq;
         final Queue dead;
         final Queue q;
-        smq = this.open(Duration.ofSeconds(10L));
-        dead = smq.declare("dead", QueueOptions.defaults());
-        q = smq.declare("q", QueueOptions.defaults().maxDeliveries(1, "dead"));
-        q.publish(msg("poison"));
-        q.pull(1, Duration.ZERO);
-        this.clock.advance(Duration.ofSeconds(10L));
-        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
-            final Future<Chunk> waiting;
-            final Chunk received;
-            waiting = executor.submit(() -> dead.pull(1, Duration.ofSeconds(5L)));
-            Thread.sleep(1050L);
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
+            dead = smq.declare("dead", QueueOptions.defaults());
+            q = smq.declare("q", QueueOptions.defaults().maxDeliveries(1, "dead"));
+            q.publish(msg("poison"));
             q.pull(1, Duration.ZERO);
-            received = waiting.get(150L, TimeUnit.MILLISECONDS);
-            Assertions.assertEquals(
-                    "poison", text(received.messages().getFirst()), "Text should match the expected value.");
+            this.clock.advance(Duration.ofSeconds(10L));
+            try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+                final Future<Chunk> waiting;
+                final Chunk received;
+                waiting = executor.submit(() -> dead.pull(1, Duration.ofSeconds(5L)));
+                Thread.sleep(1050L);
+                q.pull(1, Duration.ZERO);
+                received = waiting.get(150L, TimeUnit.MILLISECONDS);
+                Assertions.assertEquals(
+                        "poison", text(received.messages().getFirst()), "Text should match the expected value.");
+            }
         }
     }
 
@@ -210,30 +210,30 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
     @DisplayName("단일 활성 컨슈머 큐에서 여러 스레드가 동시에 꺼내도 리스 중인 청크는 하나다 — check 1")
     void evenIfMultipleThreadsAreDequeuedSimultaneouslyFromASingleActiveConsumerQueueThereIsOnlyOneChunkUnderLease()
             throws InterruptedException {
-        final Smq smq;
-        smq = this.open(Duration.ofMinutes(10L));
-        for (int round = 0; round < 300; round++) {
-            final Queue q;
-            final AtomicInteger got;
-            final ThrowingRunnable puller;
-            q = smq.declare("q" + round, QueueOptions.defaults().singleActiveConsumer(true));
-            q.publish(List.of(msg("a"), msg("b"), msg("c"), msg("d"), msg("e"), msg("f")));
-            got = new AtomicInteger();
-            puller = () -> {
-                if (!q.pull(2, Duration.ZERO).isEmpty()) {
-                    got.incrementAndGet();
-                }
-            };
-            runConcurrently(Collections.nCopies(8, puller));
-            final var assertionValue2Argument2 = got.get();
-            final var assertionValue2Argument3 = "round " + round;
-            Assertions.assertEquals(1, assertionValue2Argument2, assertionValue2Argument3);
-            final var assertionValue1Argument1 = new QueueCounts(4L, 2L, 0L);
-            evaluatePmdArgument(assertionValue1Argument1);
-            final var assertionValue1Argument2 = q.counts();
-            evaluatePmdArgument(assertionValue1Argument2);
-            final var assertionValue1Argument3 = "round " + round;
-            evaluatePmdArgument(assertionValue1Argument3);
+        try (Smq smq = this.open(Duration.ofMinutes(10L)); ) {
+            for (int round = 0; round < 300; round++) {
+                final Queue q;
+                final AtomicInteger got;
+                final ThrowingRunnable puller;
+                q = smq.declare("q" + round, QueueOptions.defaults().singleActiveConsumer(true));
+                q.publish(List.of(msg("a"), msg("b"), msg("c"), msg("d"), msg("e"), msg("f")));
+                got = new AtomicInteger();
+                puller = () -> {
+                    if (!q.pull(2, Duration.ZERO).isEmpty()) {
+                        got.incrementAndGet();
+                    }
+                };
+                runConcurrently(Collections.nCopies(8, puller));
+                final var assertionValue2Argument2 = got.get();
+                final var assertionValue2Argument3 = "round " + round;
+                Assertions.assertEquals(1, assertionValue2Argument2, assertionValue2Argument3);
+                final var assertionValue1Argument1 = new QueueCounts(4L, 2L, 0L);
+                evaluatePmdArgument(assertionValue1Argument1);
+                final var assertionValue1Argument2 = q.counts();
+                evaluatePmdArgument(assertionValue1Argument2);
+                final var assertionValue1Argument3 = "round " + round;
+                evaluatePmdArgument(assertionValue1Argument3);
+            }
         }
     }
 
@@ -242,29 +242,29 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
     void
             evenIfMultipleThreadsAreDequeuedSimultaneouslyFromASingleActiveConsumerQueueThereIsOnlyOneChunkUnderLeaseCheck2()
                     throws InterruptedException {
-        final Smq smq;
-        smq = this.open(Duration.ofMinutes(10L));
-        for (int round = 0; round < 300; round++) {
-            final Queue q;
-            final AtomicInteger got;
-            final ThrowingRunnable puller;
-            q = smq.declare("q" + round, QueueOptions.defaults().singleActiveConsumer(true));
-            q.publish(List.of(msg("a"), msg("b"), msg("c"), msg("d"), msg("e"), msg("f")));
-            got = new AtomicInteger();
-            puller = () -> {
-                if (!q.pull(2, Duration.ZERO).isEmpty()) {
-                    got.incrementAndGet();
-                }
-            };
-            runConcurrently(Collections.nCopies(8, puller));
-            final var assertionValue2Argument2 = got.get();
-            evaluatePmdArgument(assertionValue2Argument2);
-            final var assertionValue2Argument3 = "round " + round;
-            evaluatePmdArgument(assertionValue2Argument3);
-            final var assertionValue1Argument1 = new QueueCounts(4L, 2L, 0L);
-            final var assertionValue1Argument2 = q.counts();
-            final var assertionValue1Argument3 = "round " + round;
-            Assertions.assertEquals(assertionValue1Argument1, assertionValue1Argument2, assertionValue1Argument3);
+        try (Smq smq = this.open(Duration.ofMinutes(10L)); ) {
+            for (int round = 0; round < 300; round++) {
+                final Queue q;
+                final AtomicInteger got;
+                final ThrowingRunnable puller;
+                q = smq.declare("q" + round, QueueOptions.defaults().singleActiveConsumer(true));
+                q.publish(List.of(msg("a"), msg("b"), msg("c"), msg("d"), msg("e"), msg("f")));
+                got = new AtomicInteger();
+                puller = () -> {
+                    if (!q.pull(2, Duration.ZERO).isEmpty()) {
+                        got.incrementAndGet();
+                    }
+                };
+                runConcurrently(Collections.nCopies(8, puller));
+                final var assertionValue2Argument2 = got.get();
+                evaluatePmdArgument(assertionValue2Argument2);
+                final var assertionValue2Argument3 = "round " + round;
+                evaluatePmdArgument(assertionValue2Argument3);
+                final var assertionValue1Argument1 = new QueueCounts(4L, 2L, 0L);
+                final var assertionValue1Argument2 = q.counts();
+                final var assertionValue1Argument3 = "round " + round;
+                Assertions.assertEquals(assertionValue1Argument1, assertionValue1Argument2, assertionValue1Argument3);
+            }
         }
     }
 
@@ -272,11 +272,11 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
     @DisplayName("여러 스레드가 동시에 꺼내도 같은 메시지가 두 리스에 묶이지 않는다")
     void evenIfMultipleThreadsRetrieveMessagesSimultaneouslyTheSameMessageWillNotBeBoundToTwoLeases()
             throws InterruptedException {
-        final Smq smq;
         final ConcurrentPullResult result;
-        smq = this.open(Duration.ofMinutes(10L));
-        result = collectConcurrentPullResult(smq);
-        Assertions.assertTrue(result.failures().isEmpty(), "동시 꺼내기 계약 위반: " + String.join("; ", result.failures()));
+        try (Smq smq = this.open(Duration.ofMinutes(10L)); ) {
+            result = collectConcurrentPullResult(smq);
+            Assertions.assertTrue(result.failures().isEmpty(), "동시 꺼내기 계약 위반: " + String.join("; ", result.failures()));
+        }
     }
 
     record ConcurrentPullResult(int roundsWithEmptyChunk, List<String> failures) {}
@@ -355,60 +355,60 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
     @Test
     @DisplayName("같은 청크를 동시에 정산하면 메시지마다 정확히 한 쪽만 OK다 — check 1")
     void ifTheSameChunkIsSettledSimultaneouslyExactlyOneSideIsOKForEachMessageCheck1() throws InterruptedException {
-        final Smq smq;
-        smq = this.open(Duration.ofMinutes(10L));
-        for (int round = 0; round < 300; round++) {
-            final Queue q;
-            final Chunk chunk;
-            final List<Outcomes> results;
-            final ThrowingRunnable settler;
-            q = smq.declare("settle" + round, QueueOptions.defaults());
-            q.publish(List.of(msg("a"), msg("b"), msg("c")));
-            chunk = q.pull(3, Duration.ZERO);
-            results = Collections.synchronizedList(new ArrayList<>());
-            settler = () -> results.add(q.settle(chunk.ackAll()));
-            runConcurrently(Collections.nCopies(4, settler));
-            for (final Message m : chunk.messages()) {
-                final long ok;
-                final String assertionValue1Argument3;
-                ok = results.stream()
-                        .filter(r -> r.byMessage().get(m.id()) == Outcome.OK)
-                        .count();
-                assertionValue1Argument3 = "round " + round + " " + m.id();
-                Assertions.assertEquals(1L, ok, assertionValue1Argument3);
+        try (Smq smq = this.open(Duration.ofMinutes(10L)); ) {
+            for (int round = 0; round < 300; round++) {
+                final Queue q;
+                final Chunk chunk;
+                final List<Outcomes> results;
+                final ThrowingRunnable settler;
+                q = smq.declare("settle" + round, QueueOptions.defaults());
+                q.publish(List.of(msg("a"), msg("b"), msg("c")));
+                chunk = q.pull(3, Duration.ZERO);
+                results = Collections.synchronizedList(new ArrayList<>());
+                settler = () -> results.add(q.settle(chunk.ackAll()));
+                runConcurrently(Collections.nCopies(4, settler));
+                for (final Message m : chunk.messages()) {
+                    final long ok;
+                    final String assertionValue1Argument3;
+                    ok = results.stream()
+                            .filter(r -> r.byMessage().get(m.id()) == Outcome.OK)
+                            .count();
+                    assertionValue1Argument3 = "round " + round + " " + m.id();
+                    Assertions.assertEquals(1L, ok, assertionValue1Argument3);
+                }
+                evaluate(new QueueCounts(0L, 0L, 0L));
             }
-            evaluate(new QueueCounts(0L, 0L, 0L));
         }
     }
 
     @Test
     @DisplayName("같은 청크를 동시에 정산하면 메시지마다 정확히 한 쪽만 OK다 — check 2")
     void ifTheSameChunkIsSettledSimultaneouslyExactlyOneSideIsOKForEachMessageCheck2() throws InterruptedException {
-        final Smq smq;
-        smq = this.open(Duration.ofMinutes(10L));
-        for (int round = 0; round < 300; round++) {
-            final Queue q;
-            final Chunk chunk;
-            final List<Outcomes> results;
-            final ThrowingRunnable settler;
-            final QueueCounts assertionValue2Argument1;
-            final QueueCounts assertionValue2Argument2;
-            final String assertionValue2Argument3;
-            q = smq.declare("settle" + round, QueueOptions.defaults());
-            q.publish(List.of(msg("a"), msg("b"), msg("c")));
-            chunk = q.pull(3, Duration.ZERO);
-            results = Collections.synchronizedList(new ArrayList<>());
-            settler = () -> results.add(q.settle(chunk.ackAll()));
-            runConcurrently(Collections.nCopies(4, settler));
-            for (final Message m : chunk.messages()) {
-                evaluate(results.stream()
-                        .filter(r -> r.byMessage().get(m.id()) == Outcome.OK)
-                        .count());
+        try (Smq smq = this.open(Duration.ofMinutes(10L)); ) {
+            for (int round = 0; round < 300; round++) {
+                final Queue q;
+                final Chunk chunk;
+                final List<Outcomes> results;
+                final ThrowingRunnable settler;
+                final QueueCounts assertionValue2Argument1;
+                final QueueCounts assertionValue2Argument2;
+                final String assertionValue2Argument3;
+                q = smq.declare("settle" + round, QueueOptions.defaults());
+                q.publish(List.of(msg("a"), msg("b"), msg("c")));
+                chunk = q.pull(3, Duration.ZERO);
+                results = Collections.synchronizedList(new ArrayList<>());
+                settler = () -> results.add(q.settle(chunk.ackAll()));
+                runConcurrently(Collections.nCopies(4, settler));
+                for (final Message m : chunk.messages()) {
+                    evaluate(results.stream()
+                            .filter(r -> r.byMessage().get(m.id()) == Outcome.OK)
+                            .count());
+                }
+                assertionValue2Argument1 = new QueueCounts(0L, 0L, 0L);
+                assertionValue2Argument2 = q.counts();
+                assertionValue2Argument3 = "round " + round;
+                Assertions.assertEquals(assertionValue2Argument1, assertionValue2Argument2, assertionValue2Argument3);
             }
-            assertionValue2Argument1 = new QueueCounts(0L, 0L, 0L);
-            assertionValue2Argument2 = q.counts();
-            assertionValue2Argument3 = "round " + round;
-            Assertions.assertEquals(assertionValue2Argument1, assertionValue2Argument2, assertionValue2Argument3);
         }
     }
 
@@ -418,21 +418,22 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
     @DisplayName("여러 스레드가 동시에 발행해도 id는 겹치지 않고 모두 들어간다")
     void evenIfMultipleThreadsArePublishedSimultaneouslyTheIDsDoNotOverlapAndAllOfThemAreIncluded()
             throws InterruptedException {
-        final Smq smq;
         final ConcurrentPublishSnapshot expected;
-        smq = this.open();
-        expected = new ConcurrentPublishSnapshot(12, 12, new QueueCounts(12L, 0L, 0L));
-        for (int round = 0; round < 300; round++) {
-            final Queue q;
-            final List<MessageId> ids;
-            final ThrowingRunnable publisher;
-            final ConcurrentPublishSnapshot actual;
-            q = smq.declare("pub" + round, QueueOptions.defaults());
-            ids = Collections.synchronizedList(new ArrayList<>());
-            publisher = () -> ids.addAll(q.publish(List.of(msg("a"), msg("b"), msg("c"))));
-            runConcurrently(Collections.nCopies(4, publisher));
-            actual = new ConcurrentPublishSnapshot(ids.size(), Set.copyOf(ids).size(), q.counts());
-            Assertions.assertEquals(expected, actual, "Concurrent publish result should match in round " + round);
+        try (Smq smq = this.open(); ) {
+            expected = new ConcurrentPublishSnapshot(12, 12, new QueueCounts(12L, 0L, 0L));
+            for (int round = 0; round < 300; round++) {
+                final Queue q;
+                final List<MessageId> ids;
+                final ThrowingRunnable publisher;
+                final ConcurrentPublishSnapshot actual;
+                q = smq.declare("pub" + round, QueueOptions.defaults());
+                ids = Collections.synchronizedList(new ArrayList<>());
+                publisher = () -> ids.addAll(q.publish(List.of(msg("a"), msg("b"), msg("c"))));
+                runConcurrently(Collections.nCopies(4, publisher));
+                actual = new ConcurrentPublishSnapshot(
+                        ids.size(), Set.copyOf(ids).size(), q.counts());
+                Assertions.assertEquals(expected, actual, "Concurrent publish result should match in round " + round);
+            }
         }
     }
 
@@ -440,26 +441,26 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
     @DisplayName("여러 스레드가 동시에 연장해도 모두 OK이고 리스는 유지된다 — check 1")
     void evenIfMultipleThreadsAreExtendedSimultaneouslyAllAreOKAndTheLeaseIsMaintainedCheck1()
             throws InterruptedException {
-        final Smq smq;
-        smq = this.open(Duration.ofSeconds(10L));
-        for (int round = 0; round < 300; round++) {
-            final Queue q;
-            final Chunk chunk;
-            final List<Extension> results;
-            final ThrowingRunnable extender;
-            final boolean assertionValue1Argument1;
-            final String assertionValue1Argument2;
-            q = smq.declare("ext" + round, QueueOptions.defaults());
-            q.publish(List.of(msg("a"), msg("b")));
-            chunk = q.pull(2, Duration.ZERO);
-            results = Collections.synchronizedList(new ArrayList<>());
-            extender = () -> results.add(q.extend(chunk, Duration.ofSeconds(20L)));
-            runConcurrently(Collections.nCopies(4, extender));
-            assertionValue1Argument1 =
-                    results.stream().allMatch(e -> e.outcomes().allOk());
-            assertionValue1Argument2 = "round " + round;
-            Assertions.assertTrue(assertionValue1Argument1, assertionValue1Argument2);
-            evaluate(new QueueCounts(0L, 2L, 0L));
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
+            for (int round = 0; round < 300; round++) {
+                final Queue q;
+                final Chunk chunk;
+                final List<Extension> results;
+                final ThrowingRunnable extender;
+                final boolean assertionValue1Argument1;
+                final String assertionValue1Argument2;
+                q = smq.declare("ext" + round, QueueOptions.defaults());
+                q.publish(List.of(msg("a"), msg("b")));
+                chunk = q.pull(2, Duration.ZERO);
+                results = Collections.synchronizedList(new ArrayList<>());
+                extender = () -> results.add(q.extend(chunk, Duration.ofSeconds(20L)));
+                runConcurrently(Collections.nCopies(4, extender));
+                assertionValue1Argument1 =
+                        results.stream().allMatch(e -> e.outcomes().allOk());
+                assertionValue1Argument2 = "round " + round;
+                Assertions.assertTrue(assertionValue1Argument1, assertionValue1Argument2);
+                evaluate(new QueueCounts(0L, 2L, 0L));
+            }
         }
     }
 
@@ -467,27 +468,27 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
     @DisplayName("여러 스레드가 동시에 연장해도 모두 OK이고 리스는 유지된다 — check 2")
     void evenIfMultipleThreadsAreExtendedSimultaneouslyAllAreOKAndTheLeaseIsMaintainedCheck2()
             throws InterruptedException {
-        final Smq smq;
-        smq = this.open(Duration.ofSeconds(10L));
-        for (int round = 0; round < 300; round++) {
-            final Queue q;
-            final Chunk chunk;
-            final List<Extension> results;
-            final ThrowingRunnable extender;
-            final QueueCounts assertionValue2Argument1;
-            final QueueCounts assertionValue2Argument2;
-            final String assertionValue2Argument3;
-            q = smq.declare("ext" + round, QueueOptions.defaults());
-            q.publish(List.of(msg("a"), msg("b")));
-            chunk = q.pull(2, Duration.ZERO);
-            results = Collections.synchronizedList(new ArrayList<>());
-            extender = () -> results.add(q.extend(chunk, Duration.ofSeconds(20L)));
-            runConcurrently(Collections.nCopies(4, extender));
-            evaluate(results.stream().allMatch(e -> e.outcomes().allOk()));
-            assertionValue2Argument1 = new QueueCounts(0L, 2L, 0L);
-            assertionValue2Argument2 = q.counts();
-            assertionValue2Argument3 = "round " + round;
-            Assertions.assertEquals(assertionValue2Argument1, assertionValue2Argument2, assertionValue2Argument3);
+        try (Smq smq = this.open(Duration.ofSeconds(10L)); ) {
+            for (int round = 0; round < 300; round++) {
+                final Queue q;
+                final Chunk chunk;
+                final List<Extension> results;
+                final ThrowingRunnable extender;
+                final QueueCounts assertionValue2Argument1;
+                final QueueCounts assertionValue2Argument2;
+                final String assertionValue2Argument3;
+                q = smq.declare("ext" + round, QueueOptions.defaults());
+                q.publish(List.of(msg("a"), msg("b")));
+                chunk = q.pull(2, Duration.ZERO);
+                results = Collections.synchronizedList(new ArrayList<>());
+                extender = () -> results.add(q.extend(chunk, Duration.ofSeconds(20L)));
+                runConcurrently(Collections.nCopies(4, extender));
+                evaluate(results.stream().allMatch(e -> e.outcomes().allOk()));
+                assertionValue2Argument1 = new QueueCounts(0L, 2L, 0L);
+                assertionValue2Argument2 = q.counts();
+                assertionValue2Argument3 = "round " + round;
+                Assertions.assertEquals(assertionValue2Argument1, assertionValue2Argument2, assertionValue2Argument3);
+            }
         }
     }
 

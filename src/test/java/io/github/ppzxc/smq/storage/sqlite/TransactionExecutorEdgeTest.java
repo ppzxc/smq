@@ -222,6 +222,70 @@ class TransactionExecutorEdgeTest {
     }
 
     @Test
+    void checkpointRuntimeFailureIsLoggedAndCommitSucceeds() throws Exception {
+        final List<LogRecord> warnings;
+        final TransactionExecutor ex;
+        warnings = new ArrayList<>();
+        ex = new TransactionExecutor(
+                interceptQuery(
+                        this.connection,
+                        "wal_checkpoint",
+                        () -> new IllegalStateException("checkpoint runtime"),
+                        false),
+                walFile -> TransactionExecutor.CHECKPOINT_WAL_BYTES);
+        withLogs(
+                Level.WARNING,
+                warnings,
+                () -> commitTinyInserts(ex, TransactionExecutor.CHECKPOINT_CHECK_EVERY_COMMITS));
+        Assertions.assertTrue(
+                warnings.stream().anyMatch(record -> record.getThrown() instanceof IllegalStateException),
+                "Checkpoint runtime failure should be logged without failing the committed write.");
+    }
+
+    @Test
+    void afterCommitHookErrorPropagates() {
+        final AssertionError failure;
+        final TransactionExecutor ex;
+        failure = new AssertionError("hook");
+        ex = new TransactionExecutor(this.connection);
+        Assertions.assertSame(
+                failure,
+                Assertions.assertThrows(
+                        AssertionError.class,
+                        () -> ex.execute(
+                                c -> {
+                                    try (Statement s = c.createStatement()) {
+                                        s.execute("INSERT INTO t VALUES (1)");
+                                    }
+                                    return Boolean.TRUE;
+                                },
+                                Deadline.NONE,
+                                () -> {
+                                    throw failure;
+                                })),
+                "After-commit hook Error should escape unchanged.");
+    }
+
+    @Test
+    void emptyCheckpointResultIsHandled() throws Exception {
+        final List<LogRecord> warnings;
+        final TransactionExecutor ex;
+        warnings = new ArrayList<>();
+        ex = new TransactionExecutor(
+                interceptQuery(
+                        this.connection,
+                        "wal_checkpoint",
+                        () -> null,
+                        TransactionExecutorEdgeTest::emptyCheckpointResultSet),
+                walFile -> TransactionExecutor.CHECKPOINT_WAL_BYTES);
+        withLogs(
+                Level.WARNING,
+                warnings,
+                () -> commitTinyInserts(ex, TransactionExecutor.CHECKPOINT_CHECK_EVERY_COMMITS));
+        Assertions.assertFalse(warnings.isEmpty(), "Empty checkpoint result should be handled and logged.");
+    }
+
+    @Test
     void walSizeReadErrorIsLoggedAndCommitSucceeds() throws Exception {
         final List<LogRecord> warnings;
         final TransactionExecutor ex;
@@ -310,6 +374,18 @@ class TransactionExecutorEdgeTest {
             final String fragment,
             final Supplier<@Nullable Throwable> onMatch,
             final boolean busyResult) {
+        return interceptQuery(
+                real,
+                fragment,
+                onMatch,
+                busyResult ? TransactionExecutorEdgeTest::busyCheckpointResultSet : () -> null);
+    }
+
+    private static Connection interceptQuery(
+            final Connection real,
+            final String fragment,
+            final Supplier<@Nullable Throwable> onMatch,
+            final Supplier<ResultSet> resultSet) {
         return (Connection) Proxy.newProxyInstance(
                 Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, (proxy, method, args) -> {
                     final Object result;
@@ -322,7 +398,7 @@ class TransactionExecutorEdgeTest {
                     return Proxy.newProxyInstance(
                             Statement.class.getClassLoader(),
                             new Class<?>[] {Statement.class},
-                            (p, m, a) -> handleStatementCall(m, st, a, fragment, onMatch, busyResult));
+                            (p, m, a) -> handleStatementCall(m, st, a, fragment, onMatch, resultSet));
                 });
     }
 
@@ -332,16 +408,18 @@ class TransactionExecutorEdgeTest {
             final @Nullable Object[] args,
             final String fragment,
             final Supplier<@Nullable Throwable> onMatch,
-            final boolean busyResult)
+            final Supplier<ResultSet> resultSet)
             throws Throwable {
         if (matchesSql(m, args, fragment)) {
             final Throwable failure;
+            final ResultSet replacement;
             failure = onMatch.get();
             if (failure != null) {
                 throw failure;
             }
-            if (busyResult) {
-                return busyCheckpointResultSet();
+            replacement = resultSet.get();
+            if (replacement != null) {
+                return replacement;
             }
         }
         return invoke(m, st, args);
@@ -356,12 +434,20 @@ class TransactionExecutorEdgeTest {
     }
 
     private static ResultSet busyCheckpointResultSet() {
+        return checkpointResultSet(true, 1);
+    }
+
+    private static ResultSet emptyCheckpointResultSet() {
+        return checkpointResultSet(false, 0);
+    }
+
+    private static ResultSet checkpointResultSet(final boolean next, final int status) {
         return (ResultSet) Proxy.newProxyInstance(
                 ResultSet.class.getClassLoader(),
                 new Class<?>[] {ResultSet.class},
                 (proxy, method, args) -> switch (method.getName()) {
-                    case "next" -> true;
-                    case "getInt" -> 1;
+                    case "next" -> next;
+                    case "getInt" -> status;
                     default -> null;
                 });
     }

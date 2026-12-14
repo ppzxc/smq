@@ -90,6 +90,10 @@ final class TransactionExecutor {
         return read(probe::apply, deadline);
     }
 
+    boolean anyOrUncertainInterruptibly(final ReadProbe probe, final Deadline deadline) throws InterruptedException {
+        return readInterruptibly(probe::apply, deadline);
+    }
+
     <T> T read(final TxBody<T> probe) {
         return read(probe, Deadline.NONE);
     }
@@ -97,6 +101,17 @@ final class TransactionExecutor {
     <T> T read(final TxBody<T> probe, final Deadline deadline) {
         try {
             return withLock(deadline, c -> {
+                checkFailure();
+                return probe.apply(c);
+            });
+        } catch (SQLException e) {
+            throw new SmqStorageException("sqlite operation failed", e);
+        }
+    }
+
+    <T> T readInterruptibly(final TxBody<T> probe, final Deadline deadline) throws InterruptedException {
+        try {
+            return withLockInterruptibly(deadline, c -> {
                 checkFailure();
                 return probe.apply(c);
             });
@@ -115,6 +130,15 @@ final class TransactionExecutor {
 
     <T> T execute(final TxBody<T> body, final Deadline deadline, final Runnable afterCommit) {
         return runLocked(_ -> runOnce(body, afterCommit), deadline);
+    }
+
+    <T> T executeInterruptibly(final TxBody<T> body, final Deadline deadline, final Runnable afterCommit)
+            throws InterruptedException {
+        try {
+            return withLockInterruptibly(deadline, _ -> runOnce(body, afterCommit));
+        } catch (SQLException e) {
+            throw new SmqStorageException("sqlite operation failed", e);
+        }
     }
 
     void close() {
@@ -345,6 +369,20 @@ final class TransactionExecutor {
             } catch (InterruptedException e) {
                 throw new Deadline.Interrupted(e);
             }
+        }
+        try {
+            return action.run(connection);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private <T> T withLockInterruptibly(final Deadline deadline, final SqlAction<T> action)
+            throws SQLException, InterruptedException {
+        if (!deadline.bounded()) {
+            lock.lock();
+        } else if (!lock.tryLock(deadline.lockWaitNanos(), TimeUnit.NANOSECONDS)) {
+            throw new Deadline.Expired();
         }
         try {
             return action.run(connection);

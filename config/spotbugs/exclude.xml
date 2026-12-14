@@ -6,11 +6,6 @@
         <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
     </Match>
     <Match>
-        <Class name="io.github.ppzxc.smq.QueueDeclarationConflictException"/>
-        <Field name="~(existing|requested)"/>
-        <Bug pattern="SE_BAD_FIELD"/>
-    </Match>
-    <Match>
         <Class name="io.github.ppzxc.smq.PullWaiter"/>
         <Method name="attemptUnlessClosed"/>
         <Bug pattern="THROWS_METHOD_THROWS_RUNTIMEEXCEPTION"/>

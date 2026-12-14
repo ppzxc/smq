@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
@@ -50,6 +51,40 @@ abstract class StorageContractDeadLetterTest {
     @AfterEach
     void closeStorage() {
         this.storage.close();
+    }
+
+    @Test
+    @DisplayName("dead letter로 옮긴 메시지는 원본 배열과 맵의 이후 변경과 격리된다")
+    void movedDeadLetterIsIsolatedFromCallerMutations() {
+        final byte[] payload;
+        final Map<String, String> headers;
+        final NewMessage message;
+        final Message moved;
+        payload = new byte[] {1, 2};
+        headers = new HashMap<>();
+        headers.put("key", "original");
+        message = new NewMessage(payload, headers);
+        this.storage.declare("dead", QueueOptions.defaults());
+        this.storage.declare("q", QueueOptions.defaults().maxDeliveries(1, "dead"));
+        this.storage.publish("q", List.of(message), InstantSource.fixed(T0));
+        payload[0] = 9;
+        headers.put("key", "changed");
+        this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
+        Assertions.assertTrue(
+                this.storage
+                        .pull("q", 1, LEASE, InstantSource.fixed(T0.plus(LEASE)))
+                        .deadLettersMoved(),
+                "Dead letters should be moved.");
+        moved = this.storage
+                .pull("dead", 1, LEASE, InstantSource.fixed(T0.plus(LEASE)))
+                .messages()
+                .getFirst();
+        Assertions.assertArrayEquals(new byte[] {1, 2}, moved.payload(), "Payload should match the expected value.");
+        Assertions.assertEquals("original", moved.headers().get("key"), "Headers should match the expected value.");
+        Assertions.assertEquals(
+                DeadLetters.Reason.MAX_DELIVERIES.value(),
+                moved.headers().get(DeadLetters.REASON),
+                "Headers should match the expected value.");
     }
 
     @Test

@@ -15,6 +15,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
@@ -56,6 +57,54 @@ abstract class StorageContractLeaseTest {
     @AfterEach
     void closeStorage() {
         this.storage.close();
+    }
+
+    @Test
+    @DisplayName("NewMessage를 만든 뒤 원본 배열과 맵을 바꿔도 발행 결과는 생성 시점 값이다")
+    void publishUsesTheConstructionTimeSnapshot() {
+        final byte[] payload;
+        final Map<String, String> headers;
+        final NewMessage message;
+        final Message pulled;
+        payload = new byte[] {1, 2};
+        headers = new HashMap<>();
+        headers.put("key", "original");
+        message = new NewMessage(payload, headers);
+        payload[0] = 9;
+        headers.put("key", "changed");
+        this.storage.declare("q", QueueOptions.defaults());
+        this.storage.publish("q", List.of(message), InstantSource.fixed(T0));
+        pulled = this.storage
+                .pull("q", 1, LEASE, InstantSource.fixed(T0))
+                .messages()
+                .getFirst();
+        Assertions.assertArrayEquals(new byte[] {1, 2}, pulled.payload(), "Payload should match the expected value.");
+        Assertions.assertEquals(
+                Map.of("key", "original"), pulled.headers(), "Headers should match the expected value.");
+    }
+
+    @Test
+    @DisplayName("발행 뒤 원본 배열과 맵을 바꿔도 저장된 메시지는 바뀌지 않는다")
+    void publishedMessageIsIsolatedFromCallerMutations() {
+        final byte[] payload;
+        final Map<String, String> headers;
+        final NewMessage message;
+        final Message pulled;
+        payload = new byte[] {1, 2};
+        headers = new HashMap<>();
+        headers.put("key", "original");
+        message = new NewMessage(payload, headers);
+        this.storage.declare("q", QueueOptions.defaults());
+        this.storage.publish("q", List.of(message), InstantSource.fixed(T0));
+        payload[0] = 9;
+        headers.put("key", "changed");
+        pulled = this.storage
+                .pull("q", 1, LEASE, InstantSource.fixed(T0))
+                .messages()
+                .getFirst();
+        Assertions.assertArrayEquals(new byte[] {1, 2}, pulled.payload(), "Payload should match the expected value.");
+        Assertions.assertEquals(
+                Map.of("key", "original"), pulled.headers(), "Headers should match the expected value.");
     }
 
     @Test

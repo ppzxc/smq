@@ -226,7 +226,7 @@ class TransactionExecutorEdgeTest {
     }
 
     @Test
-    void checkpointRuntimeFailureIsLoggedAndCommitSucceeds() throws Exception {
+    void checkpointRuntimeFailureIsLoggedAndCommitSucceeds() {
         final List<LogRecord> warnings;
         final TransactionExecutor ex;
         warnings = new ArrayList<>();
@@ -271,7 +271,7 @@ class TransactionExecutorEdgeTest {
     }
 
     @Test
-    void emptyCheckpointResultIsHandled() throws Exception {
+    void emptyCheckpointResultIsHandled() {
         final List<LogRecord> warnings;
         final TransactionExecutor ex;
         warnings = new ArrayList<>();
@@ -290,7 +290,7 @@ class TransactionExecutorEdgeTest {
     }
 
     @Test
-    void walSizeReadErrorIsLoggedAndCommitSucceeds() throws Exception {
+    void walSizeReadErrorIsLoggedAndCommitSucceeds() {
         final List<LogRecord> warnings;
         final TransactionExecutor ex;
         warnings = new ArrayList<>();
@@ -307,7 +307,7 @@ class TransactionExecutorEdgeTest {
     }
 
     @Test
-    void walLocationErrorIsLoggedAndCommitSucceeds() throws Exception {
+    void walLocationErrorIsLoggedAndCommitSucceeds() {
         final List<LogRecord> warnings;
         final TransactionExecutor ex;
         warnings = new ArrayList<>();
@@ -324,7 +324,7 @@ class TransactionExecutorEdgeTest {
     }
 
     @Test
-    void checkpointErrorIsLoggedAndCommitSucceeds() throws Exception {
+    void checkpointErrorIsLoggedAndCommitSucceeds() {
         final List<LogRecord> warnings;
         final TransactionExecutor ex;
         warnings = new ArrayList<>();
@@ -341,7 +341,7 @@ class TransactionExecutorEdgeTest {
     }
 
     @Test
-    void sizeReadAfterRewindErrorIsLogged() throws Exception {
+    void sizeReadAfterRewindErrorIsLogged() {
         final List<LogRecord> warnings;
         final AtomicInteger reads;
         final TransactionExecutor ex;

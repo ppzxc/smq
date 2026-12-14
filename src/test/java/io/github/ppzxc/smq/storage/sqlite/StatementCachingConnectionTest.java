@@ -131,7 +131,7 @@ class StatementCachingConnectionTest {
     }
 
     @Test
-    void closeAttemptsEveryCachedStatementWhenOneCloseFails() throws Exception {
+    void closeAttemptsEveryCachedStatementWhenOneCloseFails() throws SQLException {
         final AtomicInteger closes;
         final AtomicInteger failures;
         closes = new AtomicInteger();
@@ -148,7 +148,7 @@ class StatementCachingConnectionTest {
     }
 
     @Test
-    void invokePropagatesOriginalTargetFailures() throws Exception {
+    void invokePropagatesOriginalTargetFailures() throws SQLException {
         final SQLException sql;
         final IllegalStateException runtime;
         final AssertionError error;
@@ -176,7 +176,7 @@ class StatementCachingConnectionTest {
     }
 
     @Test
-    void preparedStatementInvocationPropagatesOriginalFailure() throws Exception {
+    void preparedStatementInvocationPropagatesOriginalFailure() throws SQLException {
         final SQLException failure;
         failure = new SQLException("execute");
         try (Connection wrapped = StatementCachingConnection.wrap(failingStatementConnection(failure));

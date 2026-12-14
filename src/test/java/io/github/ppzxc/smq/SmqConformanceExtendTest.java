@@ -1,6 +1,5 @@
 package io.github.ppzxc.smq;
 
-import io.github.ppzxc.smq.testing.CenturyScenario;
 import java.time.Duration;
 import java.util.List;
 import java.util.Set;
@@ -18,34 +17,30 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
         return Duration.ofDays(36_500L);
     }
 
-    private CenturyScenario centuryScenario() throws InterruptedException {
+    private Extension centuryExtension(final Duration extension) throws InterruptedException {
         final Queue q;
         final Chunk chunk;
         q = this.open(century()).declare("limits", QueueOptions.defaults());
         q.publish(msg("delayed").withDelay(century()));
         q.publish(msg("ready"));
         chunk = q.pull(1, Duration.ZERO, century());
-        return new CenturyScenario(q, chunk);
+        return q.extend(chunk, extension);
     }
 
     @Test
     @DisplayName("100년보다 긴 extend 리스는 거부한다")
-    void extensionLongerThanCenturyIsRejected() throws InterruptedException {
-        final CenturyScenario scenario;
-        scenario = this.centuryScenario();
+    void extensionLongerThanCenturyIsRejected() {
         Assertions.assertThrows(
                 IllegalArgumentException.class,
-                () -> scenario.queue().extend(scenario.chunk(), century().plusNanos(1L)),
+                () -> this.centuryExtension(century().plusNanos(1L)),
                 "An extension longer than 100 years should be rejected.");
     }
 
     @Test
     @DisplayName("100년 경계에서도 extend가 성공한다")
     void centuryExtensionSucceeds() throws InterruptedException {
-        final CenturyScenario scenario;
-        scenario = this.centuryScenario();
         Assertions.assertTrue(
-                scenario.queue().extend(scenario.chunk(), century()).outcomes().allOk(),
+                this.centuryExtension(century()).outcomes().allOk(),
                 "An extension at the 100-year limit should succeed.");
     }
 

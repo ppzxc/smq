@@ -221,6 +221,79 @@ class TransactionExecutorEdgeTest {
                 "Checkpoint exception should log one warning carrying the injected cause.");
     }
 
+    @Test
+    void walSizeReadErrorIsLoggedAndCommitSucceeds() throws Exception {
+        final List<LogRecord> warnings;
+        final TransactionExecutor ex;
+        warnings = new ArrayList<>();
+        ex = new TransactionExecutor(this.connection, walFile -> {
+            throw new AssertionError("wal size");
+        });
+        withLogs(
+                Level.WARNING,
+                warnings,
+                () -> commitTinyInserts(ex, TransactionExecutor.CHECKPOINT_CHECK_EVERY_COMMITS));
+        Assertions.assertTrue(
+                warnings.stream().anyMatch(record -> record.getThrown() instanceof AssertionError),
+                "WAL size Error should be logged without failing the committed write.");
+    }
+
+    @Test
+    void walLocationErrorIsLoggedAndCommitSucceeds() throws Exception {
+        final List<LogRecord> warnings;
+        final TransactionExecutor ex;
+        warnings = new ArrayList<>();
+        ex = new TransactionExecutor(
+                interceptQuery(this.connection, "database_list", () -> new AssertionError("locate"), false),
+                walFile -> TransactionExecutor.CHECKPOINT_WAL_BYTES);
+        withLogs(
+                Level.WARNING,
+                warnings,
+                () -> commitTinyInserts(ex, TransactionExecutor.CHECKPOINT_CHECK_EVERY_COMMITS));
+        Assertions.assertTrue(
+                warnings.stream().anyMatch(record -> record.getThrown() instanceof AssertionError),
+                "WAL location Error should be logged without failing the committed write.");
+    }
+
+    @Test
+    void checkpointErrorIsLoggedAndCommitSucceeds() throws Exception {
+        final List<LogRecord> warnings;
+        final TransactionExecutor ex;
+        warnings = new ArrayList<>();
+        ex = new TransactionExecutor(
+                interceptQuery(this.connection, "wal_checkpoint", () -> new AssertionError("checkpoint"), false),
+                walFile -> TransactionExecutor.CHECKPOINT_WAL_BYTES);
+        withLogs(
+                Level.WARNING,
+                warnings,
+                () -> commitTinyInserts(ex, TransactionExecutor.CHECKPOINT_CHECK_EVERY_COMMITS));
+        Assertions.assertTrue(
+                warnings.stream().anyMatch(record -> record.getThrown() instanceof AssertionError),
+                "Checkpoint Error should be logged without failing the committed write.");
+    }
+
+    @Test
+    void sizeReadAfterRewindErrorIsLogged() throws Exception {
+        final List<LogRecord> warnings;
+        final AtomicInteger reads;
+        final TransactionExecutor ex;
+        warnings = new ArrayList<>();
+        reads = new AtomicInteger();
+        ex = new TransactionExecutor(this.connection, walFile -> {
+            if (reads.getAndIncrement() == 0) {
+                return TransactionExecutor.CHECKPOINT_WAL_BYTES;
+            }
+            throw new AssertionError("size after rewind");
+        });
+        withLogs(
+                Level.WARNING,
+                warnings,
+                () -> commitTinyInserts(ex, TransactionExecutor.CHECKPOINT_CHECK_EVERY_COMMITS));
+        Assertions.assertTrue(
+                warnings.stream().anyMatch(record -> record.getThrown() instanceof AssertionError),
+                "Post-rewind size Error should be logged without failing the committed write.");
+    }
+
     private static void commitTinyInserts(final TransactionExecutor ex, final int count) {
         for (int i = 0; i < count; i++) {
             evaluate(ex.execute(c -> {

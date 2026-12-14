@@ -19,20 +19,17 @@ public final class NewMessage {
 
     private final Duration delay;
 
-    private NewMessage(
-            final byte[] payload, final Map<String, String> headers, final Duration delay, final boolean owned) {
-        this.payload =
-                owned ? payload : Objects.requireNonNull(payload, "payload").clone();
-        this.headers = owned ? headers : Map.copyOf(Objects.requireNonNull(headers, "headers"));
+    private NewMessage(final byte[] payload, final Map<String, String> headers, final Duration delay) {
+        this.payload = payload;
+        this.headers = headers;
         this.delay = Objects.requireNonNull(delay, "delay");
     }
 
-    private NewMessage(final byte[] payload, final Map<String, String> headers, final Duration delay) {
-        this(payload, headers, delay, false);
-    }
-
     public static NewMessage of(final byte[] payload, final Map<String, String> headers, final Duration delay) {
-        return new NewMessage(payload, headers, delay);
+        return new NewMessage(
+                Objects.requireNonNull(payload, "payload").clone(),
+                Map.copyOf(Objects.requireNonNull(headers, "headers")),
+                delay);
     }
 
     public static NewMessage of(final byte[] payload, final Map<String, String> headers) {
@@ -41,7 +38,7 @@ public final class NewMessage {
 
     public static NewMessage from(final OutgoingMessage message) {
         Objects.requireNonNull(message, "message");
-        return new NewMessage(message.payload(), message.headers(), message.delay(), true);
+        return new NewMessage(message.payload(), message.headers(), message.delay());
     }
 
     public byte[] payload() {
@@ -65,7 +62,7 @@ public final class NewMessage {
     }
 
     public NewMessage withHeaders(final Map<String, String> headers) {
-        return new NewMessage(this.payload, Map.copyOf(Objects.requireNonNull(headers, "headers")), this.delay, true);
+        return new NewMessage(this.payload, Map.copyOf(Objects.requireNonNull(headers, "headers")), this.delay);
     }
 
     @Override

@@ -2,8 +2,8 @@
 <policyExceptions>
     <entry path="src/main/java/io/github/ppzxc/smq/Message.java" member="Message" rule="ArrayRecordComponent" approvedBy="ppzxc" reviewBy="2027-11-26">Payload is copied at construction and access.</entry>
     <entry path="src/main/java/io/github/ppzxc/smq/OutgoingMessage.java" member="OutgoingMessage" rule="ArrayRecordComponent" approvedBy="ppzxc" reviewBy="2027-11-26">Payload is copied at construction and access.</entry>
-    <config path="config/pmd/should.xml" rule="PMD.UnusedAssignment:violationSuppressRegex" approvedBy="ppzxc" reviewBy="2027-11-26">The MUST ruleset already enforces UnusedAssignment; suppress duplicate SHOULD reports.</config>
-    <config path="config/pmd/should.xml" rule="PMD.CyclomaticComplexity:violationSuppressXPath" approvedBy="ppzxc" reviewBy="2027-11-26">SqliteStorage is one cohesive state machine; keep method-level complexity checks but allow its class-level total.</config>
+    <config path="config/pmd/should.xml" rule="PMD.UnusedAssignment:violationSuppressRegex:sha256-12aca9f6a2a2ddb9a3117dac9db02c9dcbb4ba174233222d77e5de770c5343da" approvedBy="ppzxc" reviewBy="2027-11-26">The MUST ruleset already enforces UnusedAssignment; suppress duplicate SHOULD reports.</config>
+    <config path="config/pmd/should.xml" rule="PMD.CyclomaticComplexity:violationSuppressXPath:sha256-c456ecd31b0f57e9d27135eae96204d986417a65f5d592e210ee838ac56bd1a1" approvedBy="ppzxc" reviewBy="2027-11-26">SqliteStorage is one cohesive state machine; keep method-level complexity checks but allow its class-level total.</config>
     <config path="config/pmd/all.xml" rule="PMD.CommentDefaultAccessModifier:exclude" approvedBy="ppzxc" reviewBy="2027-11-26">Conflicts with the project comment policy.</config>
     <config path="config/pmd/all.xml" rule="PMD.PrematureDeclaration:exclude" approvedBy="ppzxc" reviewBy="2027-11-26">Conflicts with the adopted block-start declaration rule.</config>
     <config path="config/pmd/all.xml" rule="PMD.LoosePackageCoupling:exclude" approvedBy="ppzxc" reviewBy="2027-11-26">Requires a project-specific package list.</config>

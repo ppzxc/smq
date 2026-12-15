@@ -19,7 +19,7 @@ decision-makers: ppzxc
 
 We chose option "검증되는 레지스트리", because 승인·재검토 정보가 실제 값을 갖게 하고 누락·고아·만료를 빌드가 잡게 하기 위해서다. `@PolicyException`은 삭제하고 코드에는 도구가 읽는 억제만 남긴다.
 
-`config/policy/policy-exceptions.xml`의 `entry`는 경로·멤버·규칙을 키로 사유·승인자·재검토일을 기록하고 반복 테스트 패턴은 소스 세트 `scoped`로 둔다. 어노테이션을 붙일 수 없는 PMD·Qodana·컴파일러·Trivy 설정 억제는 `path`·`rule`·`approvedBy`·`reviewBy`와 본문 사유를 가진 `config` 항목으로 등록한다. `verifyPolicyExceptions`는 javac Tree API로 `@SuppressWarnings`를, Kotlin 파서로 `build-logic/src`의 `@Suppress`를, 설정 스캐너로 PMD·Qodana·컴파일러·Trivy 억제를 읽어 누락·고아·중복·만료·형식 오류·포괄 억제를 실패시키고 `check`에 연결한다. Error Prone·javac 억제와 SpotBugs `<Match>`도 같은 레지스트리로 대조하며, 승인 증거는 항목을 추가한 PR의 승인이다.
+`config/policy/policy-exceptions.xml`의 `entry`는 경로·멤버·규칙을 키로 사유·승인자·재검토일을 기록하고 반복 테스트 패턴은 소스 세트 `scoped`로 둔다. 어노테이션을 붙일 수 없는 PMD·Qodana·컴파일러·Trivy 설정 억제는 `path`·`rule`·`approvedBy`·`reviewBy`와 본문 사유를 가진 `config` 항목으로 등록한다. `config` 항목의 `rule`에는 PMD 조건과 Trivy 적용 범위의 SHA-256이 포함되어 조건이 바뀌면 새 승인이 필요하다. `verifyPolicyExceptions`는 javac Tree API로 `@SuppressWarnings`를, Kotlin 파서로 `build-logic/src`의 `@Suppress`를, 설정 스캐너로 PMD·Qodana·컴파일러·Trivy 억제를 읽어 누락·고아·중복·만료·형식 오류·포괄 억제를 실패시키고 `check`에 연결한다. Error Prone·javac 억제와 SpotBugs `<Match>`도 같은 레지스트리로 대조하며, 승인 증거는 항목을 추가한 PR의 승인이다.
 
 ### Consequences
 

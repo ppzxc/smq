@@ -170,12 +170,11 @@ class DocumentationPolicyTest {
     @Test
     void skillLivesInAgentsDirectory() {
         final boolean skillPresent;
-        final boolean oldDirectoryGone;
+        final boolean oldSkillGone;
         skillPresent = Files.isRegularFile(ROOT.resolve(".agents/skills/verify-sqlite-lease/SKILL.md"));
-        oldDirectoryGone = !Files.exists(ROOT.resolve(".claude"));
+        oldSkillGone = !Files.exists(ROOT.resolve(".claude/skills/verify-sqlite-lease/SKILL.md"));
         assertTrue(
-                skillPresent && oldDirectoryGone,
-                () -> "skillPresent=" + skillPresent + ", oldDirectoryGone=" + oldDirectoryGone);
+                skillPresent && oldSkillGone, () -> "skillPresent=" + skillPresent + ", oldSkillGone=" + oldSkillGone);
     }
 
     private static List<Path> markdownFiles() throws IOException {

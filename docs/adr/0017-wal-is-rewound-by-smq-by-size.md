@@ -17,7 +17,7 @@ decision-makers: ppzxc
 
 ## Decision Outcome
 
-We chose option "smq 크기 기반 되감기", because 기본 auto는 느렸고 8~12MB auto도 처리량·WAL 기준을 만족하지 못했다. 8커밋마다 확인해 8MB를 넘으면 `wal_checkpoint(RESTART)`를 걸고, 직전 되감기 크기를 기억하며 `journal_size_limit`은 12MB로 둔다.
+We chose option "smq 크기 기반 되감기", because 기본 auto는 느렸고 8~12MB auto도 처리량·WAL 기준을 만족하지 못했다. 8커밋마다 WAL 크기를 확인해 8MB 이상이고 기억한 직전 되감기 뒤 크기보다 클 때만 `wal_checkpoint(RESTART)`를 걸고, 되감은 뒤 크기를 `journal_size_limit`인 12MB로 상한해 기억한다.
 
 체크포인트는 커밋 확정 뒤 같은 연결·lock에서 수행한다. 커밋된 연산을 실패로 올리면 재시도 중복이 생기므로 BUSY를 포함한 실패는 삼키고 경고만 남기며 다음 확인에서 다시 시도한다.
 

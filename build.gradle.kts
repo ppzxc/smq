@@ -46,6 +46,15 @@ tasks.test {
     inputs.files(sourceSets["main"].allJava, sourceSets["test"].allJava)
         .withPropertyName("javaSourcesCheckedByCommentPolicy")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(
+        "AGENTS.md",
+        "README.md",
+        "GLOSSARY.md",
+        fileTree("docs"),
+        fileTree(".agents"),
+    )
+        .withPropertyName("documentationCheckedByTests")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 // 스키마 견본을 다시 만드는 수동 작업. 평소 빌드와 테스트는 이 작업을 돌리지 않는다.

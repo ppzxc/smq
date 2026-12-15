@@ -45,9 +45,9 @@ object PolicyVerifier {
             .keys.forEach { problems += "duplicate config ${it.first} ${it.second}" }
 
         val configKeys = registry.config.map { it.path to it.rule }.toSet()
-        for (suppression in configFound) {
-            val label = "config ${suppression.path} ${suppression.rule}"
-            if (suppression.path to suppression.rule !in configKeys) {
+        for ((path, rule) in configFound) {
+            val label = "config $path $rule"
+            if (path to rule !in configKeys) {
                 problems += "$label: suppression has no entry in the policy exception registry"
             }
         }

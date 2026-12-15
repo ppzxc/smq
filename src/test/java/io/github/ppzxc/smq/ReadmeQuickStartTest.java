@@ -38,7 +38,10 @@ class ReadmeQuickStartTest {
             throws IOException, InterruptedException {
         final int end;
         final Path source;
+        final Path outputFile;
         final Process process;
+        final boolean finished;
+        final boolean stopped;
         final String output;
         end = readme.indexOf("\n```", start);
         if (end <= start) {
@@ -46,6 +49,7 @@ class ReadmeQuickStartTest {
             return;
         }
         source = dir.resolve("QuickStart.java");
+        outputFile = dir.resolve("QuickStart.out");
         Files.writeString(source, readme.substring(start + "```java\n".length(), end) + "\n");
         process = new ProcessBuilder(
                         Path.of(System.getProperty("java.home"), "bin", "java").toString(),
@@ -55,17 +59,26 @@ class ReadmeQuickStartTest {
                         source.toString())
                 .directory(dir.toFile())
                 .redirectErrorStream(true)
+                .redirectOutput(outputFile.toFile())
                 .start();
-        output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        if (!process.waitFor(30L, TimeUnit.SECONDS)) {
-            problems.add("Quick start must finish promptly");
-        } else {
-            if (process.exitValue() != 0) {
-                problems.add("Quick start exited " + process.exitValue() + ": " + output);
-            }
-            if (!output.contains("hello")) {
-                problems.add("Quick start output must contain hello: " + output);
-            }
+        finished = process.waitFor(30L, TimeUnit.SECONDS);
+        if (!finished) {
+            process.destroyForcibly();
+            stopped = process.waitFor(5L, TimeUnit.SECONDS);
+            output = readOutput(outputFile);
+            problems.add("Quick start must finish promptly" + (stopped ? "" : " and did not stop") + ": " + output);
+            return;
         }
+        output = readOutput(outputFile);
+        if (process.exitValue() != 0) {
+            problems.add("Quick start exited " + process.exitValue() + ": " + output);
+        }
+        if (!output.contains("hello")) {
+            problems.add("Quick start output must contain hello: " + output);
+        }
+    }
+
+    private static String readOutput(final Path outputFile) throws IOException {
+        return Files.isRegularFile(outputFile) ? Files.readString(outputFile, StandardCharsets.UTF_8) : "";
     }
 }

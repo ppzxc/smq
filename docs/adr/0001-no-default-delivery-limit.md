@@ -25,4 +25,4 @@ We chose option "기본 무제한, 한도 지정 시 dead letter 큐 필수", be
 
 ### Confirmation
 
-`SmqConformanceDeadLetterTest`를 `InMemorySmqDeadLetterTest`와 `SqliteSmqDeadLetterTest`가 실행해 기본 무제한, 한도와 dead letter 큐의 동시 지정, reject 실패와 리스 만료 후 재전달을 확인한다.
+`SmqConformanceDeadLetterTest`를 `InMemorySmqDeadLetterTest`와 `SqliteSmqDeadLetterTest`가 실행해 기본 무제한, 한도와 dead letter 큐의 동시 지정, reject 실패와 리스 만료 뒤 원래 세 메시지가 두 번째 전달로 돌아오는 것을 확인한다.

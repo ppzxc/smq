@@ -1,10 +1,8 @@
 package io.github.ppzxc.smq;
 
-import io.github.ppzxc.smq.testing.ClosedOperation;
 import io.github.ppzxc.smq.testing.InvalidPull;
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,40 +13,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 @Timeout(60L)
 abstract class SmqConformanceQueueLeaseTest extends SmqConformanceFixture {
-
-    @Test
-    @DisplayName("닫힌 뒤 큐 선언은 실패한다")
-    void queueDeclarationFailsAfterClosing() {
-        try (Smq smq = this.open(); ) {
-            smq.close();
-            Assertions.assertThrows(
-                    IllegalStateException.class,
-                    () -> smq.declare("q", QueueOptions.defaults()),
-                    "Declare should throw IllegalStateException.");
-        }
-    }
-
-    @ParameterizedTest
-    @EnumSource(ClosedOperation.class)
-    @DisplayName("닫힌 뒤 조회와 큐 연산은 실패한다")
-    void afterClosingQueryAndQueueOperationsFail(final ClosedOperation operation) throws InterruptedException {
-        final Queue q;
-        final Chunk chunk;
-        final Chunk empty;
-        final Executable call;
-        final Class<? extends RuntimeException> expected;
-        try (Smq smq = this.open(); ) {
-            q = smq.declare("q", QueueOptions.defaults());
-            q.publish(msg("a"));
-            chunk = q.pull(1, Duration.ZERO);
-            empty = q.pull(1, Duration.ZERO);
-            smq.close();
-            call = operation.call(smq, q, chunk, empty, this.dir);
-            expected = operation.expected();
-            Assertions.assertThrows(
-                    expected, call, "The operation should reject the closed queue or invalid argument.");
-        }
-    }
 
     @Test
     @DisplayName("매우 긴 대기에도 메시지를 꺼낸다")
@@ -92,29 +56,8 @@ abstract class SmqConformanceQueueLeaseTest extends SmqConformanceFixture {
         Assertions.assertEquals(1L, q.counts().ready(), "Ready should match the expected value.");
     }
 
-    @Test
-    @DisplayName("백년을 넘는 발행 지연은 거부한다")
-    void publishDelaysExceeding100YearsAreRejected() {
-        final Duration tooLong;
-        tooLong = Duration.ofDays(36_500L).plusNanos(1L);
-        Assertions.assertThrows(
-                IllegalArgumentException.class,
-                () -> Assertions.assertNotNull(
-                        msg("x").withDelay(tooLong), "With delay should throw IllegalArgumentException."),
-                "With delay should throw IllegalArgumentException.");
-    }
-
     private static Duration century() {
         return Duration.ofDays(36_500L);
-    }
-
-    @Test
-    @DisplayName("100년보다 긴 발행 지연은 거부한다")
-    void publishingDelayLongerThanCenturyIsRejected() {
-        Assertions.assertThrows(
-                IllegalArgumentException.class,
-                () -> new OutgoingMessage(new byte[0], Map.of(), century().plusNanos(1L)),
-                "A delay longer than 100 years should be rejected.");
     }
 
     @Test

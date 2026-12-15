@@ -4,6 +4,8 @@ import static io.github.ppzxc.smq.CallResults.captureThrowable;
 import static io.github.ppzxc.smq.CallResults.evaluatePmdArgument;
 import static io.github.ppzxc.smq.TypeCasts.requireType;
 
+import io.github.ppzxc.smq.testing.ClosedOperation;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -11,7 +13,9 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 @Timeout(60L)
@@ -22,6 +26,40 @@ abstract class SmqConformanceQueueDeclarationTest extends SmqConformanceFixture 
     void itCanBeOpenedAndClosedUsingTryWithResources() {
         try (Smq smq = this.open()) {
             Assertions.assertNotNull(smq, "Queue manager should be present.");
+        }
+    }
+
+    @Test
+    @DisplayName("닫힌 뒤 큐 선언은 실패한다")
+    void queueDeclarationFailsAfterClosing() {
+        try (Smq smq = this.open(); ) {
+            smq.close();
+            Assertions.assertThrows(
+                    IllegalStateException.class,
+                    () -> smq.declare("q", QueueOptions.defaults()),
+                    "Declare should throw IllegalStateException.");
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(ClosedOperation.class)
+    @DisplayName("닫힌 뒤 조회와 큐 연산은 실패한다")
+    void afterClosingQueryAndQueueOperationsFail(final ClosedOperation operation) throws InterruptedException {
+        final Queue q;
+        final Chunk chunk;
+        final Chunk empty;
+        final Executable call;
+        final Class<? extends RuntimeException> expected;
+        try (Smq smq = this.open(); ) {
+            q = smq.declare("q", QueueOptions.defaults());
+            q.publish(msg("a"));
+            chunk = q.pull(1, Duration.ZERO);
+            empty = q.pull(1, Duration.ZERO);
+            smq.close();
+            call = operation.call(smq, q, chunk, empty, this.dir);
+            expected = operation.expected();
+            Assertions.assertThrows(
+                    expected, call, "The operation should reject the closed queue or invalid argument.");
         }
     }
 

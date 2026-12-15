@@ -75,6 +75,10 @@ jobs:
     runs-on: ubuntu-latest
     environment: release
     timeout-minutes: 60
+    outputs:
+      release_commit: ${{ steps.provenance.outputs.commit }}
+      release_run: ${{ steps.provenance.outputs.run }}
+      release_approval: ${{ steps.provenance.outputs.approval }}
     steps:
       - uses: actions/checkout@v7
 
@@ -160,7 +164,32 @@ jobs:
           baseline_version=$(.github/scripts/api-baseline-version.sh)
           ./gradlew apiCompatibility -PapiBaselineVersion="$baseline_version" --no-daemon --console=plain
 
+      - name: 업로드 직전 공개 API 깨뜨림 승인 재확인
+        if: steps.api-break.outputs.approved == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: .github/scripts/api-break-approved.sh
+
       # USER_MANAGED 업로드(build.gradle.kts의 automaticRelease = false). 이 단계는 Publish를 호출하지 않는다.
+      - name: 릴리스 provenance 계산
+        id: provenance
+        shell: bash
+        env:
+          API_BREAK_APPROVED: ${{ steps.api-break.outputs.approved }}
+        run: |
+          approval=apiCompatibility
+          if [ "$API_BREAK_APPROVED" = "true" ]; then
+            approval=api-break-approved
+          fi
+          echo "commit=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          echo "run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          echo "approval=$approval" >> "$GITHUB_OUTPUT"
+
       - name: Portal 업로드 (USER_MANAGED)
         shell: bash
         env:
@@ -168,7 +197,15 @@ jobs:
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.ORG_GRADLE_PROJECT_MAVENCENTRALPASSWORD }}
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.ORG_GRADLE_PROJECT_SIGNINGINMEMORYKEY }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.ORG_GRADLE_PROJECT_SIGNINGINMEMORYKEYPASSWORD }}
-        run: ./gradlew publishToMavenCentral --no-daemon --stacktrace
+          RELEASE_COMMIT: ${{ steps.provenance.outputs.commit }}
+          RELEASE_RUN: ${{ steps.provenance.outputs.run }}
+          RELEASE_APPROVAL: ${{ steps.provenance.outputs.approval }}
+        run: |
+          ./gradlew publishToMavenCentral \
+            "-PsmqReleaseCommit=$RELEASE_COMMIT" \
+            "-PsmqReleaseRun=$RELEASE_RUN" \
+            "-PsmqReleaseApproval=$RELEASE_APPROVAL" \
+            --no-daemon --stacktrace
 
   # 마지막 단계. 여기서는 Publish를 호출하지 않고 사람에게 안내만 한다.
   announce:
@@ -179,6 +216,9 @@ jobs:
       - name: Publish 안내
         env:
           VERSION: ${{ inputs.version }}
+          SHA: ${{ needs.upload.outputs.release_commit }}
+          RUN_KEY: ${{ needs.upload.outputs.release_run }}
+          APPROVAL_PATH: ${{ needs.upload.outputs.release_approval }}
         run: |
           {
             echo "## smq $VERSION 업로드 완료"
@@ -186,7 +226,13 @@ jobs:
             echo "업로드가 끝났다. 공개는 자동으로 하지 않는다."
             echo
             echo "1. https://central.sonatype.com/publishing/deployments 에서 smq $VERSION 배포가 VALIDATED가 될 때까지 기다린 뒤 연다."
-            echo "2. **Publish**를 직접 누른다. 되돌릴 수 없다."
-            echo "3. 공개 뒤 태그와 GitHub Release를 만든다."
+            if [ "$APPROVAL_PATH" = "api-break-approved" ]; then
+              echo "2. 이 배포는 api-break-approved 라벨 승인으로 apiCompatibility를 건너뛰었다. 공개 전에 연결된 PR의 라벨이 유지되는지 확인한다. 철회됐으면 Publish하지 말고 Portal에서 배포를 삭제한다."
+            else
+              echo "2. 이 배포는 apiCompatibility를 통과한 릴리스다."
+            fi
+            echo "3. 후보 POM의 smq.release.commit=$SHA, smq.release.run=$RUN_KEY, smq.release.approval=$APPROVAL_PATH 또는 JAR manifest의 같은 Smq-Release-* 값을 확인한다. 값이 다르면 이 안내를 적용하지 말고 해당 후보를 업로드한 실행의 안내를 따른다."
+            echo "4. **Publish**를 직접 누른다. 되돌릴 수 없다."
+            echo "5. 공개 뒤 태그와 GitHub Release를 만든다."
           } >> "$GITHUB_STEP_SUMMARY"
           echo "업로드 완료. Portal에서 smq $VERSION 을 직접 Publish한다."

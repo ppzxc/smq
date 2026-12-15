@@ -17,8 +17,17 @@ tasks.javadoc {
     }
 }
 
+val releaseCommit = providers.gradleProperty("smqReleaseCommit")
+val releaseRun = providers.gradleProperty("smqReleaseRun")
+val releaseApproval = providers.gradleProperty("smqReleaseApproval")
+
 tasks.jar {
-    manifest.attributes["Implementation-Version"] = project.version
+    manifest {
+        attributes["Implementation-Version"] = project.version
+        releaseCommit.orNull?.let { attributes["Smq-Release-Commit"] = it }
+        releaseRun.orNull?.let { attributes["Smq-Release-Run"] = it }
+        releaseApproval.orNull?.let { attributes["Smq-Release-Approval"] = it }
+    }
 }
 
 tasks.check {
@@ -65,5 +74,8 @@ mavenPublishing {
             connection = "scm:git:git://github.com/ppzxc/smq.git"
             developerConnection = "scm:git:ssh://git@github.com/ppzxc/smq.git"
         }
+        releaseCommit.orNull?.let { properties.put("smq.release.commit", it) }
+        releaseRun.orNull?.let { properties.put("smq.release.run", it) }
+        releaseApproval.orNull?.let { properties.put("smq.release.approval", it) }
     }
 }

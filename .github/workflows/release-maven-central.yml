@@ -160,6 +160,17 @@ jobs:
           baseline_version=$(.github/scripts/api-baseline-version.sh)
           ./gradlew apiCompatibility -PapiBaselineVersion="$baseline_version" --no-daemon --console=plain
 
+      - name: 업로드 직전 공개 API 깨뜨림 승인 재확인
+        if: steps.api-break.outputs.approved == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: .github/scripts/api-break-approved.sh
+
       # USER_MANAGED 업로드(build.gradle.kts의 automaticRelease = false). 이 단계는 Publish를 호출하지 않는다.
       - name: Portal 업로드 (USER_MANAGED)
         shell: bash
@@ -186,7 +197,8 @@ jobs:
             echo "업로드가 끝났다. 공개는 자동으로 하지 않는다."
             echo
             echo "1. https://central.sonatype.com/publishing/deployments 에서 smq $VERSION 배포가 VALIDATED가 될 때까지 기다린 뒤 연다."
-            echo "2. **Publish**를 직접 누른다. 되돌릴 수 없다."
-            echo "3. 공개 뒤 태그와 GitHub Release를 만든다."
+            echo "2. 공개 전에 커밋 ${{ github.sha }}에 연결된 PR의 api-break-approved 라벨이 유지되는지 확인한다. 철회됐으면 Publish하지 말고 Portal에서 배포를 삭제한다."
+            echo "3. **Publish**를 직접 누른다. 되돌릴 수 없다."
+            echo "4. 공개 뒤 태그와 GitHub Release를 만든다."
           } >> "$GITHUB_STEP_SUMMARY"
           echo "업로드 완료. Portal에서 smq $VERSION 을 직접 Publish한다."

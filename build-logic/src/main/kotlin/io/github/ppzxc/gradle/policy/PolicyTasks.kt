@@ -41,6 +41,10 @@ abstract class VerifyPolicyExceptions : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val kotlinSources: ConfigurableFileCollection
 
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val suppressionConfigs: ConfigurableFileCollection
+
     @get:Input
     abstract val sourceSetNames: ListProperty<String>
 
@@ -64,6 +68,11 @@ abstract class VerifyPolicyExceptions : DefaultTask() {
         val scan = SuppressionScanner.scan(files) { owners.getValue(it) }
         val kotlinFiles = kotlinSources.files.associateBy { root.relativize(it.toPath().toAbsolutePath()).toString().replace('\\', '/') }
         val kotlinScan = KotlinSuppressionScanner.scan(kotlinFiles)
+        val configFiles = suppressionConfigs.files
+            .filter { it.isFile }
+            .associateBy { root.relativize(it.toPath().toAbsolutePath()).toString().replace('\\', '/') }
+        val runDate = LocalDate.parse(today.get())
+        val configScan = ConfigSuppressionScanner.scan(configFiles, runDate)
         val parsed = PolicyRegistryParser.parse(registry.get().asFile)
         val filterProblems = mutableListOf<String>()
         val matches = SpotBugsFilterParser.parse(spotbugsFilter.get().asFile, filterProblems, MAIN_SOURCE_SET) +
@@ -71,8 +80,18 @@ abstract class VerifyPolicyExceptions : DefaultTask() {
         val problems = buildList {
             addAll(scan.problems)
             addAll(kotlinScan.problems)
+            addAll(configScan.problems)
             addAll(filterProblems)
-            addAll(PolicyVerifier.verify(parsed, scan.found + kotlinScan.found, LocalDate.parse(today.get()), sourceSetNames.get().toSet(), matches))
+            addAll(
+                PolicyVerifier.verify(
+                    parsed,
+                    scan.found + kotlinScan.found,
+                    runDate,
+                    sourceSetNames.get().toSet(),
+                    matches,
+                    configScan.found,
+                ),
+            )
         }
         if (problems.isNotEmpty()) {
             throw GradleException(

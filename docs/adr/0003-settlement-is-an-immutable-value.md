@@ -1,7 +1,28 @@
-# 공개 API의 정산은 불변 값이고, 청크는 정산 상태를 기억하지 않는다
+---
+status: accepted
+date: 2026-10-26
+decision-makers: ppzxc
+---
 
-컨슈머는 꺼낸 청크로 `Settlement` 값을 만들고(`chunk.settle().nack(..).reject(..).ackRest()`) `queue.settle(settlement)`로 반영한다. `Chunk`는 메시지와 리스 기한, 숨긴 리스 토큰만 가진 불변 값이다. `chunk.ack(id)`도 상태를 바꾸지 않고 메시지 하나만 ACK하는 `Settlement` 값을 돌려준다. 정산 한 번이 저장소 트랜잭션 한 번이라는 사실이 API 모양에 그대로 드러나고, 효력 불명 예외 뒤에는 같은 값을 다시 반영하면 되며(이미 반영됐다면 `STALE`), 청크를 여러 스레드에 넘겨도 안전하다. 이것이 성립하려면 정산된 메시지는 그 리스에서 풀려야 한다. 같은 리스로 다시 정산하거나 연장하면, 메시지가 아직 아무도 다시 꺼내지 않은 준비 상태라도 `STALE`이다. 대가로 "나머지 전부"는 정산 값 하나 안에서만 계산된다. 여러 번 나눠 정산한 뒤 `ackRest()`를 하면 앞서 정산한 메시지가 다시 담겨 `STALE`로 돌아온다.
+# 정산은 불변 값으로 표현하고 청크는 정산 상태를 갖지 않는다
+
+## Context and Problem Statement
+청크에서 꺼낸 메시지 일부를 ACK/NACK/reject하고 나머지를 처리해야 한다. 정산 한 번은 저장소 트랜잭션 한 번이어야 하며, 효력 불명 예외 뒤 재시도와 여러 스레드로 청크를 넘기는 사용도 안전해야 한다.
 
 ## Considered Options
+* 불변 `Settlement` 값과 상태를 갖지 않는 `Chunk`
+* 메시지별 정산 상태를 기억하는 변경 가능한 `Chunk` 핸들
 
-- 정산 상태를 기억하는 `Chunk` 핸들(`chunk.ack(id)`, `chunk.ackRest()`): 나눠서 정산해도 "나머지"가 맞게 계산되지만, 메시지마다 SQLite 쓰기 트랜잭션이 하나씩 생기고, 핸들이 스레드 안전해야 하며, 효력 불명 예외 뒤에 핸들이 기억하는 상태가 저장소와 어긋난다.
+## Decision Outcome
+
+We chose option "불변 `Settlement` 값과 상태를 갖지 않는 `Chunk`", because 정산 값 하나를 원자적으로 반영하고 같은 값을 다시 보내 `STALE`로 판정하게 하면 재시도와 스레드 전달이 단순해지기 때문이다.
+
+### Consequences
+
+* Good, because `chunk.ack(id)`도 청크를 바꾸지 않고 새 정산 값을 만들며 저장소 트랜잭션 경계가 드러난다.
+* Good, because 반영된 정산의 재시도와 정산된 리스의 연장은 `STALE`이 되어 리스를 되살리지 않는다.
+* Bad, because `ackRest()`는 한 정산 값 안에서만 나머지를 계산한다. 나눠 정산한 뒤 호출하면 앞선 메시지가 다시 포함될 수 있다.
+
+### Confirmation
+
+`InMemorySmqSettleTest`·`SqliteSmqSettleTest`가 반복 정산의 `STALE`, 혼합 정산, `ackRest()`를 확인하고, `SmqConformanceExtendTest`가 정산된 리스의 연장도 `STALE`임을 확인한다. 스레드 안전성은 별도 스트레스 테스트가 아니라 불변 구조로 보장한다.

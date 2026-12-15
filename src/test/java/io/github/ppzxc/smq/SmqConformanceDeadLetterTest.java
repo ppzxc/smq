@@ -919,14 +919,26 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     void ifYouRejectInAQueueWithoutADeadLetterQueueEveryMessageOfAnAckNackRejectSettlementIsRedeliveredAfterTheLease()
             throws InterruptedException {
         final Queue q;
+        final List<MessageId> ids;
+        final Chunk chunk;
         final Chunk again;
+        final List<MessageId> redelivered;
         q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
-        evaluate(requireType(captureThrowable(ackNackRejectSettlement(q)), NoDeadLetterQueueException.class));
+        ids = q.publish(List.of(msg("a"), msg("b"), msg("c")));
+        chunk = q.pull(3, Duration.ZERO);
+        evaluate(requireType(
+                captureThrowable(() -> q.settle(chunk.settle()
+                        .ack(ids.get(0))
+                        .nack(ids.get(1))
+                        .reject(ids.get(2))
+                        .build())),
+                NoDeadLetterQueueException.class));
         this.clock.advance(Duration.ofSeconds(10L));
         again = q.pull(10, Duration.ZERO);
+        redelivered = again.messages().stream().map(Message::id).toList();
         Assertions.assertTrue(
-                again.messages().stream().allMatch(m -> m.deliveryCount() == 2),
-                "All redelivered messages should have two deliveries.");
+                redelivered.equals(ids) && again.messages().stream().allMatch(m -> m.deliveryCount() == 2),
+                "All redelivered messages should match the original ids and have two deliveries.");
     }
 
     @Test

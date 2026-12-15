@@ -5,6 +5,7 @@ import static io.github.ppzxc.smq.CallResults.evaluatePmdArgument;
 import static io.github.ppzxc.smq.TypeCasts.requireType;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
@@ -207,6 +208,28 @@ abstract class SmqConformanceSingleActiveConsumerTest extends SmqConformanceFixt
                     assertionValue1,
                     "Declare should throw QueueDeclarationConflictException.");
         }
+    }
+
+    @Test
+    @DisplayName("단일 활성 큐에서는 지연된 머리 메시지가 지연이 끝나기 전까지 뒤의 준비 메시지를 막는다")
+    void singleActiveDelayedHeadBlocksLaterReadyMessagesUntilTheDelayExpires() throws InterruptedException {
+        final Queue q;
+        final List<MessageId> ids;
+        final List<List<MessageId>> observations;
+        q = this.open(Duration.ofSeconds(10L))
+                .declare("q", QueueOptions.defaults().singleActiveConsumer(true));
+        ids = q.publish(List.of(msg("a").withDelay(Duration.ofSeconds(5L)), msg("b")));
+        observations = new ArrayList<>();
+        observations.add(
+                q.pull(10, Duration.ZERO).messages().stream().map(Message::id).toList());
+        this.clock.advance(Duration.ofSeconds(4L));
+        observations.add(
+                q.pull(10, Duration.ZERO).messages().stream().map(Message::id).toList());
+        this.clock.advance(Duration.ofSeconds(1L));
+        observations.add(
+                q.pull(10, Duration.ZERO).messages().stream().map(Message::id).toList());
+        Assertions.assertEquals(
+                List.of(List.of(), List.of(), ids), observations, "Messages should match the expected value.");
     }
 
     @Test

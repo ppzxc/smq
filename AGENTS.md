@@ -2,22 +2,11 @@
 
 ## Java changes
 
-- Run `./gradlew spotlessApply check` before handoff.
-- Keep main code under the JSpecify nullness default. Mark only supported nullable type uses in the public API and retain runtime null checks.
-- Scope each suppression to the narrowest element. Record its reason, approver, and review date exclusively in the [exception registry](config/policy/policy-exceptions.xml). [ADR 0020](docs/adr/0020-policy-exceptions-live-in-a-checked-registry.md)
+- Run `./gradlew check` before handoff.
+- Keep suppressions as narrow as practical. Registry reasons and approvers must be genuine.
 
----
+## Agent context
 
-## Agent skills
-
-### Issue tracker
-
-GitHub Issues (ppzxc/smq), managed via the `gh` CLI. See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-Default five-role vocabulary (needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix). See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+- Issues/specs: GitHub via `gh`; see `docs/agents/issue-tracker.md`.
+- Triage: see `docs/agents/triage-labels.md`.
+- Domain: read `GLOSSARY.md` and relevant `docs/adr/`; see `docs/agents/domain.md`.

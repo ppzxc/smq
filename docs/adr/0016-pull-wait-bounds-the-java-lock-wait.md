@@ -1,30 +1,36 @@
-# 꺼내기의 wait는 자바 lock 대기를 한정하고 나머지 연산은 직렬로 둔다
+---
+status: accepted
+date: 2026-12-07
+decision-makers: ppzxc
+---
 
-[ADR 0009](0009-pull-wait-bounds-lock-and-busy-wait.md)를 대체한다.
+# 꺼내기 wait는 자바 lock 획득 대기를 한정한다
 
-두 저장소 모두 꺼내기에서 저장소 lock 대기를 `wait`로 제한한다. 만료되면 아무것도 반영하지 않고 빈 청크를 돌려주며, lock 대기 중 인터럽트는 `InterruptedException`으로 전달한다. SQLite는 연결 하나를 lock 하나로 보호한다(ADR-0007); 인메모리는 메모리 상태를 같은 방식으로 보호한다. 어느 연산이든 lock을 쥔 동안 같은 `Smq`의 다른 호출은 기다린다. 단일 연결과 단일 lock은 그대로라 ADR-0007(문장 캐시)을 다시 열지 않았고, SPI 확장은 ADR-0002의 큐 연산 수준 안이다.
+## Context and Problem Statement
 
-lock 획득에 허용되는 대기 시간에는 하한이 있다. 기본값은 100ms이며, SQLite의 하한은 `Smq.SqliteBuilder.lockWaitFloor(Duration)`에 0 이상의 시간으로 지정할 수 있다. 남은 `wait`만 기다리게 하면 `wait=0`인 동시 꺼내기가 정상적인 짧은 직렬화조차 기다리지 않아, 메시지가 있는데 빈 청크를 돌려주며 적합성 스위트(여러 스레드가 `pull(max, ZERO)`를 동시에 호출)가 깨진다. 정상 직렬화는 하한 안에 끝난다.
+`wait`는 lock 획득만 한정하고 lock 뒤의 SQL 실행·파일 I/O·커밋은 한정하지 않는다. ADR-0012 이후 실행 중 `SQLITE_BUSY`는 재시도하지 않고 `busy_timeout`은 0이다. `wait=0` 동시 꺼내기가 정상 직렬화도 못 기다려 메시지가 있는데 빈 청크를 돌려주므로 하한이 필요했다.
 
-선언, 발행, 정산, 연장, `close()`는 직렬로 기다린다. 이들은 결과를 호출자가 기다리는 쓰기라 빈 결과로 돌려줄 의미가 없고, `close()`를 끊으면 진행 중인 쓰기의 효력이 불명이 된다.
+## Considered Options
 
-## BUSY와 트랜잭션 모드
+* `Storage`의 `default pull` 오버로드로 lock 대기만 한정
+* 전부 직렬로 막고 문서에만 밝힘
+* 스레드 로컬 마감 또는 기존 SPI 시그니처 변경
+* 대기 읽기와 `close()`를 lock 밖으로 이동
+* 최근 트랜잭션 시간 기반 적응형 하한
 
-`wait`는 lock 획득 대기만 제한하며 전체 꺼내기 연산 시간의 상한은 아니다. SQLite에서 열린 뒤 실행 중에 나는 `SQLITE_BUSY`는 기다리거나 재시도하지 않는다. 커밋 전의 다른 SQL 오류와 똑같이 `SmqStorageException`이 되고(커밋 뒤 체크포인트의 오류는 예외가 아니라 삼키고 로그만 남긴다, ADR-0017), 꺼내기 판정에도 BUSY 분기가 없다(#138). `busy_timeout`은 0이다. lock 획득 뒤의 SQL 실행, 파일 I/O, 커밋은 `wait`를 넘을 수 있다. 열 때 나는 BUSY는 `StorageLockedException`이다(ADR-0012). 한 JVM만 파일을 여는 지금, 락 파일을 잡은 뒤의 BUSY는 smq 밖의 도구가 DB를 쥔 것이라 기다려도 풀리지 않는다.
+## Decision Outcome
 
-쓰기 트랜잭션은 계속 `BEGIN IMMEDIATE`로 시작한다. 바꿀 동기가 성능뿐이라 범위 밖이고, 읽기에서 쓰기로 승격하는 지점을 없애 준다.
+We chose option "`Storage`의 `default pull` 오버로드로 lock 대기만 한정", because 다른 저장소와 계약 스위트를 건드리지 않고, 만료는 빈 청크로, lock 대기 인터럽트는 `InterruptedException`으로 처리할 수 있어서다. 선언·발행·정산·연장·`close()`는 직렬로 둔다. SQLite 하한은 기본 100ms이며 `Smq.SqliteBuilder.lockWaitFloor(Duration)`로 0 이상만 바꾼다. 이 하한은 SQLite 전용이고 인메모리에는 없다. 열린 뒤 BUSY는 `SmqStorageException`이고 쓰기는 `BEGIN IMMEDIATE`로 시작한다.
 
-## 한계
+### Consequences
 
-lock을 오래 쥘 수 있는 것은 같은 `Smq`의 다른 연산뿐이다. 다만 `POWER_LOSS`에서 fsync가 멈칫하면 커밋 구간의 lock 보유가 115ms까지 갔다(#149, WSL2 ext4, 1회). 이때 `wait=0` 꺼내기는 메시지가 있어도 빈 청크를 돌려준다. GLOSSARY의 Wait 정의대로의 동작이다. 쓰기 트랜잭션 하나가 하한을 넘는 느린 저장 장치에서도 같다.
+* Good, because `wait`가 lock 대기를 제한하고 `wait=0` 동시 꺼내기도 정상 직렬화를 기다린다.
+* Bad, because lock을 못 얻으면 메시지가 있어도 빈 청크가 나올 수 있다. `POWER_LOSS` fsync나 느린 장치에서는 특히 그렇다(#149).
 
-## 검토한 대안
+### Confirmation
 
-- **꺼내기 `wait`가 lock 대기를 한정(채택)**: 문서가 약속한 시간 한도가 지켜진다. 큐 의미와 저장소 구조는 그대로다.
-- **SPI `default` 오버로드(채택)**: 다른 저장소와 계약 스위트를 건드리지 않는다.
-- **마감을 스레드 로컬로 전달, 기존 SPI 시그니처 변경(기각)**: 숨은 상태가 생기거나 모든 저장소와 계약 스위트를 고쳐야 한다.
-- **꺼내기 대기 읽기와 `close()`를 lock 밖으로 뺌(기각)**: 연결이 하나라 쓰기 트랜잭션 진행 중인 연결에서 읽게 되어 커밋 전 상태가 보일 수 있다.
-- **적응형 하한(최근 트랜잭션 시간 기반, 기각)**: 상태와 설명이 늘어난다.
-- **SQLite의 하한을 내부 옵션으로 변경(기각, #141)**: 빌더의 `lockWaitFloor`는 0.0.1 공개 API와 호환되도록 유지한다([ADR 0023](0023-public-api-compatibility-uses-japicmp.md)).
+`DeadlineTest`가 하한을, `SqliteSmqTest`가 `lockWaitFloor(0)` 동시 꺼내기를, `StorageContractSqliteTest`가 인터럽트와 만료 뒤 빈 결과를 확인한다.
 
-다중 프로세스를 전제로 한 대안(재시도 사이에 lock 놓기, `busy_timeout` 줄이기)은 ADR-0012 이후 해당 없다. 옮기지 않는다.
+## More Information
+
+이 결정은 [ADR-0009](0009-pull-wait-bounds-lock-and-busy-wait.md)를 대체한다. 다중 프로세스 대안은 ADR-0012 이후 해당 없다. `lockWaitFloor`는 0.0.1 공개 API 호환을 위해 빌더에 유지한다([ADR-0023](0023-public-api-compatibility-uses-japicmp.md)).

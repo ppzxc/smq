@@ -5,9 +5,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.SeekableByteChannel;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -40,6 +43,71 @@ class SqliteSigkillTest {
         assertRecoveryState(received, db, wal, shm);
     }
 
+    @Test
+    @Timeout(60)
+    @DisplayName("ACK한 정산은 SIGKILL 뒤 다시 열어도 메시지가 남아 있지 않다")
+    void acknowledgedAckSurvivesSigkill() throws IOException, InterruptedException {
+        final Path db;
+        final Path out;
+        final long acknowledged;
+        db = dir.resolve("ack.db");
+        out = dir.resolve("ack-child.out");
+        acknowledged = awaitAcknowledgedSettlementThenKill(startWriter(db, out, "ack"), new LineCounter(out));
+        try (Smq reopened = Smq.sqlite(db).open()) {
+            assertEquals(
+                    List.of(1L, new QueueCounts(0L, 0L, 0L)),
+                    List.of(acknowledged, reopened.queue("q").counts()),
+                    "Acknowledged settlements and counts should match the expected value.");
+        }
+    }
+
+    @Test
+    @Timeout(60)
+    @DisplayName("NACK한 정산은 SIGKILL 뒤 다시 열어도 메시지가 준비 상태로 남는다")
+    void acknowledgedNackSurvivesSigkill() throws IOException, InterruptedException {
+        final Path db;
+        final Path out;
+        final long acknowledged;
+        db = dir.resolve("nack.db");
+        out = dir.resolve("nack-child.out");
+        acknowledged = awaitAcknowledgedSettlementThenKill(startWriter(db, out, "nack"), new LineCounter(out));
+        try (Smq reopened = Smq.sqlite(db).open()) {
+            final Chunk chunk;
+            chunk = reopened.queue("q").pull(1, Duration.ZERO);
+            assertEquals(
+                    List.of(1L, 1, "nack"),
+                    List.of(
+                            acknowledged,
+                            chunk.messages().size(),
+                            new String(chunk.messages().getFirst().payload(), StandardCharsets.UTF_8)),
+                    "Acknowledged settlements and the redelivered message should match the expected value.");
+        }
+    }
+
+    @Test
+    @Timeout(60)
+    @DisplayName("reject한 정산은 SIGKILL 뒤 다시 열어도 메시지가 dead letter 큐에 있다")
+    void acknowledgedRejectSurvivesSigkill() throws IOException, InterruptedException {
+        final Path db;
+        final Path out;
+        final long acknowledged;
+        db = dir.resolve("reject.db");
+        out = dir.resolve("reject-child.out");
+        acknowledged = awaitAcknowledgedSettlementThenKill(startWriter(db, out, "reject"), new LineCounter(out));
+        try (Smq reopened = Smq.sqlite(db).open()) {
+            final Chunk chunk;
+            chunk = reopened.queue("q.dead").pull(1, Duration.ZERO);
+            assertEquals(
+                    List.of(1L, new QueueCounts(0L, 0L, 0L), 1, "reject"),
+                    List.of(
+                            acknowledged,
+                            reopened.queue("q").counts(),
+                            chunk.messages().size(),
+                            new String(chunk.messages().getFirst().payload(), StandardCharsets.UTF_8)),
+                    "Acknowledged settlements, counts, and the dead letter should match the expected value.");
+        }
+    }
+
     private static void assertRecoveryState(final long received, final Path db, final Path wal, final Path shm)
             throws IOException {
         assertTrue(received >= RECEIVED_BEFORE_KILL, "Received should be at least RECEIVED_BEFORE_KILL.");
@@ -49,12 +117,22 @@ class SqliteSigkillTest {
 
     private static long awaitAcknowledgedWritesThenKill(final Process child, final LineCounter counter)
             throws IOException, InterruptedException {
+        return awaitLinesThenKill(child, counter, RECEIVED_BEFORE_KILL + 1) - 1;
+    }
+
+    private static long awaitAcknowledgedSettlementThenKill(final Process child, final LineCounter counter)
+            throws IOException, InterruptedException {
+        return awaitLinesThenKill(child, counter, 2L) - 1;
+    }
+
+    private static long awaitLinesThenKill(final Process child, final LineCounter counter, final long lines)
+            throws IOException, InterruptedException {
         try {
             final long deadline;
             deadline = System.nanoTime() + Duration.ofSeconds(60).toNanos();
-            while (counter.count() < RECEIVED_BEFORE_KILL + 1) {
-                assertTrue(child.isAlive(), "자식이 발행 중에 끝났다");
-                assertTrue(System.nanoTime() - deadline < 0, "자식이 제때 발행하지 못했다");
+            while (counter.count() < lines) {
+                assertTrue(child.isAlive(), "자식이 응답을 쓰기 전에 끝났다");
+                assertTrue(System.nanoTime() - deadline < 0, "자식이 제때 응답을 쓰지 못했다");
                 Thread.sleep(5);
             }
             assertTrue(child.isAlive(), "자식이 강제 종료 전에 끝났다");
@@ -62,7 +140,7 @@ class SqliteSigkillTest {
             child.destroyForcibly();
             assertTrue(child.waitFor(30, TimeUnit.SECONDS), "The child process should exit before the timeout.");
         }
-        return counter.count() - 1;
+        return counter.count();
     }
 
     private static void assertWalSurvivedCrash(final Path wal, final Path shm) throws IOException {
@@ -117,16 +195,19 @@ class SqliteSigkillTest {
         }
     }
 
-    private Process startWriter(final Path db, final Path out) throws IOException {
+    private Process startWriter(final Path db, final Path out, final String... modes) throws IOException {
         final String java;
+        final List<String> command;
         java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
-        return new ProcessBuilder(
-                        java,
-                        "--enable-native-access=ALL-UNNAMED",
-                        "-cp",
-                        System.getProperty("java.class.path"),
-                        SigkillWriterMain.class.getName(),
-                        db.toString())
+        command = new ArrayList<>();
+        command.add(java);
+        command.add("--enable-native-access=ALL-UNNAMED");
+        command.add("-cp");
+        command.add(System.getProperty("java.class.path"));
+        command.add(SigkillWriterMain.class.getName());
+        command.add(db.toString());
+        command.addAll(List.of(modes));
+        return new ProcessBuilder(command)
                 .redirectOutput(out.toFile())
                 .redirectError(ProcessBuilder.Redirect.INHERIT)
                 .start();

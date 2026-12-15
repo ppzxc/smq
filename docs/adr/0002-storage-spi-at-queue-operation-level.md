@@ -1,11 +1,32 @@
-# 저장소 SPI는 큐 연산 단위로 자르고, 원자성은 저장소가 책임진다
+---
+status: accepted
+date: 2026-11-30
+decision-makers: ppzxc
+---
 
-저장소 SPI는 `declare`, `delete`, `counts`, `publish`, `pull`, `settle`, `extend` 같은 큐 연산 단위로 둔다. 꺼낼 때 전달 횟수 증가, 리스 토큰 발급, dead letter 이동을 한 트랜잭션에서 하는 식의 원자성은 저장소마다 자기 메커니즘(SQLite의 `BEGIN IMMEDIATE`와 `UPDATE ... RETURNING`, PostgreSQL의 `FOR UPDATE SKIP LOCKED`, 인메모리의 락)으로 보장한다. 그래서 큐 의미론이 저장소마다 따로 구현되고, 같게 동작한다는 보증은 모든 저장소가 통과해야 하는 공통 적합성 테스트 스위트가 맡는다. 코어에는 저장소를 보지 않는 인자 검증, 시각 주입, 꺼내기 대기 루프만 남는다. SPI는 v1에서 외부에 공개하지 않는 내부 계약이다. `module-info.java`가 공개 패키지(`io.github.ppzxc.smq`)만 export해서, module path에서는 컴파일러와 런타임이 이를 강제한다. 예외로 `changeHint()`는 큐 연산이 아니라 꺼내기 대기자를 깨우기 위한 관측용 선택 메서드다. 힌트는 거짓 깨움과 누락을 허용하고 정확성은 여전히 `pull`과 폴링이 보증하므로, 저장소가 구현하지 않아도 된다.
+# 저장소 SPI는 큐 연산 단위로 두고 원자성은 저장소가 보장한다
+
+## Context and Problem Statement
+여러 저장소가 같은 큐 의미론을 제공하면서도 저장소 고유의 트랜잭션과 락을 활용해야 한다. 코어에는 저장소 독립적인 검증과 대기 로직만 남기고, v1의 SPI는 외부에 공개하지 않는다.
 
 ## Considered Options
+* 큐 연산 단위 SPI와 저장소별 원자성 보장
+* 트랜잭션·행 단위 저수준 SPI와 코어의 공통 큐 의미론 구현
 
-- 저수준 SPI(트랜잭션 + 행 단위 조회와 갱신)를 두고 큐 의미론을 코어에 한 번만 구현한다: 의미론이 한 곳에 모이지만, 인메모리 저장소에 가짜 트랜잭션을 만들어야 하고 저장소 고유의 한 문장 claim 최적화를 쓸 수 없다. SQLite에서는 트랜잭션이 SPI 경계 밖으로 늘어나 모든 프로세스의 쓰기를 오래 막을 위험이 생긴다.
+## Decision Outcome
 
-## 보완: `extend`는 저장소가 lock 안에서 시각을 읽는다
+We chose option "큐 연산 단위 SPI와 저장소별 원자성 보장", because 저장소 고유의 원자적 연산을 쓰면서 공통 적합성 테스트로 동작 차이를 막을 수 있기 때문이다.
 
-`extend`만 `now` 대신 `InstantSource`를 받는다. 코어가 lock 대기 앞에서 잰 시각을 쓰면 연장이 늦게 커밋될 때, 그 사이 다른 청크가 만료된 리스 뒤에 꺼내 간 일을 놓치고 만료된 리스를 되살려 단일 활성 컨슈머 큐에 활성 리스가 둘 생긴다(교체 전 randomBench의 SINGLE_ACTIVE 위반). 그래서 단일 활성 컨슈머 큐에서는 저장소가 트랜잭션(락) 안에서 읽은 시각에 기한이 지난 리스의 연장을 `STALE`로 처리한다. 그 밖의 큐는 기존 계약(만료 뒤 아무도 다시 꺼내지 않았다면 `OK`)을 유지한다. `pull`과 `settle`은 건드리지 않았다. 시각이 일찍 잡혀도 안전한 쪽으로만 틀어지기 때문이다.
+### Consequences
+
+* Good, because SQLite의 트랜잭션, PostgreSQL의 행 잠금, 인메모리 락을 각 저장소에 맞게 쓸 수 있다.
+* Bad, because 큐 의미론을 저장소마다 구현하므로 적합성 테스트가 정확성 보증의 핵심이 된다.
+* Bad, because 선택적 `changeHint()`는 거짓 깨움과 누락을 허용하며, 정확성은 `pull`과 폴링이 책임진다.
+
+### Confirmation
+
+`StorageContractLeaseMemoryTest`와 `StorageContractLeaseSqliteTest`가 공통 저장소 계약을, `StorageArchitectureTest`가 의존 방향을, `ModuleDescriptorTest`가 비공개 SPI를 확인한다.
+
+## More Information
+
+`extend`는 저장소가 락 안에서 읽은 시각을 사용한다. 단일 활성 컨슈머 큐에서 락 대기 전에 잰 시각을 쓰면 만료된 리스를 되살릴 수 있으므로 늦은 연장을 `STALE`로 처리하며, `SmqConformanceExtendTest`가 이를 확인한다.

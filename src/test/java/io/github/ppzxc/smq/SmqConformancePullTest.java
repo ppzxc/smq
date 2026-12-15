@@ -4,7 +4,17 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.ppzxc.smq.testing.InvalidPull;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.InstantSource;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -224,5 +234,146 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
                 T0.plusSeconds(30L),
                 q.pull(1, Duration.ZERO).leaseDeadline(),
                 "Lease deadline should match the expected value.");
+    }
+
+    @Test
+    @DisplayName("pull wait는 발행의 lock 대기를 한정하지 않는다")
+    void pullWaitDoesNotBoundPublishLockWait() throws ExecutionException, InterruptedException, TimeoutException {
+        final LockClock clock;
+        clock = new LockClock();
+        try (Smq smq = this.openWithClock(clock)) {
+            final Queue q;
+            q = smq.declare("q", QueueOptions.defaults());
+            assertNotNull(
+                    this.afterLockWait(q, clock, () -> q.publish(msg("published"))), "Message ID should be present.");
+        }
+    }
+
+    @Test
+    @DisplayName("pull wait는 정산의 lock 대기를 한정하지 않는다")
+    void pullWaitDoesNotBoundSettleLockWait() throws ExecutionException, InterruptedException, TimeoutException {
+        final LockClock clock;
+        clock = new LockClock();
+        try (Smq smq = this.openWithClock(clock)) {
+            final Queue q;
+            final Chunk chunk;
+            q = smq.declare("q", QueueOptions.defaults());
+            q.publish(msg("leased"));
+            chunk = q.pull(1, Duration.ZERO);
+            assertTrue(
+                    this.afterLockWait(q, clock, () -> q.settle(chunk.ackAll())).allOk(), "Outcomes should succeed.");
+        }
+    }
+
+    @Test
+    @DisplayName("pull wait는 연장의 lock 대기를 한정하지 않는다")
+    void pullWaitDoesNotBoundExtendLockWait() throws ExecutionException, InterruptedException, TimeoutException {
+        final LockClock clock;
+        clock = new LockClock();
+        try (Smq smq = this.openWithClock(clock)) {
+            final Queue q;
+            final Chunk chunk;
+            q = smq.declare("q", QueueOptions.defaults());
+            q.publish(msg("leased"));
+            chunk = q.pull(1, Duration.ZERO);
+            assertTrue(
+                    this.afterLockWait(q, clock, () -> q.extend(chunk, Duration.ofSeconds(60L)))
+                            .outcomes()
+                            .allOk(),
+                    "Outcomes should succeed.");
+        }
+    }
+
+    private Smq openWithClock(final InstantSource clock) {
+        final BuilderSettings settings;
+        settings = new BuilderSettings();
+        settings.clock(clock);
+        return this.openWith(settings);
+    }
+
+    private <T> T afterLockWait(final Queue q, final LockClock clock, final LockWaitOperation<T> operation)
+            throws ExecutionException, InterruptedException, TimeoutException {
+        final long blockCheckMillis;
+        final int readsBefore;
+        q.publish(msg("ready"));
+        readsBefore = clock.reads();
+        blockCheckMillis = 250L;
+        try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+            try {
+                final Future<?> holder;
+                final Future<T> result;
+                holder = executor.submit(() -> {
+                    clock.blockCurrentThread();
+                    try {
+                        q.publish(msg("holder"));
+                    } finally {
+                        clock.clear();
+                    }
+                });
+                assertTrue(clock.awaitLocked(), "The lock holder should acquire the lock.");
+                assertEquals(readsBefore, clock.reads(), "Reads should match the expected value.");
+                assertTrue(
+                        q.pull(1, Duration.ofMillis(25L)).messages().isEmpty(),
+                        "Pull should time out while the lock is held.");
+                assertEquals(readsBefore, clock.reads(), "Reads should match the expected value.");
+                result = executor.submit(() -> operation.run());
+                assertThrows(
+                        TimeoutException.class,
+                        () -> result.get(blockCheckMillis, TimeUnit.MILLISECONDS),
+                        "Get should throw TimeoutException.");
+                assertEquals(readsBefore, clock.reads(), "Reads should match the expected value.");
+                clock.release();
+                holder.get(5L, TimeUnit.SECONDS);
+                return result.get(5L, TimeUnit.SECONDS);
+            } finally {
+                clock.release();
+            }
+        }
+    }
+
+    @FunctionalInterface
+    private interface LockWaitOperation<T> {
+        T run() throws InterruptedException;
+    }
+
+    private static final class LockClock implements InstantSource {
+
+        private final ThreadLocal<Boolean> blocking = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
+        private final CountDownLatch locked = new CountDownLatch(1);
+
+        private final CountDownLatch release = new CountDownLatch(1);
+
+        private final AtomicInteger reads = new AtomicInteger();
+
+        @Override
+        public Instant instant() {
+            if (this.blocking.get()) {
+                this.locked.countDown();
+                Uncheck.await(this.release);
+            }
+            this.reads.incrementAndGet();
+            return T0;
+        }
+
+        void blockCurrentThread() {
+            this.blocking.set(Boolean.TRUE);
+        }
+
+        void clear() {
+            this.blocking.remove();
+        }
+
+        int reads() {
+            return this.reads.get();
+        }
+
+        boolean awaitLocked() throws InterruptedException {
+            return this.locked.await(5L, TimeUnit.SECONDS);
+        }
+
+        void release() {
+            this.release.countDown();
+        }
     }
 }

@@ -51,6 +51,6 @@ try (var listener = queue.listen(ListenerOptions.defaults(), message -> process(
 }
 ```
 
-`ListenerOptions`에서 동시 처리 수, 청크 상한, 재시도 지연, 리스 길이와 결과 관찰자를 지정한다. 처리가 리스보다 오래 걸리면 리스너가 연장하지만, 연장에 실패하거나 다른 컨슈머가 먼저 가져간 메시지는 `STALE`이 될 수 있다. 전달은 at-least-once이므로 핸들러는 멱등하게 만든다.
+`ListenerOptions`에서 동시 처리 수, 청크 상한, 재시도 지연, 리스 길이와 결과 관찰자를 지정한다. 처리가 리스보다 오래 걸리면 리스너가 연장하지만, 연장에 실패하거나 다른 컨슈머가 먼저 가져간 메시지는 `STALE`이 될 수 있다.
 
 소스 검증은 `./gradlew check`로 실행한다. 설계 결정은 [ADR](docs/adr/)에 있다. [MIT 라이선스](LICENSE)

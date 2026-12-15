@@ -38,13 +38,20 @@ afterEvaluate {
 
 val verify = tasks.register<VerifyPolicyExceptions>("verifyPolicyExceptions") {
     group = "verification"
-    description = "Checks that Java and Kotlin suppressions match approved, unexpired policy exceptions."
+    description = "Checks that source and configuration suppressions match approved, unexpired policy exceptions."
     registry = registryFile
     rootDir = rootProject.layout.projectDirectory
     spotbugsFilter = rootProject.layout.projectDirectory.file(SPOTBUGS_FILTER)
     spotbugsTestFilter = rootProject.layout.projectDirectory.file(SPOTBUGS_TEST_FILTER)
     sources.from(provider { sourceSets.map { it.allJava } })
     kotlinSources.from(fileTree("build-logic/src") { include("**/*.kt", "**/*.kts") })
+    suppressionConfigs.from(
+        rootProject.fileTree("config/pmd") { include("*.xml") },
+        rootProject.fileTree("config/qodana") { include("*.yaml", "*.yml") },
+        rootProject.fileTree("config/errorprone") { include("*.cfg") },
+        rootProject.fileTree("config/nullaway") { include("*.cfg") },
+        rootProject.fileTree(".") { include(".trivyignore.yaml") },
+    )
     sourceSetNames = provider { sourceSets.names.toList() }
     sourceSetOfFile = provider {
         val root = rootProject.projectDir.toPath()

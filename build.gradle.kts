@@ -1,3 +1,5 @@
+import org.gradle.process.CommandLineArgumentProvider
+
 plugins {
     `java-library`
     id("smq.java-quality")
@@ -39,11 +41,32 @@ tasks.check {
     dependsOn(gradle.includedBuild("build-logic").task(":test"))
 }
 
+val consumerApiClasspath = configurations.create("consumerApiClasspath") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+    extendsFrom(configurations.named("apiElements").get())
+}
+
 tasks.test {
     useJUnitPlatform()
     jvmArgs("--enable-native-access=ALL-UNNAMED")
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        listOf("-Dsmq.consumer.api.classpath=${consumerApiClasspath.asPath}")
+    })
+    inputs.files(consumerApiClasspath)
+        .withPropertyName("consumerApiClasspath")
+        .withPathSensitivity(PathSensitivity.NONE)
     inputs.files(sourceSets["main"].allJava, sourceSets["test"].allJava)
         .withPropertyName("javaSourcesCheckedByCommentPolicy")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(
+        "AGENTS.md",
+        "README.md",
+        "GLOSSARY.md",
+        fileTree("docs"),
+        fileTree(".agents"),
+    )
+        .withPropertyName("documentationCheckedByTests")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 

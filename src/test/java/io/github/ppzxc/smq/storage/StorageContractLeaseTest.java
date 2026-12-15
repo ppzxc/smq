@@ -7,6 +7,8 @@ import static java.util.Objects.requireNonNull;
 import io.github.ppzxc.smq.Message;
 import io.github.ppzxc.smq.MessageId;
 import io.github.ppzxc.smq.Outcome;
+import io.github.ppzxc.smq.OutgoingMessage;
+import io.github.ppzxc.smq.Payload;
 import io.github.ppzxc.smq.QueueCounts;
 import io.github.ppzxc.smq.QueueOptions;
 import io.github.ppzxc.smq.Uncheck;
@@ -49,8 +51,8 @@ abstract class StorageContractLeaseTest {
 
     abstract StorageFactory factory();
 
-    private static NewMessage message(final int b) {
-        return NewMessage.of(new byte[] {(byte) b}, Map.of());
+    private static OutgoingMessage message(final int b) {
+        return new OutgoingMessage(Payload.copyOf(new byte[] {(byte) b}), Map.of());
     }
 
     @BeforeEach
@@ -64,16 +66,16 @@ abstract class StorageContractLeaseTest {
     }
 
     @Test
-    @DisplayName("NewMessage를 만든 뒤 원본 배열과 맵을 바꿔도 발행 결과는 생성 시점 값이다")
+    @DisplayName("OutgoingMessage를 만든 뒤 원본 배열과 맵을 바꿔도 발행 결과는 생성 시점 값이다")
     void publishUsesTheConstructionTimeSnapshot() {
         final byte[] payload;
         final Map<String, String> headers;
-        final NewMessage message;
+        final OutgoingMessage message;
         final Message pulled;
         payload = new byte[] {1, 2};
         headers = new HashMap<>();
         headers.put("key", "original");
-        message = NewMessage.of(payload, headers);
+        message = new OutgoingMessage(Payload.copyOf(payload), headers);
         payload[0] = 9;
         headers.put("key", "changed");
         this.storage.declare("q", QueueOptions.defaults());
@@ -84,7 +86,7 @@ abstract class StorageContractLeaseTest {
                 .getFirst();
         Assertions.assertEquals(
                 List.of(ByteBuffer.wrap(new byte[] {1, 2}), Map.of("key", "original")),
-                List.of(ByteBuffer.wrap(pulled.payload()), pulled.headers()),
+                List.of(ByteBuffer.wrap(pulled.payload().toByteArray()), pulled.headers()),
                 "Payload and headers should match the expected value.");
     }
 
@@ -93,12 +95,12 @@ abstract class StorageContractLeaseTest {
     void publishedMessageIsIsolatedFromCallerMutations() {
         final byte[] payload;
         final Map<String, String> headers;
-        final NewMessage message;
+        final OutgoingMessage message;
         final Message pulled;
         payload = new byte[] {1, 2};
         headers = new HashMap<>();
         headers.put("key", "original");
-        message = NewMessage.of(payload, headers);
+        message = new OutgoingMessage(Payload.copyOf(payload), headers);
         this.storage.declare("q", QueueOptions.defaults());
         this.storage.publish("q", List.of(message), InstantSource.fixed(T0));
         payload[0] = 9;
@@ -109,7 +111,7 @@ abstract class StorageContractLeaseTest {
                 .getFirst();
         Assertions.assertEquals(
                 List.of(ByteBuffer.wrap(new byte[] {1, 2}), Map.of("key", "original")),
-                List.of(ByteBuffer.wrap(pulled.payload()), pulled.headers()),
+                List.of(ByteBuffer.wrap(pulled.payload().toByteArray()), pulled.headers()),
                 "Payload and headers should match the expected value.");
     }
 
@@ -122,8 +124,8 @@ abstract class StorageContractLeaseTest {
                 "q",
                 List.of(
                         message(1),
-                        NewMessage.of(new byte[] {2}, Map.of(), Duration.ofSeconds(5L)),
-                        NewMessage.of(new byte[] {3}, Map.of(), Duration.ofSeconds(20L))),
+                        new OutgoingMessage(Payload.copyOf(new byte[] {2}), Map.of(), Duration.ofSeconds(5L)),
+                        new OutgoingMessage(Payload.copyOf(new byte[] {3}), Map.of(), Duration.ofSeconds(20L))),
                 InstantSource.fixed(T0));
         assertionValue1Argument2 = this.storage
                 .pull("q", 1, LEASE, InstantSource.fixed(T0))
@@ -153,8 +155,8 @@ abstract class StorageContractLeaseTest {
                 "q",
                 List.of(
                         message(1),
-                        NewMessage.of(new byte[] {2}, Map.of(), Duration.ofSeconds(5L)),
-                        NewMessage.of(new byte[] {3}, Map.of(), Duration.ofSeconds(20L))),
+                        new OutgoingMessage(Payload.copyOf(new byte[] {2}), Map.of(), Duration.ofSeconds(5L)),
+                        new OutgoingMessage(Payload.copyOf(new byte[] {3}), Map.of(), Duration.ofSeconds(20L))),
                 InstantSource.fixed(T0));
         evaluate(this.storage
                 .pull("q", 1, LEASE, InstantSource.fixed(T0))
@@ -185,8 +187,8 @@ abstract class StorageContractLeaseTest {
                 "q",
                 List.of(
                         message(1),
-                        NewMessage.of(new byte[] {2}, Map.of(), Duration.ofSeconds(5L)),
-                        NewMessage.of(new byte[] {3}, Map.of(), Duration.ofSeconds(20L))),
+                        new OutgoingMessage(Payload.copyOf(new byte[] {2}), Map.of(), Duration.ofSeconds(5L)),
+                        new OutgoingMessage(Payload.copyOf(new byte[] {3}), Map.of(), Duration.ofSeconds(20L))),
                 InstantSource.fixed(T0));
         evaluate(this.storage
                 .pull("q", 1, LEASE, InstantSource.fixed(T0))
@@ -216,8 +218,8 @@ abstract class StorageContractLeaseTest {
                 "q",
                 List.of(
                         message(1),
-                        NewMessage.of(new byte[] {2}, Map.of(), Duration.ofSeconds(5L)),
-                        NewMessage.of(new byte[] {3}, Map.of(), Duration.ofSeconds(20L))),
+                        new OutgoingMessage(Payload.copyOf(new byte[] {2}), Map.of(), Duration.ofSeconds(5L)),
+                        new OutgoingMessage(Payload.copyOf(new byte[] {3}), Map.of(), Duration.ofSeconds(20L))),
                 InstantSource.fixed(T0));
         evaluate(this.storage
                 .pull("q", 1, LEASE, InstantSource.fixed(T0))
@@ -248,8 +250,8 @@ abstract class StorageContractLeaseTest {
                 "q",
                 List.of(
                         message(1),
-                        NewMessage.of(new byte[] {2}, Map.of(), Duration.ofSeconds(5L)),
-                        NewMessage.of(new byte[] {3}, Map.of(), Duration.ofSeconds(20L))),
+                        new OutgoingMessage(Payload.copyOf(new byte[] {2}), Map.of(), Duration.ofSeconds(5L)),
+                        new OutgoingMessage(Payload.copyOf(new byte[] {3}), Map.of(), Duration.ofSeconds(20L))),
                 InstantSource.fixed(T0));
         evaluate(this.storage
                 .pull("q", 1, LEASE, InstantSource.fixed(T0))
@@ -279,8 +281,8 @@ abstract class StorageContractLeaseTest {
                 "q",
                 List.of(
                         message(1),
-                        NewMessage.of(new byte[] {2}, Map.of(), Duration.ofSeconds(5L)),
-                        NewMessage.of(new byte[] {3}, Map.of(), Duration.ofSeconds(20L))),
+                        new OutgoingMessage(Payload.copyOf(new byte[] {2}), Map.of(), Duration.ofSeconds(5L)),
+                        new OutgoingMessage(Payload.copyOf(new byte[] {3}), Map.of(), Duration.ofSeconds(20L))),
                 InstantSource.fixed(T0));
         evaluate(this.storage
                 .pull("q", 1, LEASE, InstantSource.fixed(T0))
@@ -1601,7 +1603,7 @@ abstract class StorageContractLeaseTest {
     void
             evenExpiredMessagesThatCouldNotBeMovedDueToReachingTheUpperLimitInASingleActiveQueueCannotBeRevivedByALateExtensionCheck1() {
         final int cap;
-        final List<NewMessage> batch;
+        final List<OutgoingMessage> batch;
         final PullResult first;
         final List<MessageId> ids;
         final boolean assertionValue1Argument1;
@@ -1634,7 +1636,7 @@ abstract class StorageContractLeaseTest {
     void
             evenExpiredMessagesThatCouldNotBeMovedDueToReachingTheUpperLimitInASingleActiveQueueCannotBeRevivedByALateExtensionCheck2() {
         final int cap;
-        final List<NewMessage> batch;
+        final List<OutgoingMessage> batch;
         final PullResult first;
         final List<MessageId> ids;
         final Extended late;
@@ -1667,7 +1669,7 @@ abstract class StorageContractLeaseTest {
     void
             evenExpiredMessagesThatCouldNotBeMovedDueToReachingTheUpperLimitInASingleActiveQueueCannotBeRevivedByALateExtensionCheck3() {
         final int cap;
-        final List<NewMessage> batch;
+        final List<OutgoingMessage> batch;
         final PullResult first;
         final List<MessageId> ids;
         final Extended late;
@@ -1700,7 +1702,7 @@ abstract class StorageContractLeaseTest {
     void
             evenExpiredMessagesThatCouldNotBeMovedDueToReachingTheUpperLimitInASingleActiveQueueCannotBeRevivedByALateExtensionCheck4() {
         final int cap;
-        final List<NewMessage> batch;
+        final List<OutgoingMessage> batch;
         final PullResult first;
         final List<MessageId> ids;
         final Extended late;

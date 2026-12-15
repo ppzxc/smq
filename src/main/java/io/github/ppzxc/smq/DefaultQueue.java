@@ -1,7 +1,6 @@
 package io.github.ppzxc.smq;
 
 import io.github.ppzxc.smq.storage.Extended;
-import io.github.ppzxc.smq.storage.NewMessage;
 import io.github.ppzxc.smq.storage.PullResult;
 import io.github.ppzxc.smq.storage.Result;
 import io.github.ppzxc.smq.storage.Storage;
@@ -58,20 +57,17 @@ final class DefaultQueue implements Queue {
 
     @Override
     public List<MessageId> publish(final List<OutgoingMessage> batch) {
-        final List<NewMessage> converted;
+        final List<OutgoingMessage> checked;
         final List<MessageId> ids;
         Objects.requireNonNull(batch, "batch");
         waiter.requireOpen();
-        converted = batch.stream()
-                .map(m -> {
-                    Objects.requireNonNull(m, "batch element");
-                    return NewMessage.from(m);
-                })
+        checked = batch.stream()
+                .map(m -> Objects.requireNonNull(m, "batch element"))
                 .toList();
-        if (converted.isEmpty()) {
+        if (checked.isEmpty()) {
             return List.of();
         }
-        ids = storage.publish(name, converted, clock);
+        ids = storage.publish(name, checked, clock);
         waiter.wake(name);
         return ids;
     }

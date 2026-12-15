@@ -7,12 +7,13 @@ import static java.util.Objects.requireNonNull;
 
 import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.MessageId;
+import io.github.ppzxc.smq.OutgoingMessage;
+import io.github.ppzxc.smq.Payload;
 import io.github.ppzxc.smq.QueueCounts;
 import io.github.ppzxc.smq.QueueNotFoundException;
 import io.github.ppzxc.smq.QueueOptions;
 import io.github.ppzxc.smq.storage.Disposition;
 import io.github.ppzxc.smq.storage.Disposition.Kind;
-import io.github.ppzxc.smq.storage.NewMessage;
 import io.github.ppzxc.smq.storage.PullResult;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -36,8 +37,8 @@ class SqliteStorageCountersTest {
     @TempDir
     Path dir;
 
-    private static NewMessage message(final int i, final Duration delay) {
-        return NewMessage.of(new byte[] {(byte) i}, Map.of(), delay);
+    private static OutgoingMessage message(final int i, final Duration delay) {
+        return new OutgoingMessage(Payload.copyOf(new byte[] {(byte) i}), Map.of(), delay);
     }
 
     private static boolean matchesStored(final SqliteStorage s, final String queue) {
@@ -59,7 +60,8 @@ class SqliteStorageCountersTest {
             result = s.pull("q", 1, LEASE, InstantSource.fixed(T0.plus(delay)));
             final var assertionValue4Argument2 = result.messages().size();
             evaluatePmdArgument(assertionValue4Argument2);
-            final var assertionValue3Argument2 = result.messages().getFirst().payload()[0];
+            final var assertionValue3Argument2 =
+                    result.messages().getFirst().payload().toByteArray()[0];
             evaluatePmdArgument(assertionValue3Argument2);
             final var assertionValue2Argument1 = new QueueCounts(1L, 1L, 1L);
             evaluatePmdArgument(assertionValue2Argument1);
@@ -85,7 +87,8 @@ class SqliteStorageCountersTest {
             result = s.pull("q", 1, LEASE, InstantSource.fixed(T0.plus(delay)));
             final var assertionValue4Argument2 = result.messages().size();
             Assertions.assertEquals(1, assertionValue4Argument2, "Size should match the expected value.");
-            final var assertionValue3Argument2 = result.messages().getFirst().payload()[0];
+            final var assertionValue3Argument2 =
+                    result.messages().getFirst().payload().toByteArray()[0];
             evaluatePmdArgument(assertionValue3Argument2);
             final var assertionValue2Argument1 = new QueueCounts(1L, 1L, 1L);
             evaluatePmdArgument(assertionValue2Argument1);
@@ -111,7 +114,8 @@ class SqliteStorageCountersTest {
             result = s.pull("q", 1, LEASE, InstantSource.fixed(T0.plus(delay)));
             final var assertionValue4Argument2 = result.messages().size();
             evaluatePmdArgument(assertionValue4Argument2);
-            final var assertionValue3Argument2 = result.messages().getFirst().payload()[0];
+            final var assertionValue3Argument2 =
+                    result.messages().getFirst().payload().toByteArray()[0];
             Assertions.assertEquals(1, assertionValue3Argument2, "Payload should match the expected value.");
             final var assertionValue2Argument1 = new QueueCounts(1L, 1L, 1L);
             evaluatePmdArgument(assertionValue2Argument1);
@@ -137,7 +141,8 @@ class SqliteStorageCountersTest {
             result = s.pull("q", 1, LEASE, InstantSource.fixed(T0.plus(delay)));
             final var assertionValue4Argument2 = result.messages().size();
             evaluatePmdArgument(assertionValue4Argument2);
-            final var assertionValue3Argument2 = result.messages().getFirst().payload()[0];
+            final var assertionValue3Argument2 =
+                    result.messages().getFirst().payload().toByteArray()[0];
             evaluatePmdArgument(assertionValue3Argument2);
             final var assertionValue2Argument1 = new QueueCounts(1L, 1L, 1L);
             final var assertionValue2Argument2 = s.counts("q");
@@ -163,7 +168,8 @@ class SqliteStorageCountersTest {
             result = s.pull("q", 1, LEASE, InstantSource.fixed(T0.plus(delay)));
             final var assertionValue4Argument2 = result.messages().size();
             evaluatePmdArgument(assertionValue4Argument2);
-            final var assertionValue3Argument2 = result.messages().getFirst().payload()[0];
+            final var assertionValue3Argument2 =
+                    result.messages().getFirst().payload().toByteArray()[0];
             evaluatePmdArgument(assertionValue3Argument2);
             final var assertionValue2Argument1 = new QueueCounts(1L, 1L, 1L);
             evaluatePmdArgument(assertionValue2Argument1);
@@ -227,7 +233,7 @@ class SqliteStorageCountersTest {
     }
 
     private static void publishRandomBatch(final SqliteStorage s, final Random random, final Instant now) {
-        final List<NewMessage> batch;
+        final List<OutgoingMessage> batch;
         batch = new ArrayList<>();
         for (int i = 0; i <= random.nextInt(4); i++) {
             batch.add(message(i, random.nextInt(3) == 0 ? Duration.ofSeconds(5L) : Duration.ZERO));

@@ -71,6 +71,6 @@ public final class SchemaSampleGenerator {
     }
 
     private static OutgoingMessage msg(final String text, final Map<String, String> headers) {
-        return new OutgoingMessage(text.getBytes(StandardCharsets.UTF_8), headers);
+        return new OutgoingMessage(Payload.copyOf(text.getBytes(StandardCharsets.UTF_8)), headers);
     }
 }

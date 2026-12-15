@@ -24,7 +24,7 @@ void main() throws InterruptedException {
 
         var chunk = queue.pull(100, Duration.ofSeconds(5));
         for (var message : chunk.messages()) {
-            System.out.println(new String(message.payload(), UTF_8));
+            System.out.println(new String(message.payload().toByteArray(), UTF_8));
         }
         if (!queue.settle(chunk.ackAll()).allOk()) {
             throw new IllegalStateException("Some messages could not be acknowledged");

@@ -10,7 +10,6 @@ import io.github.ppzxc.smq.storage.ChangeHint;
 import io.github.ppzxc.smq.storage.Disposition;
 import io.github.ppzxc.smq.storage.Extended;
 import io.github.ppzxc.smq.storage.LeaseToken;
-import io.github.ppzxc.smq.storage.NewMessage;
 import io.github.ppzxc.smq.storage.PullResult;
 import io.github.ppzxc.smq.storage.Result;
 import io.github.ppzxc.smq.storage.Storage;
@@ -88,7 +87,7 @@ class DefaultQueueTest {
         }
 
         @Override
-        public List<MessageId> publish(String queue, List<NewMessage> batch, InstantSource clock) {
+        public List<MessageId> publish(String queue, List<OutgoingMessage> batch, InstantSource clock) {
             throw new UnsupportedOperationException();
         }
 
@@ -276,7 +275,7 @@ class DefaultQueueTest {
 
     private static PullResult delivered() {
         final Message m;
-        m = new Message(new MessageId(1), new byte[] {1}, Map.of(), 1, T0);
+        m = new Message(new MessageId(1), Payload.copyOf(new byte[] {1}), Map.of(), 1, T0);
         return PullResult.of(new LeaseToken(1), T0.plusSeconds(10), List.of(m));
     }
 

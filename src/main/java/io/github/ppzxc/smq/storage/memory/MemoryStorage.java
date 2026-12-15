@@ -4,6 +4,7 @@ import io.github.ppzxc.smq.Message;
 import io.github.ppzxc.smq.MessageId;
 import io.github.ppzxc.smq.NoDeadLetterQueueException;
 import io.github.ppzxc.smq.Outcome;
+import io.github.ppzxc.smq.OutgoingMessage;
 import io.github.ppzxc.smq.QueueCounts;
 import io.github.ppzxc.smq.QueueDeclarationConflictException;
 import io.github.ppzxc.smq.QueueInUseException;
@@ -15,7 +16,6 @@ import io.github.ppzxc.smq.storage.DeadLetters;
 import io.github.ppzxc.smq.storage.Disposition;
 import io.github.ppzxc.smq.storage.Extended;
 import io.github.ppzxc.smq.storage.LeaseToken;
-import io.github.ppzxc.smq.storage.NewMessage;
 import io.github.ppzxc.smq.storage.PullResult;
 import io.github.ppzxc.smq.storage.Result;
 import io.github.ppzxc.smq.storage.Storage;
@@ -39,7 +39,7 @@ public final class MemoryStorage implements Storage {
 
     private static final class Entry {
         final MessageId id;
-        final NewMessage message;
+        final OutgoingMessage message;
         final Instant publishedAt;
         int deliveryCount;
 
@@ -52,11 +52,11 @@ public final class MemoryStorage implements Storage {
         @Nullable
         Instant availableAt;
 
-        Entry(final MessageId id, final NewMessage m, final Instant publishedAt) {
+        Entry(final MessageId id, final OutgoingMessage m, final Instant publishedAt) {
             this.id = id;
             this.message = m;
             this.publishedAt = publishedAt;
-            this.availableAt = m.availableAt(publishedAt);
+            this.availableAt = m.delay().isZero() ? null : publishedAt.plus(m.delay());
         }
 
         Entry deadLettered(
@@ -165,7 +165,7 @@ public final class MemoryStorage implements Storage {
     }
 
     @Override
-    public List<MessageId> publish(final String queue, final List<NewMessage> batch, final InstantSource clock) {
+    public List<MessageId> publish(final String queue, final List<OutgoingMessage> batch, final InstantSource clock) {
         lock.lock();
         try {
             final Instant now;
@@ -178,7 +178,7 @@ public final class MemoryStorage implements Storage {
 
             entries = new ArrayList<>(batch.size());
             next = nextMessageId;
-            for (final NewMessage m : batch) {
+            for (final OutgoingMessage m : batch) {
                 entries.add(new Entry(new MessageId(next), m, now));
                 next++;
             }
@@ -231,7 +231,8 @@ public final class MemoryStorage implements Storage {
                 e.leaseToken = token;
                 e.leaseDeadline = deadline;
                 e.deliveryCount++;
-                messages.add(e.message.toMessage(e.id, e.deliveryCount, e.publishedAt));
+                messages.add(
+                        new Message(e.id, e.message.payload(), e.message.headers(), e.deliveryCount, e.publishedAt));
             }
             return PullResult.of(new LeaseToken(token), deadline, messages, !exhausted.isEmpty());
         } finally {

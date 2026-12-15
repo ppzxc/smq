@@ -1,6 +1,7 @@
 package io.github.ppzxc.smq.storage;
 
 import io.github.ppzxc.smq.MessageId;
+import io.github.ppzxc.smq.OutgoingMessage;
 import io.github.ppzxc.smq.QueueCounts;
 import io.github.ppzxc.smq.QueueOptions;
 import java.nio.file.Path;
@@ -23,7 +24,7 @@ public interface Storage extends AutoCloseable {
 
     QueueCounts counts(String queue);
 
-    List<MessageId> publish(String queue, List<NewMessage> batch, InstantSource clock);
+    List<MessageId> publish(String queue, List<OutgoingMessage> batch, InstantSource clock);
 
     PullResult pull(String queue, int max, Duration lease, InstantSource clock);
 

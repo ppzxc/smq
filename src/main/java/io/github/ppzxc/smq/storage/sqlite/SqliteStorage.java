@@ -5,6 +5,8 @@ import io.github.ppzxc.smq.Message;
 import io.github.ppzxc.smq.MessageId;
 import io.github.ppzxc.smq.NoDeadLetterQueueException;
 import io.github.ppzxc.smq.Outcome;
+import io.github.ppzxc.smq.OutgoingMessage;
+import io.github.ppzxc.smq.Payload;
 import io.github.ppzxc.smq.QueueCounts;
 import io.github.ppzxc.smq.QueueDeclarationConflictException;
 import io.github.ppzxc.smq.QueueInUseException;
@@ -16,7 +18,6 @@ import io.github.ppzxc.smq.storage.DeadLetters;
 import io.github.ppzxc.smq.storage.Disposition;
 import io.github.ppzxc.smq.storage.Extended;
 import io.github.ppzxc.smq.storage.LeaseToken;
-import io.github.ppzxc.smq.storage.NewMessage;
 import io.github.ppzxc.smq.storage.PullResult;
 import io.github.ppzxc.smq.storage.Result;
 import io.github.ppzxc.smq.storage.Storage;
@@ -471,7 +472,7 @@ public final class SqliteStorage implements Storage {
     }
 
     @Override
-    public List<MessageId> publish(final String queue, final List<NewMessage> batch, final InstantSource clock) {
+    public List<MessageId> publish(final String queue, final List<OutgoingMessage> batch, final InstantSource clock) {
         return inCountingTransaction((c, tx) -> {
             final Instant now;
             final long queueId;
@@ -482,13 +483,13 @@ public final class SqliteStorage implements Storage {
             try (PreparedStatement ps = c.prepareStatement(
                     "INSERT INTO message(queue_id, payload, headers, published_at, available_at) VALUES (?, ?, ?, ?, ?)",
                     Statement.RETURN_GENERATED_KEYS)) {
-                for (final NewMessage m : batch) {
+                for (final OutgoingMessage m : batch) {
                     final Instant availableAt;
                     ps.setLong(1, queueId);
-                    ps.setBytes(2, m.payload());
+                    ps.setBytes(2, m.payload().toByteArray());
                     ps.setBytes(3, encodeHeaders(m.headers()));
                     ps.setLong(4, toNanos(now));
-                    availableAt = m.availableAt(now);
+                    availableAt = m.delay().isZero() ? null : now.plus(m.delay());
                     setInstantOrNull(ps, 5, availableAt);
                     ps.executeUpdate();
                     if (availableAt == null) {
@@ -768,7 +769,7 @@ public final class SqliteStorage implements Storage {
                 while (rs.next()) {
                     messages.add(new Message(
                             new MessageId(rs.getLong(1)),
-                            rs.getBytes(2),
+                            Payload.copyOf(rs.getBytes(2)),
                             decodeHeaders(rs.getBytes(3)),
                             rs.getInt(4),
                             fromNanos(rs.getLong(5))));

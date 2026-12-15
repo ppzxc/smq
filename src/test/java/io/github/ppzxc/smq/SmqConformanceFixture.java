@@ -54,7 +54,7 @@ abstract class SmqConformanceFixture {
     }
 
     static String text(final Message m) {
-        return new String(m.payload(), StandardCharsets.UTF_8);
+        return new String(m.payload().toByteArray(), StandardCharsets.UTF_8);
     }
 
     @AfterEach

@@ -34,6 +34,10 @@ _Avoid_: 생성, create
 payload, 헤더, 시스템 필드로 이루어진 큐의 단위.
 _Avoid_: 이벤트, 작업(job)
 
+**페이로드(Payload)**:
+메시지 본문을 담는 불변 값.
+_Avoid_: 본문(body), 데이터(data)
+
 **메시지 id(Message id)**:
 메시지가 큐에 들어갈 때 큐가 붙이는 식별자. 재전달되어도 바뀌지 않는다.
 _Avoid_: 메시지 키, CloudEvents id(프로듀서가 붙이는 별개의 식별자)

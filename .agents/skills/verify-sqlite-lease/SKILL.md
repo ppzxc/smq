@@ -67,7 +67,7 @@ git diff --stat 0422173 -- \
   src/main/java/io/github/ppzxc/smq/storage/sqlite/QueueCounters.java \
   src/main/java/io/github/ppzxc/smq/storage/DeadLetters.java \
   src/main/java/io/github/ppzxc/smq/storage/Disposition.java \
-  src/main/java/io/github/ppzxc/smq/storage/NewMessage.java
+  src/main/java/io/github/ppzxc/smq/OutgoingMessage.java
 ```
 
 This compares the sync commit with your working tree, so uncommitted edits show too. If the diff is empty, the model still describes the code. If it is not empty, read the diff against the table above. Move the sync commit in this file forward only after you confirm that the model describes the code at the new commit.

@@ -36,7 +36,7 @@ class SchemaV1SampleTest {
     static final long IDS_M4 = 6L;
 
     private static String text(final Message m) {
-        return new String(m.payload(), StandardCharsets.UTF_8);
+        return new String(m.payload().toByteArray(), StandardCharsets.UTF_8);
     }
 
     private static List<String> texts(final Chunk chunk) {

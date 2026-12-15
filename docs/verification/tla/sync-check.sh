@@ -47,7 +47,7 @@ changed=$(git -C "$ROOT" diff --name-only "$sync_commit" -- \
     src/main/java/io/github/ppzxc/smq/storage/sqlite/QueueCounters.java \
     src/main/java/io/github/ppzxc/smq/storage/DeadLetters.java \
     src/main/java/io/github/ppzxc/smq/storage/Disposition.java \
-    src/main/java/io/github/ppzxc/smq/storage/NewMessage.java)
+    src/main/java/io/github/ppzxc/smq/OutgoingMessage.java)
 
 echo "sync-check: marker $sync_commit (${SKILL#"$ROOT"/})"
 if [ -z "$changed" ]; then

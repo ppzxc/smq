@@ -79,7 +79,7 @@ class SqliteSigkillTest {
                     List.of(
                             acknowledged,
                             chunk.messages().size(),
-                            new String(chunk.messages().getFirst().payload(), StandardCharsets.UTF_8)),
+                            new String(chunk.messages().getFirst().payload().toByteArray(), StandardCharsets.UTF_8)),
                     "Acknowledged settlements and the redelivered message should match the expected value.");
         }
     }
@@ -103,7 +103,7 @@ class SqliteSigkillTest {
                             acknowledged,
                             reopened.queue("q").counts(),
                             chunk.messages().size(),
-                            new String(chunk.messages().getFirst().payload(), StandardCharsets.UTF_8)),
+                            new String(chunk.messages().getFirst().payload().toByteArray(), StandardCharsets.UTF_8)),
                     "Acknowledged settlements, counts, and the dead letter should match the expected value.");
         }
     }

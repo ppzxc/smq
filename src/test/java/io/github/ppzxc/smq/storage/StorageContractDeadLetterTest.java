@@ -7,6 +7,8 @@ import static java.util.Objects.requireNonNull;
 import io.github.ppzxc.smq.Message;
 import io.github.ppzxc.smq.MessageId;
 import io.github.ppzxc.smq.Outcome;
+import io.github.ppzxc.smq.OutgoingMessage;
+import io.github.ppzxc.smq.Payload;
 import io.github.ppzxc.smq.QueueCounts;
 import io.github.ppzxc.smq.QueueOptions;
 import io.github.ppzxc.smq.storage.Disposition.Kind;
@@ -41,8 +43,8 @@ abstract class StorageContractDeadLetterTest {
 
     abstract StorageFactory factory();
 
-    private static NewMessage message(final int b) {
-        return NewMessage.of(new byte[] {(byte) b}, Map.of());
+    private static OutgoingMessage message(final int b) {
+        return new OutgoingMessage(Payload.copyOf(new byte[] {(byte) b}), Map.of());
     }
 
     @BeforeEach
@@ -66,7 +68,9 @@ abstract class StorageContractDeadLetterTest {
     @DisplayName("dead letter로 옮긴 메시지는 원본 배열과 맵의 이후 변경과 격리된다 — 옮긴 메시지의 페이로드는 발행 시점 값이다")
     void movedDeadLetterPayloadIsIsolated() {
         Assertions.assertArrayEquals(
-                new byte[] {1, 2}, this.movedMutatedDeadLetter().payload(), "Payload should match the expected value.");
+                new byte[] {1, 2},
+                this.movedMutatedDeadLetter().payload().toByteArray(),
+                "Payload should match the expected value.");
     }
 
     @Test
@@ -251,7 +255,7 @@ abstract class StorageContractDeadLetterTest {
 
     @Test
     @DisplayName("옮겨진 메시지는 새 메시지라 전달 횟수를 처음부터 센다")
-    void sinceTheMovedMessageIsANewMessageTheNumberOfTimesItIsForwardedIsCountedFromTheBeginning() {
+    void sinceTheMovedMessageStartsFreshTheNumberOfTimesItIsForwardedIsCountedFromTheBeginning() {
         final Message moved;
         this.pullAfterExhausting("over", 101);
         moved = this.storage
@@ -266,7 +270,7 @@ abstract class StorageContractDeadLetterTest {
     void
             evenExpiredMessagesThatCouldNotBeMovedDueToReachingTheUpperLimitInASingleActiveQueueCannotBeRevivedByALateExtensionCheck1() {
         final int cap;
-        final List<NewMessage> batch;
+        final List<OutgoingMessage> batch;
         final PullResult first;
         final List<MessageId> ids;
         final boolean assertionValue1Argument1;
@@ -299,7 +303,7 @@ abstract class StorageContractDeadLetterTest {
     void
             evenExpiredMessagesThatCouldNotBeMovedDueToReachingTheUpperLimitInASingleActiveQueueCannotBeRevivedByALateExtensionCheck2() {
         final int cap;
-        final List<NewMessage> batch;
+        final List<OutgoingMessage> batch;
         final PullResult first;
         final List<MessageId> ids;
         final Extended late;
@@ -332,7 +336,7 @@ abstract class StorageContractDeadLetterTest {
     void
             evenExpiredMessagesThatCouldNotBeMovedDueToReachingTheUpperLimitInASingleActiveQueueCannotBeRevivedByALateExtensionCheck3() {
         final int cap;
-        final List<NewMessage> batch;
+        final List<OutgoingMessage> batch;
         final PullResult first;
         final List<MessageId> ids;
         final Extended late;
@@ -365,7 +369,7 @@ abstract class StorageContractDeadLetterTest {
     void
             evenExpiredMessagesThatCouldNotBeMovedDueToReachingTheUpperLimitInASingleActiveQueueCannotBeRevivedByALateExtensionCheck4() {
         final int cap;
-        final List<NewMessage> batch;
+        final List<OutgoingMessage> batch;
         final PullResult first;
         final List<MessageId> ids;
         final Extended late;
@@ -518,18 +522,18 @@ abstract class StorageContractDeadLetterTest {
                 .pull(queue, 10, LEASE, InstantSource.fixed(T0.plus(LEASE).plus(LEASE)))
                 .messages()
                 .stream()
-                .map(m -> m.payload()[0])
+                .map(m -> m.payload().toByteArray()[0])
                 .toList();
     }
 
     private PullResult pullAfterMutatingPublishedMessage() {
         final byte[] payload;
         final Map<String, String> headers;
-        final NewMessage message;
+        final OutgoingMessage message;
         payload = new byte[] {1, 2};
         headers = new HashMap<>();
         headers.put("key", "original");
-        message = NewMessage.of(payload, headers);
+        message = new OutgoingMessage(Payload.copyOf(payload), headers);
         this.storage.declare("dead", QueueOptions.defaults());
         this.storage.declare("q", QueueOptions.defaults().maxDeliveries(1, "dead"));
         this.storage.publish("q", List.of(message), InstantSource.fixed(T0));
@@ -553,7 +557,7 @@ abstract class StorageContractDeadLetterTest {
     }
 
     private PullResult leaseMessagesBeforeExhaustion(final String queue, final int count) {
-        final List<NewMessage> batch;
+        final List<OutgoingMessage> batch;
         this.storage.declare("dead-" + queue, QueueOptions.defaults());
         this.storage.declare(queue, QueueOptions.defaults().maxDeliveries(1, "dead-" + queue));
         batch = new ArrayList<>();

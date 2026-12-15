@@ -4,9 +4,10 @@ import static io.github.ppzxc.smq.TypeCasts.proxyOf;
 import static io.github.ppzxc.smq.TypeCasts.requireType;
 
 import io.github.ppzxc.smq.Durability;
+import io.github.ppzxc.smq.OutgoingMessage;
+import io.github.ppzxc.smq.Payload;
 import io.github.ppzxc.smq.QueueCounts;
 import io.github.ppzxc.smq.QueueOptions;
-import io.github.ppzxc.smq.storage.NewMessage;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.nio.file.Path;
@@ -56,12 +57,12 @@ final class SqliteJdbcProxies {
                 Durability.POWER_LOSS,
                 Deadline.DEFAULT_LOCK_WAIT_FLOOR,
                 (path, durability) -> countingImmediateBeginsConnection(path, durability, begins))) {
-            final NewMessage message;
+            final OutgoingMessage message;
             final int firstPullSize;
             final int beforeBlockedPull;
             final boolean secondPullEmpty;
             s.declare("q", QueueOptions.defaults().singleActiveConsumer(true));
-            message = NewMessage.of(new byte[0], Map.of());
+            message = new OutgoingMessage(Payload.copyOf(new byte[0]), Map.of());
             s.publish("q", List.of(message, message), InstantSource.fixed(Instant.EPOCH));
             firstPullSize = s.pull("q", 1, Duration.ofSeconds(30L), InstantSource.fixed(Instant.EPOCH))
                     .messages()
@@ -81,7 +82,10 @@ final class SqliteJdbcProxies {
                 Deadline.DEFAULT_LOCK_WAIT_FLOOR,
                 (path, durability) -> promotedCountConnection(path, durability, promoted))) {
             s.declare("q", QueueOptions.defaults());
-            s.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(Instant.EPOCH));
+            s.publish(
+                    "q",
+                    List.of(new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of())),
+                    InstantSource.fixed(Instant.EPOCH));
             s.pull("q", 1, Duration.ofSeconds(1L), InstantSource.fixed(Instant.EPOCH));
             return s.counts("q");
         }

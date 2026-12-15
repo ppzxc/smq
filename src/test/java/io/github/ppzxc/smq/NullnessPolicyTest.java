@@ -167,22 +167,22 @@ class NullnessPolicyTest {
                 problems,
                 "OutgoingMessage payload",
                 NullPointerException.class,
-                () -> new OutgoingMessage(nullOf(byte[].class), Map.of()));
+                () -> new OutgoingMessage(nullOf(Payload.class), Map.of()));
         expectNull(
                 problems,
                 "OutgoingMessage headers",
                 NullPointerException.class,
-                () -> new OutgoingMessage(new byte[] {1}, nullMap()));
+                () -> new OutgoingMessage(Payload.empty(), nullMap()));
         expectNull(
                 problems,
                 "OutgoingMessage delay",
                 IllegalArgumentException.class,
-                () -> new OutgoingMessage(new byte[] {1}, Map.of(), nullOf(Duration.class)));
+                () -> new OutgoingMessage(Payload.empty(), Map.of(), nullOf(Duration.class)));
         expectNull(
                 problems,
                 "Message id",
                 NullPointerException.class,
-                () -> new Message(nullOf(MessageId.class), new byte[] {1}, Map.of(), 0, Instant.now()));
+                () -> new Message(nullOf(MessageId.class), Payload.empty(), Map.of(), 0, Instant.now()));
         expectNull(
                 problems,
                 "ListenerOptions retryDelay",

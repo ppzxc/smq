@@ -6,6 +6,8 @@ import static java.util.Objects.requireNonNull;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.ppzxc.smq.Durability;
+import io.github.ppzxc.smq.OutgoingMessage;
+import io.github.ppzxc.smq.Payload;
 import io.github.ppzxc.smq.QueueOptions;
 import io.github.ppzxc.smq.Uncheck;
 import java.nio.file.Path;
@@ -60,7 +62,8 @@ class StorageContractSqliteTest {
         final AtomicInteger reads;
         final PullResult result;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish(
+                "q", List.of(new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of())), InstantSource.fixed(T0));
         reads = new AtomicInteger();
         result = storage.pull("q", 1, LEASE, () -> reads.getAndIncrement() == 0 ? T0 : T0.plusSeconds(60));
         final var assertionValue2Argument2 = reads.get();
@@ -77,7 +80,8 @@ class StorageContractSqliteTest {
         final AtomicInteger reads;
         final PullResult result;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish(
+                "q", List.of(new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of())), InstantSource.fixed(T0));
         reads = new AtomicInteger();
         result = storage.pull("q", 1, LEASE, () -> reads.getAndIncrement() == 0 ? T0 : T0.plusSeconds(60));
         final var assertionValue2Argument2 = reads.get();
@@ -96,7 +100,8 @@ class StorageContractSqliteTest {
         final CountDownLatch release;
         final AtomicReference<Throwable> failure;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish(
+                "q", List.of(new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of())), InstantSource.fixed(T0));
         locked = new CountDownLatch(1);
         release = new CountDownLatch(1);
         failure = new AtomicReference<>();
@@ -157,7 +162,8 @@ class StorageContractSqliteTest {
         final CountDownLatch release;
         final AtomicReference<Throwable> failure;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish(
+                "q", List.of(new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of())), InstantSource.fixed(T0));
         locked = new CountDownLatch(1);
         release = new CountDownLatch(1);
         failure = new AtomicReference<>();
@@ -219,7 +225,8 @@ class StorageContractSqliteTest {
         final CountDownLatch release;
         final AtomicReference<Throwable> failure;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish(
+                "q", List.of(new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of())), InstantSource.fixed(T0));
         locked = new CountDownLatch(1);
         release = new CountDownLatch(1);
         failure = new AtomicReference<>();
@@ -280,7 +287,8 @@ class StorageContractSqliteTest {
         final CountDownLatch release;
         final AtomicReference<Throwable> failure;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish(
+                "q", List.of(new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of())), InstantSource.fixed(T0));
         locked = new CountDownLatch(1);
         release = new CountDownLatch(1);
         failure = new AtomicReference<>();
@@ -343,7 +351,8 @@ class StorageContractSqliteTest {
         final CountDownLatch release;
         final AtomicReference<Throwable> failure;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish(
+                "q", List.of(new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of())), InstantSource.fixed(T0));
         locked = new CountDownLatch(1);
         release = new CountDownLatch(1);
         failure = new AtomicReference<>();
@@ -404,7 +413,8 @@ class StorageContractSqliteTest {
         final CountDownLatch release;
         final AtomicReference<Throwable> failure;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish(
+                "q", List.of(new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of())), InstantSource.fixed(T0));
         locked = new CountDownLatch(1);
         release = new CountDownLatch(1);
         failure = new AtomicReference<>();
@@ -465,7 +475,8 @@ class StorageContractSqliteTest {
         final CountDownLatch release;
         final AtomicReference<Throwable> failure;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish(
+                "q", List.of(new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of())), InstantSource.fixed(T0));
         locked = new CountDownLatch(1);
         release = new CountDownLatch(1);
         failure = new AtomicReference<>();
@@ -796,7 +807,8 @@ class StorageContractSqliteTest {
         final CountDownLatch locked;
         final CountDownLatch release;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish(
+                "q", List.of(new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of())), InstantSource.fixed(T0));
         storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
         final var assertionValue3Argument1 = storage.nextReadyAt("q", InstantSource.fixed(T0), Duration.ofSeconds(1))
                 .isPresent();
@@ -831,7 +843,8 @@ class StorageContractSqliteTest {
         final CountDownLatch locked;
         final CountDownLatch release;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish(
+                "q", List.of(new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of())), InstantSource.fixed(T0));
         storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
         final var assertionValue3Argument1 = storage.nextReadyAt("q", InstantSource.fixed(T0), Duration.ofSeconds(1))
                 .isPresent();
@@ -866,7 +879,8 @@ class StorageContractSqliteTest {
         final CountDownLatch locked;
         final CountDownLatch release;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish(
+                "q", List.of(new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of())), InstantSource.fixed(T0));
         storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
         final var assertionValue3Argument1 = storage.nextReadyAt("q", InstantSource.fixed(T0), Duration.ofSeconds(1))
                 .isPresent();
@@ -899,7 +913,8 @@ class StorageContractSqliteTest {
     void evenIfInterruptedDuringTheLeaseTheRetrievedResultIsReturned() throws InterruptedException {
         final AtomicInteger reads;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish(
+                "q", List.of(new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of())), InstantSource.fixed(T0));
         reads = new AtomicInteger();
         try {
             final PullResult result;
@@ -926,7 +941,8 @@ class StorageContractSqliteTest {
     void evenIfInterruptedDuringTheLeaseTheRetrievedResultIsReturnedCheck2() throws InterruptedException {
         final AtomicInteger reads;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish(
+                "q", List.of(new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of())), InstantSource.fixed(T0));
         reads = new AtomicInteger();
         try {
             final PullResult result;

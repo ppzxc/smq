@@ -118,7 +118,7 @@ abstract class SmqConformanceQueuePublishTest extends SmqConformanceFixture {
         headers = Map.of("k", "v", "한글", "값", "empty", "");
         q.publish(OutgoingMessage.of(payload).withHeaders(headers));
         m = q.pull(1, Duration.ZERO).messages().getFirst();
-        Assertions.assertArrayEquals(payload, m.payload(), "Payload should match the expected value.");
+        Assertions.assertArrayEquals(payload, m.payload().toByteArray(), "Payload should match the expected value.");
     }
 
     @Test
@@ -141,7 +141,7 @@ abstract class SmqConformanceQueuePublishTest extends SmqConformanceFixture {
     void unpairedSurrogatesAreNotAllowedInTheHeader() {
         Assertions.assertThrows(
                 IllegalArgumentException.class,
-                () -> new OutgoingMessage(new byte[0], Map.of("?", "one", "\ud800", "two"), Duration.ZERO),
+                () -> new OutgoingMessage(Payload.empty(), Map.of("?", "one", "\ud800", "two"), Duration.ZERO),
                 "Construction should throw IllegalArgumentException.");
     }
 
@@ -166,7 +166,7 @@ abstract class SmqConformanceQueuePublishTest extends SmqConformanceFixture {
     void publishingDelayLongerThanCenturyIsRejected() {
         Assertions.assertThrows(
                 IllegalArgumentException.class,
-                () -> new OutgoingMessage(new byte[0], Map.of(), century().plusNanos(1L)),
+                () -> new OutgoingMessage(Payload.empty(), Map.of(), century().plusNanos(1L)),
                 "A delay longer than 100 years should be rejected.");
     }
 

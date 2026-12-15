@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.ppzxc.smq.Message;
 import io.github.ppzxc.smq.MessageId;
 import io.github.ppzxc.smq.Outcome;
+import io.github.ppzxc.smq.OutgoingMessage;
+import io.github.ppzxc.smq.Payload;
 import io.github.ppzxc.smq.QueueCounts;
 import io.github.ppzxc.smq.QueueOptions;
 import io.github.ppzxc.smq.storage.memory.MemoryStorage;
@@ -53,7 +55,8 @@ class StorageConservationPropertiesTest {
             storage.declare("q", QueueOptions.defaults());
             storage.publish(
                     "q",
-                    java.util.Collections.nCopies(batchSize, NewMessage.of(new byte[] {1}, Map.of())),
+                    java.util.Collections.nCopies(
+                            batchSize, new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of())),
                     InstantSource.fixed(START));
             pulled = storage.pull("q", pullLimit, LEASE, InstantSource.fixed(START));
             assertEquals(Math.min(batchSize, pullLimit), pulled.messages().size(), "Pull limit must bound each chunk.");
@@ -138,7 +141,8 @@ class StorageConservationPropertiesTest {
         delay = command.kind() == Kind.PUBLISH_DELAYED ? Duration.ofSeconds(1L) : Duration.ZERO;
         return storage.publish(
                 "q",
-                java.util.Collections.nCopies(command.amount(), NewMessage.of(new byte[] {1}, Map.of(), delay)),
+                java.util.Collections.nCopies(
+                        command.amount(), new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of(), delay)),
                 InstantSource.fixed(now));
     }
 

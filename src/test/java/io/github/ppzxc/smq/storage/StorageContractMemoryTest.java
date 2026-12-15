@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.ppzxc.smq.MessageId;
+import io.github.ppzxc.smq.OutgoingMessage;
+import io.github.ppzxc.smq.Payload;
 import io.github.ppzxc.smq.QueueOptions;
 import io.github.ppzxc.smq.storage.Disposition.Kind;
 import java.nio.file.Path;
@@ -64,7 +66,7 @@ class StorageContractMemoryTest {
         this.recordIfLocked(leaked, "options");
         storage.counts("q");
         this.recordIfLocked(leaked, "counts");
-        id = storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), clock)
+        id = storage.publish("q", List.of(new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of())), clock)
                 .getFirst();
         this.recordIfLocked(leaked, "publish");
         token = requireNonNull(storage.pull("q", 1, LEASE, clock).token());

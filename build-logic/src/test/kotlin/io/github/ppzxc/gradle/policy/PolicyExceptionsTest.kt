@@ -496,6 +496,49 @@ class PolicyExceptionsTest {
     }
 
     @Test
+    fun configScannerReadsQuotedQodanaKeyAndResolvesYamlScalars(@TempDir dir: File) {
+        val escaped = "\\u0073rc"
+        val qodana = File(dir, "qodana.yaml").apply {
+            writeText(
+                "\"exclude\":\n" +
+                    "  - name: All\n" +
+                    "    paths: ['$escaped', \"$escaped\"]\n" +
+                    "  - name: Plain # comment\n" +
+                    "    paths:\n" +
+                    "      - src # trailing comment\n",
+            )
+        }
+        val scan = ConfigSuppressionScanner.scan(mapOf("config/qodana/qodana.yaml" to qodana), today)
+        assertEquals(
+            setOf(
+                ConfigSuppression("config/qodana/qodana.yaml", "Qodana.All:\\u0073rc"),
+                ConfigSuppression("config/qodana/qodana.yaml", "Qodana.All:src"),
+                ConfigSuppression("config/qodana/qodana.yaml", "Qodana.Plain:src"),
+            ),
+            scan.found,
+        )
+        assertEquals(emptyList(), scan.problems)
+    }
+
+    @Test
+    fun configScannerRejectsUnsupportedYamlEscapes(@TempDir dir: File) {
+        val qodana = File(dir, "qodana.yaml").apply {
+            writeText(
+                """
+                exclude:
+                  - name: All
+                    paths: ["\q"]
+                """.trimIndent(),
+            )
+        }
+        val scan = ConfigSuppressionScanner.scan(mapOf("config/qodana/qodana.yaml" to qodana), today)
+        assertTrue(
+            scan.problems.any { "unsupported YAML escape" in it },
+            scan.problems.toString(),
+        )
+    }
+
+    @Test
     fun configScannerSeparatesTrivyScopesAndIgnoresNestedPurlItems(@TempDir dir: File) {
         val trivy = File(dir, ".trivyignore.yaml").apply {
             writeText(
@@ -576,6 +619,33 @@ class PolicyExceptionsTest {
     }
 
     @Test
+    fun configScannerReadsTrivyTopLevelListUnderSection(@TempDir dir: File) {
+        val trivy = File(dir, ".trivyignore.yaml").apply {
+            writeText(
+                """
+                vulnerabilities:
+                - id: CVE-11
+                  paths:
+                  - "usr/lib/example"
+                  expired_at: 2027-01-01
+                  statement: "ok"
+                """.trimIndent(),
+            )
+        }
+        val scan = ConfigSuppressionScanner.scan(mapOf(".trivyignore.yaml" to trivy), today)
+        assertEquals(emptyList(), scan.problems)
+        assertEquals(
+            setOf(
+                ConfigSuppression(
+                    ".trivyignore.yaml",
+                    "Trivy.vulnerabilities.CVE-11:sha256-c9fe0f63c76e691b4ecfc95321f018e079bd28fec644899810c1076878df4981",
+                ),
+            ),
+            scan.found,
+        )
+    }
+
+    @Test
     fun configScannerRejectsEmptyTrivyStatement(@TempDir dir: File) {
         val trivy = File(dir, ".trivyignore.yaml").apply {
             writeText(
@@ -583,12 +653,16 @@ class PolicyExceptionsTest {
                 - id: CVE-4
                   expired_at: 2027-01-01
                   statement: ""
+                - id: CVE-6
+                  expired_at: 2027-01-01
+                  statement: # comment only
                 """.trimIndent(),
             )
         }
         val scan = ConfigSuppressionScanner.scan(mapOf(".trivyignore.yaml" to trivy), today)
         val text = scan.problems.joinToString("\n")
         assertTrue("Trivy.CVE-4 needs a non-empty statement" in text, text)
+        assertTrue("Trivy.CVE-6 needs a non-empty statement" in text, text)
     }
 
     @Test

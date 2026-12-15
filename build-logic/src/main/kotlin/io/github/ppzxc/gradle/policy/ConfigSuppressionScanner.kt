@@ -114,22 +114,23 @@ object ConfigSuppressionScanner {
             if (trimmed.isEmpty() || trimmed.startsWith("#")) continue
             val indent = line.indexOfFirst { !it.isWhitespace() }
             if (indent == 0) {
-                if (trimmed == "exclude:") {
-                    if (inExclude) flush()
-                    inExclude = true
-                    entryIndent = -1
-                    inPaths = false
-                    pathsIndent = -1
-                    continue
-                }
                 if (!(inExclude && trimmed.startsWith("- "))) {
                     if (inExclude) flush()
-                    inExclude = false
+                    val mapping = splitMapping(splitComment(trimmed))
+                    val key = mapping?.let { scalar(it.first, path, problems) }
+                    val remainder = mapping?.second?.trim().orEmpty()
                     entryIndent = -1
                     inPaths = false
                     pathsIndent = -1
-                    if (trimmed.startsWith("exclude:")) {
-                        problems += "$path: unsupported inline Qodana exclude: $trimmed"
+                    if (key == "exclude") {
+                        if (remainder.isEmpty()) {
+                            inExclude = true
+                        } else {
+                            inExclude = false
+                            problems += "$path: unsupported inline Qodana exclude: $trimmed"
+                        }
+                    } else {
+                        inExclude = false
                     }
                     continue
                 }
@@ -137,7 +138,8 @@ object ConfigSuppressionScanner {
             if (!inExclude) continue
             if (trimmed.startsWith("- ")) {
                 if (inPaths && pathsIndent >= 0 && indent >= pathsIndent) {
-                    val target = value(trimmed.removePrefix("- "))
+                    val target = scalar(trimmed.removePrefix("- "), path, problems)
+                    if (target == null) continue
                     if (target.isEmpty()) problems += "$path: Qodana exclude path is empty"
                     else paths += target
                     continue
@@ -152,7 +154,7 @@ object ConfigSuppressionScanner {
                 if (!rest.startsWith("name:")) {
                     problems += "$path: Qodana exclude entry must start with name: $rest"
                 } else {
-                    name = value(rest.substringAfter("name:"))
+                    name = scalar(rest.substringAfter("name:"), path, problems).orEmpty()
                 }
                 inPaths = false
                 pathsIndent = -1
@@ -164,14 +166,14 @@ object ConfigSuppressionScanner {
             when {
                 trimmed.startsWith("name:") -> {
                     if (name.isNotBlank()) problems += "$path: Qodana exclude name is duplicated"
-                    else name = value(trimmed.substringAfter("name:"))
+                    else name = scalar(trimmed.substringAfter("name:"), path, problems).orEmpty()
                 }
                 trimmed == "paths:" -> {
                     inPaths = true
                     pathsIndent = indent
                 }
                 trimmed.startsWith("paths:") -> {
-                    val inline = inlineList(trimmed.substringAfter("paths:").trim())
+                    val inline = inlineList(trimmed.substringAfter("paths:"), path, problems)
                     if (inline == null) {
                         problems += "$path: Qodana exclude uses unsupported inline paths: $trimmed"
                     } else {
@@ -289,19 +291,20 @@ object ConfigSuppressionScanner {
                 return
             }
             when (key) {
-                "id" -> id = value(rawValue)
-                "expired_at" -> expiry = value(rawValue)
+                "id" -> id = scalar(rawValue, path, problems)
+                "expired_at" -> expiry = scalar(rawValue, path, problems)
                 "statement" -> {
                     statementSeen = true
                     if (rawValue.startsWith("|") || rawValue.startsWith(">")) {
                         inStatementBlock = true
                         statementKeyIndent = indent
                     } else {
-                        statementText = StringBuilder(value(rawValue))
+                        statementText = StringBuilder(scalar(rawValue, path, problems).orEmpty())
                     }
                 }
                 "paths", "purls" -> {
-                    if (rawValue.isNotEmpty()) {
+                    val cleaned = splitComment(rawValue).trim()
+                    if (cleaned.isNotEmpty()) {
                         problems += "$path: Trivy $key uses unsupported inline list: $rawValue"
                     } else {
                         listKey = key
@@ -331,17 +334,19 @@ object ConfigSuppressionScanner {
                 inStatementBlock = false
             }
             if (indent == 0) {
-                when {
-                    trimmed.startsWith("- ") -> {
+                if (trimmed.startsWith("- ")) {
+                    flushEntry()
+                    startEntry(trimmed.removePrefix("- ").trim(), 0)
+                } else {
+                    val mapping = splitMapping(splitComment(trimmed))
+                    val key = mapping?.let { scalar(it.first, path, problems) }
+                    val remainder = mapping?.second?.let { splitComment(it).trim() }.orEmpty()
+                    if (!key.isNullOrEmpty() && remainder.isEmpty()) {
                         flushEntry()
-                        section = null
-                        startEntry(trimmed.removePrefix("- ").trim(), 0)
+                        section = key
+                    } else {
+                        problems += "$path: unsupported Trivy ignore structure: $trimmed"
                     }
-                    trimmed.endsWith(":") -> {
-                        flushEntry()
-                        section = trimmed.removeSuffix(":").trim().ifEmpty { null }
-                    }
-                    else -> problems += "$path: unsupported Trivy ignore structure: $trimmed"
                 }
                 continue
             }
@@ -352,7 +357,8 @@ object ConfigSuppressionScanner {
                         problems += "$path: Trivy YAML anchors and aliases are unsupported: $rawItem"
                         continue
                     }
-                    val item = value(rawItem)
+                    val item = scalar(rawItem, path, problems)
+                    if (item == null) continue
                     if (item.isEmpty()) problems += "$path: Trivy $listKey item is empty"
                     else scope += "$listKey:$item"
                     continue
@@ -387,8 +393,8 @@ object ConfigSuppressionScanner {
         flushEntry()
     }
 
-    private fun inlineList(raw: String): List<String>? {
-        val trimmed = raw.trim()
+    private fun inlineList(raw: String, path: String, problems: MutableList<String>): List<String>? {
+        val trimmed = splitComment(raw).trim()
         if (!trimmed.startsWith("[") || !trimmed.endsWith("]")) return null
         val body = trimmed.substring(1, trimmed.length - 1).trim()
         if (body.isEmpty()) return emptyList()
@@ -396,41 +402,244 @@ object ConfigSuppressionScanner {
         val current = StringBuilder()
         var quote: Char? = null
         var escaped = false
-        for (character in body) {
-            if (escaped) {
+        var index = 0
+        while (index < body.length) {
+            val character = body[index]
+            if (quote == '\'') {
+                if (character == '\'') {
+                    if (index + 1 < body.length && body[index + 1] == '\'') {
+                        current.append("''")
+                        index += 2
+                        continue
+                    }
+                    quote = null
+                }
                 current.append(character)
-                escaped = false
+                index++
                 continue
             }
-            if (quote != null) {
-                if (character == '\\' && quote == '"') {
+            if (quote == '"') {
+                if (escaped) {
+                    escaped = false
+                    current.append(character)
+                } else if (character == '\\') {
                     escaped = true
+                    current.append(character)
+                } else if (character == '"') {
+                    quote = null
                     current.append(character)
                 } else {
                     current.append(character)
-                    if (character == quote) quote = null
                 }
+                index++
                 continue
             }
             when (character) {
-                '"', '\'' -> {
+                '\'', '"' -> {
                     quote = character
                     current.append(character)
                 }
                 ',' -> {
-                    val item = value(current.toString())
-                    if (item.isEmpty()) return null
+                    val item = scalar(current.toString(), path, problems)
+                    if (item.isNullOrEmpty()) return null
                     items += item
                     current.setLength(0)
                 }
                 else -> current.append(character)
             }
+            index++
         }
         if (quote != null) return null
-        val last = value(current.toString())
-        if (last.isEmpty()) return null
+        val last = scalar(current.toString(), path, problems)
+        if (last.isNullOrEmpty()) return null
         items += last
         return items
+    }
+
+    private val SIMPLE_ESCAPES = mapOf(
+        '0' to '\u0000',
+        'a' to '\u0007',
+        'b' to '\b',
+        't' to '\t',
+        'n' to '\n',
+        'v' to '\u000B',
+        'f' to '\u000C',
+        'r' to '\r',
+        'e' to '\u001B',
+        ' ' to ' ',
+        '"' to '"',
+        '/' to '/',
+        '\\' to '\\',
+        'N' to '\u0085',
+        '_' to '\u00A0',
+        'L' to '\u2028',
+        'P' to '\u2029',
+    )
+
+    private fun scalar(raw: String, path: String, problems: MutableList<String>): String? {
+        val text = splitComment(raw).trim()
+        if (text.isEmpty()) return ""
+        if (text.startsWith("&") || text.startsWith("*")) {
+            problems += "$path: YAML anchors and aliases are unsupported: $text"
+            return null
+        }
+        if (text.startsWith("'")) return singleQuoted(text, path, problems)
+        if (text.startsWith("\"")) return doubleQuoted(text, path, problems)
+        return text
+    }
+
+    private fun singleQuoted(text: String, path: String, problems: MutableList<String>): String? {
+        val result = StringBuilder()
+        var index = 1
+        while (index < text.length) {
+            val character = text[index]
+            if (character == '\'') {
+                if (index + 1 < text.length && text[index + 1] == '\'') {
+                    result.append('\'')
+                    index += 2
+                    continue
+                }
+                if (index != text.length - 1) {
+                    problems += "$path: unsupported text after single-quoted YAML scalar: $text"
+                    return null
+                }
+                return result.toString()
+            }
+            result.append(character)
+            index++
+        }
+        problems += "$path: unterminated single-quoted YAML scalar: $text"
+        return null
+    }
+
+    private fun doubleQuoted(text: String, path: String, problems: MutableList<String>): String? {
+        val result = StringBuilder()
+        var index = 1
+        while (index < text.length) {
+            val character = text[index]
+            if (character == '"') {
+                if (index != text.length - 1) {
+                    problems += "$path: unsupported text after double-quoted YAML scalar: $text"
+                    return null
+                }
+                return result.toString()
+            }
+            if (character != '\\') {
+                result.append(character)
+                index++
+                continue
+            }
+            if (index + 1 >= text.length) {
+                problems += "$path: unterminated escape in double-quoted YAML scalar: $text"
+                return null
+            }
+            val escape = text[index + 1]
+            val simple = SIMPLE_ESCAPES[escape]
+            if (simple != null) {
+                result.append(simple)
+                index += 2
+                continue
+            }
+            val digits = when (escape) {
+                'x' -> 2
+                'u' -> 4
+                'U' -> 8
+                else -> 0
+            }
+            if (digits == 0) {
+                problems += "$path: unsupported YAML escape \\$escape in scalar: $text"
+                return null
+            }
+            if (index + 2 + digits > text.length) {
+                problems += "$path: incomplete YAML escape \\$escape in scalar: $text"
+                return null
+            }
+            val hex = text.substring(index + 2, index + 2 + digits)
+            val codePoint = hex.toIntOrNull(16)
+            if (codePoint == null || !Character.isValidCodePoint(codePoint) || codePoint in 0xD800..0xDFFF) {
+                problems += "$path: invalid YAML escape \\$escape$hex in scalar: $text"
+                return null
+            }
+            result.appendCodePoint(codePoint)
+            index += 2 + digits
+        }
+        problems += "$path: unterminated double-quoted YAML scalar: $text"
+        return null
+    }
+
+    private fun splitComment(raw: String): String {
+        var quote: Char? = null
+        var escaped = false
+        var index = 0
+        while (index < raw.length) {
+            val character = raw[index]
+            if (quote == '\'') {
+                if (character == '\'') {
+                    if (index + 1 < raw.length && raw[index + 1] == '\'') {
+                        index += 2
+                        continue
+                    }
+                    quote = null
+                }
+                index++
+                continue
+            }
+            if (quote == '"') {
+                if (escaped) {
+                    escaped = false
+                } else if (character == '\\') {
+                    escaped = true
+                } else if (character == '"') {
+                    quote = null
+                }
+                index++
+                continue
+            }
+            when {
+                character == '\'' || character == '"' -> quote = character
+                character == '#' && (index == 0 || raw[index - 1].isWhitespace()) ->
+                    return raw.substring(0, index).trimEnd()
+            }
+            index++
+        }
+        return raw
+    }
+
+    private fun splitMapping(text: String): Pair<String, String>? {
+        var quote: Char? = null
+        var escaped = false
+        var index = 0
+        while (index < text.length) {
+            val character = text[index]
+            if (quote == '\'') {
+                if (character == '\'') {
+                    if (index + 1 < text.length && text[index + 1] == '\'') {
+                        index += 2
+                        continue
+                    }
+                    quote = null
+                }
+                index++
+                continue
+            }
+            if (quote == '"') {
+                if (escaped) {
+                    escaped = false
+                } else if (character == '\\') {
+                    escaped = true
+                } else if (character == '"') {
+                    quote = null
+                }
+                index++
+                continue
+            }
+            when (character) {
+                '\'', '"' -> quote = character
+                ':' -> return text.substring(0, index).trim() to text.substring(index + 1).trim()
+            }
+            index++
+        }
+        return null
     }
 
     private fun scopedRule(base: String, value: String) = "$base:sha256-${sha256(value)}"
@@ -439,6 +648,4 @@ object ConfigSuppressionScanner {
         MessageDigest.getInstance("SHA-256")
             .digest(value.toByteArray(StandardCharsets.UTF_8))
             .joinToString("") { "%02x".format(it.toInt() and 0xff) }
-
-    private fun value(raw: String) = raw.trim().trim('"', '\'')
 }

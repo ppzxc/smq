@@ -75,6 +75,8 @@ jobs:
     runs-on: ubuntu-latest
     environment: release
     timeout-minutes: 60
+    outputs:
+      api_break_approved: ${{ steps.api-break.outputs.approved }}
     steps:
       - uses: actions/checkout@v7
 
@@ -190,6 +192,8 @@ jobs:
       - name: Publish 안내
         env:
           VERSION: ${{ inputs.version }}
+          SHA: ${{ github.sha }}
+          API_BREAK_APPROVED: ${{ needs.upload.outputs.api_break_approved }}
         run: |
           {
             echo "## smq $VERSION 업로드 완료"
@@ -197,7 +201,11 @@ jobs:
             echo "업로드가 끝났다. 공개는 자동으로 하지 않는다."
             echo
             echo "1. https://central.sonatype.com/publishing/deployments 에서 smq $VERSION 배포가 VALIDATED가 될 때까지 기다린 뒤 연다."
-            echo "2. 공개 전에 커밋 ${{ github.sha }}에 연결된 PR의 api-break-approved 라벨이 유지되는지 확인한다. 철회됐으면 Publish하지 말고 Portal에서 배포를 삭제한다."
+            if [ "$API_BREAK_APPROVED" = "true" ]; then
+              echo "2. 이 배포는 커밋 $SHA의 api-break-approved 라벨 승인으로 apiCompatibility를 건너뛰었다. 공개 전에 연결된 PR의 라벨이 유지되는지 확인한다. 철회됐으면 Publish하지 말고 Portal에서 배포를 삭제한다."
+            else
+              echo "2. 이 배포는 커밋 $SHA에서 apiCompatibility를 통과한 릴리스다."
+            fi
             echo "3. **Publish**를 직접 누른다. 되돌릴 수 없다."
             echo "4. 공개 뒤 태그와 GitHub Release를 만든다."
           } >> "$GITHUB_STEP_SUMMARY"

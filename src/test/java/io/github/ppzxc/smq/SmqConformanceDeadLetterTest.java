@@ -950,8 +950,9 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
         this.clock.advance(Duration.ofSeconds(10L));
         again = q.pull(10, Duration.ZERO);
         evaluate(again.messages().stream().map(Message::id).toList());
-        final boolean assertionValue1Argument1 = again.messages().stream().allMatch(m -> m.deliveryCount() == 2);
-        Assertions.assertTrue(assertionValue1Argument1, "All redelivered messages should have two deliveries.");
+        Assertions.assertTrue(
+                again.messages().stream().allMatch(m -> m.deliveryCount() == 2),
+                "All redelivered messages should have two deliveries.");
     }
 
     @Test

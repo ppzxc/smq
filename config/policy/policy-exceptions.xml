@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <policyExceptions>
-    <scoped sourceSet="test" rule="PMD.UnnecessaryWarningSuppression" approvedBy="ppzxc" reviewBy="2027-12-11">Tests use evaluate() helper methods that PMD misinterprets as unnecessary suppression targets.</scoped>
     <scoped sourceSet="test" rule="PMD.UnitTestContainsTooManyAsserts" approvedBy="ppzxc" reviewBy="2027-12-11">Conformance tests verify multiple related assertions in sequence; splitting them would obscure the test scenario.</scoped>
-    <scoped sourceSet="test" rule="PMD.LocalVariableDeclarationShouldBeAtStartOfBlock" approvedBy="ppzxc" reviewBy="2027-12-11">Test variables are declared inline with their computed values for readability in multi-step scenarios.</scoped>
     <entry path="src/main/java/io/github/ppzxc/smq/Message.java" member="Message" rule="ArrayRecordComponent" approvedBy="ppzxc" reviewBy="2027-11-26">Payload is copied at construction and access.</entry>
     <entry path="src/main/java/io/github/ppzxc/smq/OutgoingMessage.java" member="OutgoingMessage" rule="ArrayRecordComponent" approvedBy="ppzxc" reviewBy="2027-11-26">Payload is copied at construction and access.</entry>
     <entry path="src/test/java/io/github/ppzxc/smq/SmqConformanceQueueTest.java" member="SmqConformanceQueueTest" rule="PMD.CyclomaticComplexity" approvedBy="ppzxc" reviewBy="2027-12-11">Independent conformance tests for queue operations share one fixture; their combined class metric is not one control flow.</entry>

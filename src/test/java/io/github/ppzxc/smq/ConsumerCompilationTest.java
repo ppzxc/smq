@@ -23,17 +23,19 @@ class ConsumerCompilationTest {
     void classpathConsumerSeesJSpecify() throws IOException {
         final Path sourceDir;
         final Path classes;
+        final String classpath;
         final CompileResult result;
         sourceDir = this.dir.resolve("classpath/consumer");
         classes = this.dir.resolve("classpath-classes");
         Files.createDirectories(sourceDir);
         Files.createDirectories(classes);
         writeConsumer(sourceDir);
+        classpath = joinClasspath(codeSource(Smq.class), consumerApiClasspath());
         result = compile(List.of(
                 "--release",
                 "25",
                 "-cp",
-                System.getProperty("java.class.path"),
+                classpath,
                 "-d",
                 classes.toString(),
                 sourceDir.resolve("Consumer.java").toString()));
@@ -54,11 +56,7 @@ class ConsumerCompilationTest {
         Files.createDirectories(classes);
         Files.writeString(moduleDir.resolve("module-info.java"), "module consumer { requires io.github.ppzxc.smq; }");
         writeConsumer(sourceDir);
-        modulePath = String.join(
-                File.pathSeparator,
-                codeSource(Smq.class),
-                codeSource(org.jspecify.annotations.Nullable.class),
-                codeSource(org.sqlite.JDBC.class));
+        modulePath = joinClasspath(codeSource(Smq.class), codeSource(org.sqlite.JDBC.class), consumerApiClasspath());
         result = compile(List.of(
                 "--release",
                 "25",
@@ -88,6 +86,21 @@ class ConsumerCompilationTest {
                     }
                 }
                 """);
+    }
+
+    private static String consumerApiClasspath() {
+        return System.getProperty("smq.consumer.api.classpath", "");
+    }
+
+    private static String joinClasspath(final String... entries) {
+        final StringBuilder result;
+        result = new StringBuilder();
+        for (final String entry : entries) {
+            if (entry.isEmpty()) continue;
+            if (result.length() > 0) result.append(File.pathSeparator);
+            result.append(entry);
+        }
+        return result.toString();
     }
 
     private static String codeSource(final Class<?> type) {

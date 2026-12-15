@@ -18,6 +18,7 @@ object ConfigSuppressionScanner {
     private val EXCLUDED_PATHS = Regex("-XepExcludedPaths:(.*)")
     private val GLOBAL_COMPILER_SUPPRESSIONS =
         listOf(
+            "-XepDisableAllChecks",
             "-XepDisableWarningsInGeneratedCode",
             "-XepAllDisabledChecksAsWarnings",
             "-XepAllSuggestionsAsWarnings",
@@ -113,23 +114,29 @@ object ConfigSuppressionScanner {
             if (trimmed.isEmpty() || trimmed.startsWith("#")) continue
             val indent = line.indexOfFirst { !it.isWhitespace() }
             if (indent == 0) {
-                if (inExclude) flush()
-                when {
-                    trimmed == "exclude:" -> inExclude = true
-                    trimmed.startsWith("exclude:") -> {
-                        inExclude = false
+                if (trimmed == "exclude:") {
+                    if (inExclude) flush()
+                    inExclude = true
+                    entryIndent = -1
+                    inPaths = false
+                    pathsIndent = -1
+                    continue
+                }
+                if (!(inExclude && trimmed.startsWith("- "))) {
+                    if (inExclude) flush()
+                    inExclude = false
+                    entryIndent = -1
+                    inPaths = false
+                    pathsIndent = -1
+                    if (trimmed.startsWith("exclude:")) {
                         problems += "$path: unsupported inline Qodana exclude: $trimmed"
                     }
-                    else -> inExclude = false
+                    continue
                 }
-                entryIndent = -1
-                inPaths = false
-                pathsIndent = -1
-                continue
             }
             if (!inExclude) continue
             if (trimmed.startsWith("- ")) {
-                if (inPaths && pathsIndent >= 0 && indent > pathsIndent) {
+                if (inPaths && pathsIndent >= 0 && indent >= pathsIndent) {
                     val target = value(trimmed.removePrefix("- "))
                     if (target.isEmpty()) problems += "$path: Qodana exclude path is empty"
                     else paths += target
@@ -164,7 +171,12 @@ object ConfigSuppressionScanner {
                     pathsIndent = indent
                 }
                 trimmed.startsWith("paths:") -> {
-                    problems += "$path: Qodana exclude uses unsupported inline paths: $trimmed"
+                    val inline = inlineList(trimmed.substringAfter("paths:").trim())
+                    if (inline == null) {
+                        problems += "$path: Qodana exclude uses unsupported inline paths: $trimmed"
+                    } else {
+                        paths += inline
+                    }
                 }
                 else -> problems += "$path: unsupported Qodana exclude field: $trimmed"
             }
@@ -272,6 +284,10 @@ object ConfigSuppressionScanner {
             }
             val key = text.substring(0, colon).trim()
             val rawValue = text.substring(colon + 1).trim()
+            if (rawValue.startsWith("&") || rawValue.startsWith("*")) {
+                problems += "$path: Trivy YAML anchors and aliases are unsupported: $rawValue"
+                return
+            }
             when (key) {
                 "id" -> id = value(rawValue)
                 "expired_at" -> expiry = value(rawValue)
@@ -299,7 +315,7 @@ object ConfigSuppressionScanner {
         fun startEntry(rest: String, indent: Int) {
             entrySeen = true
             entryIndent = indent
-            applyField(rest, indent)
+            applyField(rest, indent + 2)
         }
 
         for (raw in file.readLines()) {
@@ -330,8 +346,13 @@ object ConfigSuppressionScanner {
                 continue
             }
             if (trimmed.startsWith("- ")) {
-                if (listKey != null && indent > listKeyIndent) {
-                    val item = value(trimmed.removePrefix("- "))
+                if (listKey != null && indent >= listKeyIndent) {
+                    val rawItem = trimmed.removePrefix("- ").trim()
+                    if (rawItem.startsWith("&") || rawItem.startsWith("*")) {
+                        problems += "$path: Trivy YAML anchors and aliases are unsupported: $rawItem"
+                        continue
+                    }
+                    val item = value(rawItem)
                     if (item.isEmpty()) problems += "$path: Trivy $listKey item is empty"
                     else scope += "$listKey:$item"
                     continue
@@ -364,6 +385,52 @@ object ConfigSuppressionScanner {
             applyField(trimmed, indent)
         }
         flushEntry()
+    }
+
+    private fun inlineList(raw: String): List<String>? {
+        val trimmed = raw.trim()
+        if (!trimmed.startsWith("[") || !trimmed.endsWith("]")) return null
+        val body = trimmed.substring(1, trimmed.length - 1).trim()
+        if (body.isEmpty()) return emptyList()
+        val items = mutableListOf<String>()
+        val current = StringBuilder()
+        var quote: Char? = null
+        var escaped = false
+        for (character in body) {
+            if (escaped) {
+                current.append(character)
+                escaped = false
+                continue
+            }
+            if (quote != null) {
+                if (character == '\\' && quote == '"') {
+                    escaped = true
+                    current.append(character)
+                } else {
+                    current.append(character)
+                    if (character == quote) quote = null
+                }
+                continue
+            }
+            when (character) {
+                '"', '\'' -> {
+                    quote = character
+                    current.append(character)
+                }
+                ',' -> {
+                    val item = value(current.toString())
+                    if (item.isEmpty()) return null
+                    items += item
+                    current.setLength(0)
+                }
+                else -> current.append(character)
+            }
+        }
+        if (quote != null) return null
+        val last = value(current.toString())
+        if (last.isEmpty()) return null
+        items += last
+        return items
     }
 
     private fun scopedRule(base: String, value: String) = "$base:sha256-${sha256(value)}"

@@ -363,6 +363,7 @@ class PolicyExceptionsTest {
         val compiler = File(dir, "checks.cfg").apply {
             writeText(
                 """
+                -XepDisableAllChecks
                 -Xep:NullAway:OFF
                 -XepExcludedPaths:.*generated.*
                 """.trimIndent(),
@@ -399,6 +400,7 @@ class PolicyExceptionsTest {
                 ),
                 ConfigSuppression("config/pmd/should.xml", "PMD.CommentRequired:exclude"),
                 ConfigSuppression("config/qodana/qodana.yaml", "Qodana.All:build-logic/build/generated-sources"),
+                ConfigSuppression("config/errorprone/checks.cfg", "ErrorProne:-XepDisableAllChecks"),
                 ConfigSuppression("config/errorprone/checks.cfg", "ErrorProne.NullAway:OFF"),
                 ConfigSuppression(
                     "config/errorprone/checks.cfg",
@@ -448,6 +450,8 @@ class PolicyExceptionsTest {
                     paths:
                       - build/generated
                     extra: value
+                  - name: BadInline
+                    paths: [broken
                 """.trimIndent(),
             )
         }
@@ -457,7 +461,10 @@ class PolicyExceptionsTest {
         assertTrue("Qodana exclude uses unsupported inline paths" in text, text)
         assertTrue("unsupported Qodana exclude field: extra: value" in text, text)
         assertEquals(
-            setOf(ConfigSuppression("config/qodana/qodana.yaml", "Qodana.Nested:build/generated")),
+            setOf(
+                ConfigSuppression("config/qodana/qodana.yaml", "Qodana.Inline:build/generated"),
+                ConfigSuppression("config/qodana/qodana.yaml", "Qodana.Nested:build/generated"),
+            ),
             scan.found,
         )
         val inline = File(dir, "inline.yaml").apply { writeText("exclude: []\n") }
@@ -466,6 +473,26 @@ class PolicyExceptionsTest {
             inlineScan.problems.any { "unsupported inline Qodana exclude" in it },
             inlineScan.problems.toString(),
         )
+    }
+
+    @Test
+    fun configScannerReadsIndentlessQodanaExcludeList(@TempDir dir: File) {
+        val qodana = File(dir, "qodana.yaml").apply {
+            writeText(
+                """
+                exclude:
+                - name: All
+                  paths:
+                  - build-logic/build/generated-sources
+                """.trimIndent(),
+            )
+        }
+        val scan = ConfigSuppressionScanner.scan(mapOf("config/qodana/qodana.yaml" to qodana), today)
+        assertEquals(
+            setOf(ConfigSuppression("config/qodana/qodana.yaml", "Qodana.All:build-logic/build/generated-sources")),
+            scan.found,
+        )
+        assertEquals(emptyList(), scan.problems)
     }
 
     @Test
@@ -494,6 +521,58 @@ class PolicyExceptionsTest {
         assertTrue(rules.all { it.startsWith("Trivy.CVE-9:") })
         assertEquals(2, rules.toSet().size)
         assertEquals(emptyList(), scan.problems)
+    }
+
+    @Test
+    fun configScannerRejectsTrivyYamlAliases(@TempDir dir: File) {
+        val trivy = File(dir, ".trivyignore.yaml").apply {
+            writeText(
+                """
+                vulnerabilities:
+                  - id: CVE-5
+                    statement: &target "usr/lib/example"
+                    paths:
+                      - *target
+                    expired_at: 2027-01-01
+                """.trimIndent(),
+            )
+        }
+        val scan = ConfigSuppressionScanner.scan(mapOf(".trivyignore.yaml" to trivy), today)
+        val text = scan.problems.joinToString("\n")
+        assertTrue("Trivy YAML anchors and aliases are unsupported" in text, text)
+    }
+
+    @Test
+    fun configScannerReadsTrivyEntriesWithDashFirstFieldsAndIndentlessLists(@TempDir dir: File) {
+        val trivy = File(dir, ".trivyignore.yaml").apply {
+            writeText(
+                """
+                vulnerabilities:
+                  - paths:
+                    - "usr/lib/example"
+                    id: CVE-8
+                    expired_at: 2027-01-01
+                    statement: |-
+                      approved by owner
+                  - statement: |-
+                      approved by owner
+                    id: CVE-10
+                    expired_at: 2027-01-01
+                """.trimIndent(),
+            )
+        }
+        val scan = ConfigSuppressionScanner.scan(mapOf(".trivyignore.yaml" to trivy), today)
+        assertEquals(emptyList(), scan.problems)
+        assertEquals(
+            setOf(
+                ConfigSuppression(
+                    ".trivyignore.yaml",
+                    "Trivy.vulnerabilities.CVE-8:sha256-c9fe0f63c76e691b4ecfc95321f018e079bd28fec644899810c1076878df4981",
+                ),
+                ConfigSuppression(".trivyignore.yaml", "Trivy.vulnerabilities.CVE-10:global"),
+            ),
+            scan.found,
+        )
     }
 
     @Test

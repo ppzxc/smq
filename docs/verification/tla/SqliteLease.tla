@@ -76,7 +76,7 @@ AddCnt(c, q, dr, dl, dd) ==
     [c EXCEPT ![q] = [ready |-> @.ready + dr, leased |-> @.leased + dl,
                       delayed |-> @.delayed + dd]]
 
-DueAt(d) == IF d = 0 THEN NULL ELSE now + d   \* NewMessage/Disposition.availableAt
+DueAt(d) == IF d = 0 THEN NULL ELSE now + d   \* OutgoingMessage.delay / Disposition.availableAt
 
 Init ==
     /\ now = 0

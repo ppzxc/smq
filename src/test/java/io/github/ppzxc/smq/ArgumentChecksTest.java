@@ -17,7 +17,7 @@ class ArgumentChecksTest {
     void aHeaderValueThatIsNotValidUtf8IsRejected() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> new OutgoingMessage(new byte[] {1}, Map.of("k", "\ud800")),
+                () -> new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of("k", "\ud800")),
                 "A header value with a lone surrogate must be rejected.");
     }
 
@@ -26,7 +26,7 @@ class ArgumentChecksTest {
     void aNullDelayIsRejected() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> new OutgoingMessage(new byte[] {1}, Map.of(), nullOf(Duration.class)),
+                () -> new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of(), nullOf(Duration.class)),
                 "A null delay must be rejected.");
     }
 

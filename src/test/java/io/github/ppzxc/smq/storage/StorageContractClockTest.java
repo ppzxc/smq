@@ -6,6 +6,8 @@ import static java.util.Objects.requireNonNull;
 import io.github.ppzxc.smq.Message;
 import io.github.ppzxc.smq.MessageId;
 import io.github.ppzxc.smq.Outcome;
+import io.github.ppzxc.smq.OutgoingMessage;
+import io.github.ppzxc.smq.Payload;
 import io.github.ppzxc.smq.QueueCounts;
 import io.github.ppzxc.smq.QueueOptions;
 import io.github.ppzxc.smq.Uncheck;
@@ -46,8 +48,8 @@ abstract class StorageContractClockTest {
 
     abstract StorageFactory factory();
 
-    private static NewMessage message(final int b) {
-        return NewMessage.of(new byte[] {(byte) b}, Map.of());
+    private static OutgoingMessage message(final int b) {
+        return new OutgoingMessage(Payload.copyOf(new byte[] {(byte) b}), Map.of());
     }
 
     @BeforeEach
@@ -66,7 +68,10 @@ abstract class StorageContractClockTest {
         final boolean assertionValue1Argument1;
         this.storage.declare("q", QueueOptions.defaults());
         this.afterLockWait(clock -> {
-            this.storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of(), Duration.ofSeconds(5L))), clock);
+            this.storage.publish(
+                    "q",
+                    List.of(new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of(), Duration.ofSeconds(5L))),
+                    clock);
             return null;
         });
         assertionValue1Argument1 = this.storage
@@ -89,7 +94,10 @@ abstract class StorageContractClockTest {
         final Instant assertionValue2Argument2;
         this.storage.declare("q", QueueOptions.defaults());
         this.afterLockWait(clock -> {
-            this.storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of(), Duration.ofSeconds(5L))), clock);
+            this.storage.publish(
+                    "q",
+                    List.of(new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of(), Duration.ofSeconds(5L))),
+                    clock);
             return null;
         });
         evaluate(this.storage

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.ppzxc.smq.Message;
 import io.github.ppzxc.smq.MessageId;
+import io.github.ppzxc.smq.Payload;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,7 +14,8 @@ import org.junit.jupiter.api.Test;
 
 class PullResultTest {
     private static final Instant DEADLINE = Instant.parse("2026-01-01T00:00:10Z");
-    private static final Message MESSAGE = new Message(new MessageId(1), new byte[] {1}, Map.of(), 1, Instant.EPOCH);
+    private static final Message MESSAGE =
+            new Message(new MessageId(1), Payload.copyOf(new byte[] {1}), Map.of(), 1, Instant.EPOCH);
 
     @Test
     @DisplayName("requires token and deadline exactly when messages are present — messagesRequireLeaseToken")

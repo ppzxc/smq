@@ -76,7 +76,7 @@ abstract class SmqConformancePublishTest extends SmqConformanceFixture {
         headers = Map.of("k", "v", "한글", "값", "empty", "");
         q.publish(OutgoingMessage.of(payload).withHeaders(headers));
         m = q.pull(1, Duration.ZERO).messages().getFirst();
-        Assertions.assertArrayEquals(payload, m.payload(), "Payload should match the expected value.");
+        Assertions.assertArrayEquals(payload, m.payload().toByteArray(), "Payload should match the expected value.");
     }
 
     @Test
@@ -105,13 +105,14 @@ abstract class SmqConformancePublishTest extends SmqConformanceFixture {
         q = this.open().declare("q", QueueOptions.defaults());
         payload = new byte[] {1, 2};
         headers = new HashMap<>(Map.of("key", "original"));
-        outgoing = new OutgoingMessage(payload, headers);
+        outgoing = new OutgoingMessage(Payload.copyOf(payload), headers);
         q.publish(outgoing);
         payload[0] = 9;
         headers.put("key", "changed");
-        outgoing.payload()[1] = 9;
+        outgoing.payload().toByteArray()[1] = 9;
         message = q.pull(1, Duration.ZERO).messages().getFirst();
-        Assertions.assertArrayEquals(new byte[] {1, 2}, message.payload(), "Payload should match the expected value.");
+        Assertions.assertArrayEquals(
+                new byte[] {1, 2}, message.payload().toByteArray(), "Payload should match the expected value.");
     }
 
     @Test
@@ -125,11 +126,11 @@ abstract class SmqConformancePublishTest extends SmqConformanceFixture {
         q = this.open().declare("q", QueueOptions.defaults());
         payload = new byte[] {1, 2};
         headers = new HashMap<>(Map.of("key", "original"));
-        outgoing = new OutgoingMessage(payload, headers);
+        outgoing = new OutgoingMessage(Payload.copyOf(payload), headers);
         q.publish(outgoing);
         payload[0] = 9;
         headers.put("key", "changed");
-        outgoing.payload()[1] = 9;
+        outgoing.payload().toByteArray()[1] = 9;
         message = q.pull(1, Duration.ZERO).messages().getFirst();
         Assertions.assertEquals(
                 Map.of("key", "original"), message.headers(), "Headers should match the expected value.");
@@ -140,7 +141,7 @@ abstract class SmqConformancePublishTest extends SmqConformanceFixture {
     void unpairedSurrogatesAreNotAllowedInTheHeader() {
         Assertions.assertThrows(
                 IllegalArgumentException.class,
-                () -> new OutgoingMessage(new byte[0], Map.of("?", "one", "\ud800", "two"), Duration.ZERO),
+                () -> new OutgoingMessage(Payload.empty(), Map.of("?", "one", "\ud800", "two"), Duration.ZERO),
                 "Construction should throw IllegalArgumentException.");
     }
 

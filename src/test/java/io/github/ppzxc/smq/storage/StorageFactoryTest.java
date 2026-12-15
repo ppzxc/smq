@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import io.github.ppzxc.smq.Durability;
+import io.github.ppzxc.smq.OutgoingMessage;
+import io.github.ppzxc.smq.Payload;
 import io.github.ppzxc.smq.QueueOptions;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -25,7 +27,10 @@ class StorageFactoryTest {
 
     private static void publishOne(final Storage s) {
         s.declare("extra", QueueOptions.defaults());
-        s.publish("extra", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        s.publish(
+                "extra",
+                List.of(new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of())),
+                InstantSource.fixed(T0));
     }
 
     @Test

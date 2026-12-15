@@ -138,8 +138,7 @@ object ConfigSuppressionScanner {
             if (!inExclude) continue
             if (trimmed.startsWith("- ")) {
                 if (inPaths && pathsIndent >= 0 && indent >= pathsIndent) {
-                    val target = scalar(trimmed.removePrefix("- "), path, problems)
-                    if (target == null) continue
+                    val target = scalar(trimmed.removePrefix("- "), path, problems) ?: continue
                     if (target.isEmpty()) problems += "$path: Qodana exclude path is empty"
                     else paths += target
                     continue
@@ -357,8 +356,7 @@ object ConfigSuppressionScanner {
                         problems += "$path: Trivy YAML anchors and aliases are unsupported: $rawItem"
                         continue
                     }
-                    val item = scalar(rawItem, path, problems)
-                    if (item == null) continue
+                    val item = scalar(rawItem, path, problems) ?: continue
                     if (item.isEmpty()) problems += "$path: Trivy $listKey item is empty"
                     else scope += "$listKey:$item"
                     continue
@@ -595,10 +593,9 @@ object ConfigSuppressionScanner {
                 index++
                 continue
             }
-            when {
-                character == '\'' || character == '"' -> quote = character
-                character == '#' && (index == 0 || raw[index - 1].isWhitespace()) ->
-                    return raw.substring(0, index).trimEnd()
+            when (character) {
+                '\'', '"' -> quote = character
+                '#' -> if (index == 0 || raw[index - 1].isWhitespace()) return raw.substring(0, index).trimEnd()
             }
             index++
         }

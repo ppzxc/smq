@@ -1,5 +1,8 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
+import static io.github.ppzxc.smq.CallResults.captureThrowable;
+import static io.github.ppzxc.smq.CallResults.evaluate;
+import static io.github.ppzxc.smq.CallResults.evaluatePmdArgument;
 import static io.github.ppzxc.smq.TypeCasts.requireType;
 import static java.util.Objects.requireNonNull;
 
@@ -12,11 +15,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Map;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 
 class SqliteSchemaModuleTest {
@@ -457,12 +458,4 @@ class SqliteSchemaModuleTest {
             Assertions.assertEquals("0", assertionValue1Argument2, "Query should match the expected value.");
         }
     }
-
-    private static Throwable captureThrowable(final Executable action) {
-        return Assertions.assertThrows(Throwable.class, action);
-    }
-
-    private static void evaluate(@Nullable final Object ignored) {}
-
-    private static void evaluatePmdArgument(@Nullable final Object ignored) {}
 }

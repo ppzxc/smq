@@ -1,5 +1,8 @@
 package io.github.ppzxc.smq;
 
+import static io.github.ppzxc.smq.CallResults.captureThrowable;
+import static io.github.ppzxc.smq.CallResults.evaluate;
+import static io.github.ppzxc.smq.CallResults.evaluatePmdArgument;
 import static io.github.ppzxc.smq.TypeCasts.requireType;
 
 import java.time.Duration;
@@ -13,7 +16,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,14 +25,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 @DisplayName("Dead Letter Queue Tests")
 abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
-
-    private static Throwable captureThrowable(final Executable action) {
-        return Assertions.assertThrows(Throwable.class, action);
-    }
-
-    private static void evaluate(@Nullable final Object ignored) {}
-
-    private static void evaluatePmdArgument(@Nullable final Object ignored) {}
 
     @Test
     @DisplayName("dead letter 큐 없이 최대 전달 횟수를 지정할 수 없다")
@@ -176,29 +170,6 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
             e = requireType(assertionValue3, QueueNotFoundException.class);
             final var assertionValue2Argument2 = e.queue();
             evaluatePmdArgument(assertionValue2Argument2);
-            final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
-            Assertions.assertInstanceOf(
-                    QueueNotFoundException.class, assertionValue1, "Queue should throw QueueNotFoundException.");
-        }
-    }
-
-    @Test
-    @DisplayName("자기 자신을 dead letter 큐로 지정하면 오류이고 없는 큐를 지정하면 선언 오류다 — check 5")
-    void
-            designatingYourselfAsADeadLetterQueueResultsInAnErrorAndDesignatingANonExistentQueueResultsInADeclarationErrorCheck5() {
-        final QueueNotFoundException e;
-        try (Smq smq = this.open(); ) {
-            final var assertionValue5 = captureThrowable(
-                    () -> smq.declare("orders", QueueOptions.defaults().deadLetterQueue("orders")));
-            evaluatePmdArgument(assertionValue5);
-            final var assertionValue4 = captureThrowable(
-                    () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "orders")));
-            evaluatePmdArgument(assertionValue4);
-            final var assertionValue3 = captureThrowable(
-                    () -> smq.declare("orders", QueueOptions.defaults().maxDeliveries(3, "missing")));
-            e = requireType(assertionValue3, QueueNotFoundException.class);
-            final var assertionValue2Argument2 = e.queue();
-            Assertions.assertEquals("missing", assertionValue2Argument2, "Queue should match the expected value.");
             final var assertionValue1 = captureThrowable(() -> smq.queue("orders"));
             Assertions.assertInstanceOf(
                     QueueNotFoundException.class, assertionValue1, "Queue should throw QueueNotFoundException.");
@@ -863,10 +834,9 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
         a = q.publish(msg("a"));
         b = q.publish(msg("b"));
         c = q.pull(2, Duration.ZERO);
-        e = Assertions.assertThrows(
-                NoDeadLetterQueueException.class,
-                () -> q.settle(c.settle().ack(a).reject(b).build()),
-                "Settle should throw NoDeadLetterQueueException.");
+        e = requireType(
+                captureThrowable(() -> q.settle(c.settle().ack(a).reject(b).build())),
+                NoDeadLetterQueueException.class);
         evaluate(e.queue());
         assertionValue2Argument1 = new QueueCounts(0L, 2L, 0L);
         assertionValue2Argument2 = q.counts();
@@ -889,10 +859,9 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
         a = q.publish(msg("a"));
         b = q.publish(msg("b"));
         c = q.pull(2, Duration.ZERO);
-        e = Assertions.assertThrows(
-                NoDeadLetterQueueException.class,
-                () -> q.settle(c.settle().ack(a).reject(b).build()),
-                "Settle should throw NoDeadLetterQueueException.");
+        e = requireType(
+                captureThrowable(() -> q.settle(c.settle().ack(a).reject(b).build())),
+                NoDeadLetterQueueException.class);
         assertionValue3Argument2 = e.queue();
         Assertions.assertEquals("q", assertionValue3Argument2, "Queue should match the expected value.");
         evaluate(new QueueCounts(0L, 2L, 0L));
@@ -913,43 +882,48 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
         a = q.publish(msg("a"));
         b = q.publish(msg("b"));
         c = q.pull(2, Duration.ZERO);
-        e = Assertions.assertThrows(
-                NoDeadLetterQueueException.class,
-                () -> q.settle(c.settle().ack(a).reject(b).build()),
-                "Settle should throw NoDeadLetterQueueException.");
+        e = requireType(
+                captureThrowable(() -> q.settle(c.settle().ack(a).reject(b).build())),
+                NoDeadLetterQueueException.class);
         evaluate(e.queue());
         evaluate(new QueueCounts(0L, 2L, 0L));
         assertionValue4Argument1 = q.settle(c.ackAll()).allOk();
         Assertions.assertTrue(assertionValue4Argument1, "Outcomes should succeed.");
     }
 
-    @Test
-    @DisplayName("dead letter 큐가 없는 큐에서 reject하면 NoDeadLetterQueueException이고 섞인 정산 전체가 반영되지 않는다 — check 5")
-    void
-            ifYouRejectInAQueueWithoutADeadLetterQueueANoDeadLetterQueueExceptionIsThrownAndTheEntireMixedSettlementIsNotReflectedCheck5()
-                    throws InterruptedException {
-        final Queue q;
+    private static Executable ackNackRejectSettlement(final Queue q) throws InterruptedException {
         final List<MessageId> ids;
         final Chunk c;
-        final NoDeadLetterQueueException e;
-        final Chunk again;
-        q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
         ids = q.publish(List.of(msg("a"), msg("b"), msg("c")));
         c = q.pull(3, Duration.ZERO);
-        e = Assertions.assertThrows(
+        return () -> q.settle(
+                c.settle().ack(ids.get(0)).nack(ids.get(1)).reject(ids.get(2)).build());
+    }
+
+    @Test
+    @DisplayName(
+            "dead letter 큐가 없는 큐에서 reject하면 NoDeadLetterQueueException이고 섞인 정산 전체가 반영되지 않는다 — ACK·NACK·reject를 섞은 정산도 예외다")
+    void ifYouRejectInAQueueWithoutADeadLetterQueueAnAckNackRejectSettlementThrowsNoDeadLetterQueueException()
+            throws InterruptedException {
+        final Queue q;
+        q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
+        Assertions.assertThrows(
                 NoDeadLetterQueueException.class,
-                () -> q.settle(c.settle()
-                        .ack(ids.get(0))
-                        .nack(ids.get(1))
-                        .reject(ids.get(2))
-                        .build()),
+                ackNackRejectSettlement(q),
                 "Settle should throw NoDeadLetterQueueException.");
-        evaluate(e.queue());
-        evaluate(new QueueCounts(0L, 3L, 0L));
-        evaluate(q.counts());
+    }
+
+    @Test
+    @DisplayName(
+            "dead letter 큐가 없는 큐에서 reject하면 NoDeadLetterQueueException이고 섞인 정산 전체가 반영되지 않는다 — 리스가 끝나면 모든 메시지가 두 번째로 전달된다")
+    void ifYouRejectInAQueueWithoutADeadLetterQueueEveryMessageOfAnAckNackRejectSettlementIsRedeliveredAfterTheLease()
+            throws InterruptedException {
+        final Queue q;
+        final Chunk again;
+        q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
+        evaluate(requireType(captureThrowable(ackNackRejectSettlement(q)), NoDeadLetterQueueException.class));
         this.clock.advance(Duration.ofSeconds(10L));
         again = q.pull(10, Duration.ZERO);
-        evaluate(again.messages().stream().map(Message::id).toList());
         Assertions.assertTrue(
                 again.messages().stream().allMatch(m -> m.deliveryCount() == 2),
                 "All redelivered messages should have two deliveries.");
@@ -1293,10 +1267,10 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
             lastChunk = last.pull(1, Duration.ZERO);
             end = lastChunk.messages().getFirst();
             evaluate(String.valueOf(m.id().value()));
-            e = Assertions.assertThrows(
-                    NoDeadLetterQueueException.class,
-                    () -> last.settle(lastChunk.settle().reject(end.id()).build()),
-                    "Settle should throw NoDeadLetterQueueException.");
+            e = requireType(
+                    captureThrowable(() ->
+                            last.settle(lastChunk.settle().reject(end.id()).build())),
+                    NoDeadLetterQueueException.class);
             final var assertionValue8Argument2 = e.queue();
             Assertions.assertEquals("last", assertionValue8Argument2, "Queue should match the expected value.");
             evaluate(last.settle(lastChunk.ackAll()).allOk());

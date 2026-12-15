@@ -1,5 +1,7 @@
 package io.github.ppzxc.smq.storage;
 
+import static io.github.ppzxc.smq.CallResults.evaluate;
+import static io.github.ppzxc.smq.CallResults.evaluatePmdArgument;
 import static java.util.Objects.requireNonNull;
 
 import io.github.ppzxc.smq.Message;
@@ -10,6 +12,7 @@ import io.github.ppzxc.smq.QueueOptions;
 import io.github.ppzxc.smq.Uncheck;
 import io.github.ppzxc.smq.storage.Disposition.Kind;
 import java.lang.Thread.State;
+import java.nio.ByteBuffer;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -26,7 +29,6 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -80,9 +82,10 @@ abstract class StorageContractLeaseTest {
                 .pull("q", 1, LEASE, InstantSource.fixed(T0))
                 .messages()
                 .getFirst();
-        Assertions.assertArrayEquals(new byte[] {1, 2}, pulled.payload(), "Payload should match the expected value.");
         Assertions.assertEquals(
-                Map.of("key", "original"), pulled.headers(), "Headers should match the expected value.");
+                List.of(ByteBuffer.wrap(new byte[] {1, 2}), Map.of("key", "original")),
+                List.of(ByteBuffer.wrap(pulled.payload()), pulled.headers()),
+                "Payload and headers should match the expected value.");
     }
 
     @Test
@@ -104,9 +107,10 @@ abstract class StorageContractLeaseTest {
                 .pull("q", 1, LEASE, InstantSource.fixed(T0))
                 .messages()
                 .getFirst();
-        Assertions.assertArrayEquals(new byte[] {1, 2}, pulled.payload(), "Payload should match the expected value.");
         Assertions.assertEquals(
-                Map.of("key", "original"), pulled.headers(), "Headers should match the expected value.");
+                List.of(ByteBuffer.wrap(new byte[] {1, 2}), Map.of("key", "original")),
+                List.of(ByteBuffer.wrap(pulled.payload()), pulled.headers()),
+                "Payload and headers should match the expected value.");
     }
 
     @Test
@@ -1797,8 +1801,4 @@ abstract class StorageContractLeaseTest {
         Assertions.assertEquals(
                 List.of(new Result(id, Outcome.STALE)), exactly.results(), "Results should match the expected value.");
     }
-
-    private static void evaluate(@Nullable final Object ignored) {}
-
-    private static void evaluatePmdArgument(@Nullable final Object ignored) {}
 }

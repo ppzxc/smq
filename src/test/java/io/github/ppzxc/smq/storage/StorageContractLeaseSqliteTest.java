@@ -1,5 +1,6 @@
 package io.github.ppzxc.smq.storage;
 
+import static io.github.ppzxc.smq.CallResults.evaluatePmdArgument;
 import static io.github.ppzxc.smq.TypeCasts.requireType;
 import static java.util.Objects.requireNonNull;
 import static org.junit.jupiter.api.Assertions.*;
@@ -14,7 +15,6 @@ import java.util.Map;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -130,6 +130,4 @@ class StorageContractLeaseSqliteTest extends StorageContractLeaseTest {
     StorageFactory factory() {
         return StorageFactory.sqliteNew(durability);
     }
-
-    private static void evaluatePmdArgument(@Nullable final Object ignored) {}
 }

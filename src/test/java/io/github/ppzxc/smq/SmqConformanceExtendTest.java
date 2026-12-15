@@ -1,14 +1,15 @@
 package io.github.ppzxc.smq;
 
+import static io.github.ppzxc.smq.CallResults.captureThrowable;
+import static io.github.ppzxc.smq.CallResults.evaluate;
+
 import java.time.Duration;
 import java.util.List;
 import java.util.Set;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
-import org.junit.jupiter.api.function.Executable;
 
 @Timeout(60L)
 abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
@@ -726,10 +727,4 @@ abstract class SmqConformanceExtendTest extends SmqConformanceFixture {
             evaluate(new QueueCounts(0L, 0L, 0L));
         }
     }
-
-    private static Throwable captureThrowable(final Executable executable) {
-        return Assertions.assertThrows(Throwable.class, executable);
-    }
-
-    private static void evaluate(@Nullable final Object ignored) {}
 }

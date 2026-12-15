@@ -1,14 +1,21 @@
 package io.github.ppzxc.smq;
 
+import static io.github.ppzxc.smq.CallResults.evaluate;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.ppzxc.smq.storage.Disposition;
 import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 abstract class SmqConformanceSettleTest extends SmqConformanceFixture {
 
@@ -286,7 +293,7 @@ abstract class SmqConformanceSettleTest extends SmqConformanceFixture {
         q = this.open().declare("q", QueueOptions.defaults());
         ids = q.publish(List.of(msg("a"), msg("b")));
         c = q.pull(1, Duration.ZERO);
-        org.junit.jupiter.api.Assertions.assertThrows(
+        assertThrows(
                 IllegalArgumentException.class,
                 () -> c.settle().ack(ids.get(1)),
                 "Ack should throw IllegalArgumentException.");
@@ -301,55 +308,56 @@ abstract class SmqConformanceSettleTest extends SmqConformanceFixture {
         q = this.open().declare("q", QueueOptions.defaults());
         ids = q.publish(List.of(msg("a"), msg("b")));
         c = q.pull(1, Duration.ZERO);
-        org.junit.jupiter.api.Assertions.assertThrows(
+        assertThrows(
                 IllegalArgumentException.class,
                 () -> c.settle().ack(ids.get(0)).nack(ids.get(0)),
                 "Nack should throw IllegalArgumentException.");
     }
 
-    @Test
-    @DisplayName("nackAll 지연은 청크 전체를 지연 NACK한다 — check 1")
-    void theNackAllDelayNACKsTheEntireChunkWithADelayCheck1() throws InterruptedException {
-        final Queue q;
-        final Chunk c;
-        final Chunk afterDelay;
-        q = this.open().declare("q", QueueOptions.defaults());
-        q.publish(List.of(msg("a"), msg("b")));
-        c = q.pull(2, Duration.ZERO);
-        assertTrue(q.settle(c.nackAll(Duration.ofSeconds(5L))).allOk(), "Outcomes should succeed.");
-        assertTrue(q.pull(10, Duration.ZERO).isEmpty(), "Pulled chunk should be empty.");
-        this.clock.advance(Duration.ofSeconds(5L));
-        afterDelay = q.pull(10, Duration.ZERO);
-        assertEquals(2, afterDelay.messages().size(), "Size should match the expected value.");
+    private static Outcomes nackAllWithDelay(final Queue q) throws InterruptedException {
+        return q.settle(q.pull(2, Duration.ZERO).nackAll(Duration.ofSeconds(5L)));
     }
 
     @Test
-    @DisplayName("nackAll 지연은 청크 전체를 지연 NACK한다 — check 2")
-    void theNackAllDelayNACKsTheEntireChunkWithADelayCheck2() throws InterruptedException {
+    @DisplayName("nackAll 지연은 청크 전체를 지연 NACK한다 — 정산은 성공한다")
+    void nackAllWithDelaySucceeds() throws InterruptedException {
         final Queue q;
-        final Chunk c;
-        final Chunk afterDelay;
         q = this.open().declare("q", QueueOptions.defaults());
         q.publish(List.of(msg("a"), msg("b")));
-        c = q.pull(2, Duration.ZERO);
-        q.settle(c.nackAll(Duration.ofSeconds(5L))).allOk();
-        assertTrue(q.pull(10, Duration.ZERO).isEmpty(), "Pulled chunk should be empty.");
-        this.clock.advance(Duration.ofSeconds(5L));
-        afterDelay = q.pull(10, Duration.ZERO);
-        assertEquals(2, afterDelay.messages().size(), "Size should match the expected value.");
+        assertTrue(nackAllWithDelay(q).allOk(), "Outcomes should succeed.");
     }
 
     @Test
-    @DisplayName("nackAll 지연은 청크 전체를 지연 NACK한다 — check 3")
-    void theNackAllDelayNACKsTheEntireChunkWithADelayCheck3() throws InterruptedException {
+    @DisplayName("nackAll 지연은 청크 전체를 지연 NACK한다 — 지연 중에는 꺼낼 메시지가 없다")
+    void nackAllWithDelayHidesTheChunkDuringTheDelay() throws InterruptedException {
+        final Queue q;
+        q = this.open().declare("q", QueueOptions.defaults());
+        q.publish(List.of(msg("a"), msg("b")));
+        nackAllWithDelay(q);
+        assertTrue(q.pull(10, Duration.ZERO).isEmpty(), "Pulled chunk should be empty.");
+    }
+
+    @Test
+    @DisplayName("nackAll 지연은 청크 전체를 지연 NACK한다 — 지연이 지나면 청크의 모든 메시지가 돌아온다")
+    void nackAllWithDelayReturnsEveryMessageAfterTheDelay() throws InterruptedException {
+        final Queue q;
+        q = this.open().declare("q", QueueOptions.defaults());
+        q.publish(List.of(msg("a"), msg("b")));
+        nackAllWithDelay(q);
+        q.pull(10, Duration.ZERO);
+        this.clock.advance(Duration.ofSeconds(5L));
+        assertEquals(2, q.pull(10, Duration.ZERO).messages().size(), "Size should match the expected value.");
+    }
+
+    @Test
+    @DisplayName("nackAll 지연은 청크 전체를 지연 NACK한다 — 지연이 지나면 id 순서로 돌아온다")
+    void nackAllWithDelayReturnsMessagesInIdOrderAfterTheDelay() throws InterruptedException {
         final Queue q;
         final List<MessageId> ids;
-        final Chunk c;
         q = this.open().declare("q", QueueOptions.defaults());
         ids = q.publish(List.of(msg("a"), msg("b")));
-        c = q.pull(2, Duration.ZERO);
-        q.settle(c.nackAll(Duration.ofSeconds(5L))).allOk();
-        assertTrue(q.pull(10, Duration.ZERO).isEmpty(), "Pulled chunk should be empty.");
+        nackAllWithDelay(q);
+        q.pull(10, Duration.ZERO);
         this.clock.advance(Duration.ofSeconds(5L));
         assertEquals(
                 ids,
@@ -357,54 +365,53 @@ abstract class SmqConformanceSettleTest extends SmqConformanceFixture {
                 "Messages should match the expected value.");
     }
 
-    @Test
-    @DisplayName("nackRest 지연은 고르지 않은 나머지를 지연 NACK한다 — check 1")
-    void nackRestDelaysTheUnselectedMessagesCheck1() throws InterruptedException {
-        final Queue q;
-        final List<MessageId> ids;
-        final Chunk c;
-        final Chunk afterDelay;
-        q = this.open().declare("q", QueueOptions.defaults());
-        ids = q.publish(List.of(msg("a"), msg("b"), msg("c")));
-        c = q.pull(3, Duration.ZERO);
-        assertTrue(
-                q.settle(c.settle().ack(ids.get(0)).nackRest(Duration.ofSeconds(5L)))
-                        .allOk(),
-                "Outcomes should succeed.");
-        assertTrue(q.pull(10, Duration.ZERO).isEmpty(), "Pulled chunk should be empty.");
-        this.clock.advance(Duration.ofSeconds(5L));
-        afterDelay = q.pull(10, Duration.ZERO);
-        assertEquals(2, afterDelay.messages().size(), "Size should match the expected value.");
+    private static Outcomes nackRestWithDelay(final Queue q, final MessageId acked) throws InterruptedException {
+        return q.settle(q.pull(3, Duration.ZERO).settle().ack(acked).nackRest(Duration.ofSeconds(5L)));
     }
 
     @Test
-    @DisplayName("nackRest 지연은 고르지 않은 나머지를 지연 NACK한다 — check 2")
-    void nackRestDelaysTheUnselectedMessagesCheck2() throws InterruptedException {
+    @DisplayName("nackRest 지연은 고르지 않은 나머지를 지연 NACK한다 — 정산은 성공한다")
+    void nackRestWithDelaySucceeds() throws InterruptedException {
         final Queue q;
         final List<MessageId> ids;
-        final Chunk c;
-        final Chunk afterDelay;
         q = this.open().declare("q", QueueOptions.defaults());
         ids = q.publish(List.of(msg("a"), msg("b"), msg("c")));
-        c = q.pull(3, Duration.ZERO);
-        q.settle(c.settle().ack(ids.get(0)).nackRest(Duration.ofSeconds(5L))).allOk();
-        assertTrue(q.pull(10, Duration.ZERO).isEmpty(), "Pulled chunk should be empty.");
-        this.clock.advance(Duration.ofSeconds(5L));
-        afterDelay = q.pull(10, Duration.ZERO);
-        assertEquals(2, afterDelay.messages().size(), "Size should match the expected value.");
+        assertTrue(nackRestWithDelay(q, ids.get(0)).allOk(), "Outcomes should succeed.");
     }
 
     @Test
-    @DisplayName("nackRest 지연은 고르지 않은 나머지를 지연 NACK한다 — check 3")
-    void nackRestDelaysTheUnselectedMessagesCheck3() throws InterruptedException {
+    @DisplayName("nackRest 지연은 고르지 않은 나머지를 지연 NACK한다 — 지연 중에는 꺼낼 메시지가 없다")
+    void nackRestWithDelayHidesTheRestDuringTheDelay() throws InterruptedException {
         final Queue q;
         final List<MessageId> ids;
-        final Chunk c;
         q = this.open().declare("q", QueueOptions.defaults());
         ids = q.publish(List.of(msg("a"), msg("b"), msg("c")));
-        c = q.pull(3, Duration.ZERO);
-        q.settle(c.settle().ack(ids.get(0)).nackRest(Duration.ofSeconds(5L))).allOk();
+        nackRestWithDelay(q, ids.get(0));
         assertTrue(q.pull(10, Duration.ZERO).isEmpty(), "Pulled chunk should be empty.");
+    }
+
+    @Test
+    @DisplayName("nackRest 지연은 고르지 않은 나머지를 지연 NACK한다 — 지연이 지나면 나머지 메시지가 모두 돌아온다")
+    void nackRestWithDelayReturnsEveryUnselectedMessageAfterTheDelay() throws InterruptedException {
+        final Queue q;
+        final List<MessageId> ids;
+        q = this.open().declare("q", QueueOptions.defaults());
+        ids = q.publish(List.of(msg("a"), msg("b"), msg("c")));
+        nackRestWithDelay(q, ids.get(0));
+        q.pull(10, Duration.ZERO);
+        this.clock.advance(Duration.ofSeconds(5L));
+        assertEquals(2, q.pull(10, Duration.ZERO).messages().size(), "Size should match the expected value.");
+    }
+
+    @Test
+    @DisplayName("nackRest 지연은 고르지 않은 나머지를 지연 NACK한다 — 지연이 지나면 나머지가 id 순서로 돌아온다")
+    void nackRestWithDelayReturnsUnselectedMessagesInIdOrderAfterTheDelay() throws InterruptedException {
+        final Queue q;
+        final List<MessageId> ids;
+        q = this.open().declare("q", QueueOptions.defaults());
+        ids = q.publish(List.of(msg("a"), msg("b"), msg("c")));
+        nackRestWithDelay(q, ids.get(0));
+        q.pull(10, Duration.ZERO);
         this.clock.advance(Duration.ofSeconds(5L));
         assertEquals(
                 List.of(ids.get(1), ids.get(2)),
@@ -422,54 +429,91 @@ abstract class SmqConformanceSettleTest extends SmqConformanceFixture {
         assertTrue(q.settle(c.ackAll()).byMessage().isEmpty(), "By message should be empty.");
     }
 
-    @Test
-    @DisplayName("지연과 리스 시간은 양수여야 한다 — check 1")
-    void theDelayAndLeaseTimesMustBePositiveNumbersCheck1() throws InterruptedException {
+    private Chunk leasedChunk() throws InterruptedException {
+        final Queue q;
+        q = this.open().declare("q", QueueOptions.defaults());
+        q.publish(msg("a"));
+        return q.pull(1, Duration.ZERO);
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = "PT-1S")
+    @DisplayName("지연과 리스 시간은 양수여야 한다 — 메시지 지연")
+    void aMessageDelayMustBePositive(final Duration bad) {
+        assertThrows(IllegalArgumentException.class, () -> evaluate(msg("a").withDelay(bad)), String.valueOf(bad));
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = "PT-1S")
+    @DisplayName("지연과 리스 시간은 양수여야 한다 — 메시지별 NACK 지연")
+    void aNackDelayMustBePositive(final Duration bad) throws InterruptedException {
+        final Chunk c;
+        final MessageId id;
+        c = this.leasedChunk();
+        id = c.messages().getFirst().id();
+        assertThrows(IllegalArgumentException.class, () -> c.settle().nack(id, bad), String.valueOf(bad));
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = "PT-1S")
+    @DisplayName("지연과 리스 시간은 양수여야 한다 — nackRest 지연")
+    void aNackRestDelayMustBePositive(final Duration bad) throws InterruptedException {
+        final Chunk c;
+        c = this.leasedChunk();
+        assertThrows(IllegalArgumentException.class, () -> c.settle().nackRest(bad), String.valueOf(bad));
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = "PT-1S")
+    @DisplayName("지연과 리스 시간은 양수여야 한다 — nackAll 지연")
+    void aNackAllDelayMustBePositive(final Duration bad) throws InterruptedException {
+        final Chunk c;
+        c = this.leasedChunk();
+        assertThrows(IllegalArgumentException.class, () -> c.nackAll(bad), String.valueOf(bad));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"ACK, PT1S", "REJECT, PT1S", "NACK, PT-1S"})
+    @DisplayName("정산 지연은 NACK에만 허용하고 0은 즉시 재전달한다 — ACK·REJECT 지연과 음수 NACK 지연은 거부한다")
+    void aSettlementDelayIsOnlyAllowedAsANonNegativeNackDelay(final Disposition.Kind kind, final Duration delay)
+            throws InterruptedException {
         final Queue q;
         final MessageId id;
-        final Chunk c;
         q = this.open().declare("q", QueueOptions.defaults());
         id = q.publish(msg("a"));
-        c = q.pull(1, Duration.ZERO);
-        for (final Duration bad : new Duration[] {Duration.ofSeconds(-1L), null}) {
-            org.junit.jupiter.api.Assertions.assertThrows(
-                    IllegalArgumentException.class,
-                    () -> org.junit.jupiter.api.Assertions.assertNotNull(msg("a").withDelay(bad), String.valueOf(bad)),
-                    String.valueOf(bad));
-            org.junit.jupiter.api.Assertions.assertThrows(
-                    IllegalArgumentException.class, () -> c.settle().nack(id, bad), String.valueOf(bad));
-            org.junit.jupiter.api.Assertions.assertThrows(
-                    IllegalArgumentException.class, () -> c.settle().nackRest(bad), String.valueOf(bad));
-            org.junit.jupiter.api.Assertions.assertThrows(
-                    IllegalArgumentException.class, () -> c.nackAll(bad), String.valueOf(bad));
-        }
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new Disposition(id, kind, delay),
+                "Disposition should throw IllegalArgumentException.");
+    }
+
+    private static Outcomes nackWithoutDelay(final Queue q, final MessageId id) throws InterruptedException {
+        return q.settle(
+                q.pull(1, Duration.ZERO).settle().nack(id, Duration.ZERO).build());
     }
 
     @Test
-    @DisplayName("정산 지연은 NACK에만 허용하고 0은 즉시 재전달한다 — check 1")
-    void settlementDelayIsOnlyAllowedForNACKAnd0IsImmediatelyRetransmittedCheck1() throws InterruptedException {
+    @DisplayName("정산 지연은 NACK에만 허용하고 0은 즉시 재전달한다 — 지연 0 NACK 정산은 성공한다")
+    void aZeroDelayNackSucceeds() throws InterruptedException {
         final Queue q;
         final MessageId id;
-        final Chunk chunk;
         q = this.open().declare("q", QueueOptions.defaults());
         id = q.publish(msg("a"));
-        chunk = q.pull(1, Duration.ZERO);
-        org.junit.jupiter.api.Assertions.assertThrows(
-                IllegalArgumentException.class,
-                () -> new io.github.ppzxc.smq.storage.Disposition(
-                        id, io.github.ppzxc.smq.storage.Disposition.Kind.ACK, Duration.ofSeconds(1L)),
-                "Disposition should throw IllegalArgumentException.");
-        org.junit.jupiter.api.Assertions.assertThrows(
-                IllegalArgumentException.class,
-                () -> new io.github.ppzxc.smq.storage.Disposition(
-                        id, io.github.ppzxc.smq.storage.Disposition.Kind.REJECT, Duration.ofSeconds(1L)),
-                "Disposition should throw IllegalArgumentException.");
-        org.junit.jupiter.api.Assertions.assertThrows(
-                IllegalArgumentException.class,
-                () -> new io.github.ppzxc.smq.storage.Disposition(
-                        id, io.github.ppzxc.smq.storage.Disposition.Kind.NACK, Duration.ofSeconds(-1L)),
-                "Disposition should throw IllegalArgumentException.");
-        assertTrue(q.settle(chunk.settle().nack(id, Duration.ZERO).build()).allOk(), "Outcomes should succeed.");
+        assertTrue(nackWithoutDelay(q, id).allOk(), "Outcomes should succeed.");
+    }
+
+    @Test
+    @DisplayName("정산 지연은 NACK에만 허용하고 0은 즉시 재전달한다 — 지연 0 NACK 메시지는 곧바로 다시 꺼내진다")
+    void aZeroDelayNackRedeliversTheMessageImmediately() throws InterruptedException {
+        final Queue q;
+        final MessageId id;
+        q = this.open().declare("q", QueueOptions.defaults());
+        id = q.publish(msg("a"));
+        nackWithoutDelay(q, id);
         assertEquals(
                 List.of(id),
                 q.pull(1, Duration.ZERO).messages().stream().map(Message::id).toList(),

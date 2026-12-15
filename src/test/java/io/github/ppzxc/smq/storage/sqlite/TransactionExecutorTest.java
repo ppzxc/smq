@@ -1,5 +1,8 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
+import static io.github.ppzxc.smq.CallResults.captureThrowable;
+import static io.github.ppzxc.smq.CallResults.evaluate;
+import static io.github.ppzxc.smq.CallResults.evaluatePmdArgument;
 import static io.github.ppzxc.smq.TypeCasts.proxyOf;
 import static io.github.ppzxc.smq.TypeCasts.requireType;
 
@@ -27,7 +30,6 @@ import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -1364,22 +1366,14 @@ class TransactionExecutorTest {
         Assertions.assertTrue(assertionValue2Argument1, assertionValue2Argument2);
     }
 
-    private static Throwable captureThrowable(final Executable action) {
-        return Assertions.assertThrows(Throwable.class, action);
-    }
-
     private static boolean executeWithoutThrow(final Executable action) {
         Assertions.assertDoesNotThrow(action);
         return true;
     }
-
-    private static void evaluate(@Nullable final Object ignored) {}
 
     @FunctionalInterface
     private interface ThrowingRunnable {
 
         void run() throws SQLException;
     }
-
-    private static void evaluatePmdArgument(@Nullable final Object ignored) {}
 }

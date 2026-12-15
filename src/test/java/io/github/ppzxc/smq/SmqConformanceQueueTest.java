@@ -1,5 +1,8 @@
 package io.github.ppzxc.smq;
 
+import static io.github.ppzxc.smq.CallResults.captureThrowable;
+import static io.github.ppzxc.smq.CallResults.evaluate;
+import static io.github.ppzxc.smq.CallResults.evaluatePmdArgument;
 import static io.github.ppzxc.smq.TypeCasts.requireType;
 
 import io.github.ppzxc.smq.testing.ClosedOperation;
@@ -10,7 +13,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -1608,12 +1610,4 @@ abstract class SmqConformanceQueueTest extends SmqConformanceFixture {
                 q.pull(1, Duration.ZERO).messages().getFirst().deliveryCount(),
                 "Delivery count should match the expected value.");
     }
-
-    private static Throwable captureThrowable(final Runnable code) {
-        return Assertions.assertThrows(Throwable.class, code::run);
-    }
-
-    private static void evaluate(@Nullable final Object ignored) {}
-
-    private static void evaluatePmdArgument(@Nullable final Object ignored) {}
 }

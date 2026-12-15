@@ -1,13 +1,15 @@
 package io.github.ppzxc.smq;
 
+import static io.github.ppzxc.smq.CallResults.evaluate;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.ppzxc.smq.storage.Disposition;
 import java.time.Duration;
 import java.util.List;
 import java.util.Set;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -291,7 +293,7 @@ abstract class SmqConformanceSettleTest extends SmqConformanceFixture {
         q = this.open().declare("q", QueueOptions.defaults());
         ids = q.publish(List.of(msg("a"), msg("b")));
         c = q.pull(1, Duration.ZERO);
-        org.junit.jupiter.api.Assertions.assertThrows(
+        assertThrows(
                 IllegalArgumentException.class,
                 () -> c.settle().ack(ids.get(1)),
                 "Ack should throw IllegalArgumentException.");
@@ -306,7 +308,7 @@ abstract class SmqConformanceSettleTest extends SmqConformanceFixture {
         q = this.open().declare("q", QueueOptions.defaults());
         ids = q.publish(List.of(msg("a"), msg("b")));
         c = q.pull(1, Duration.ZERO);
-        org.junit.jupiter.api.Assertions.assertThrows(
+        assertThrows(
                 IllegalArgumentException.class,
                 () -> c.settle().ack(ids.get(0)).nack(ids.get(0)),
                 "Nack should throw IllegalArgumentException.");
@@ -427,8 +429,6 @@ abstract class SmqConformanceSettleTest extends SmqConformanceFixture {
         assertTrue(q.settle(c.ackAll()).byMessage().isEmpty(), "By message should be empty.");
     }
 
-    private static void evaluate(@Nullable final Object ignored) {}
-
     private Chunk leasedChunk() throws InterruptedException {
         final Queue q;
         q = this.open().declare("q", QueueOptions.defaults());
@@ -441,8 +441,7 @@ abstract class SmqConformanceSettleTest extends SmqConformanceFixture {
     @ValueSource(strings = "PT-1S")
     @DisplayName("지연과 리스 시간은 양수여야 한다 — 메시지 지연")
     void aMessageDelayMustBePositive(final Duration bad) {
-        org.junit.jupiter.api.Assertions.assertThrows(
-                IllegalArgumentException.class, () -> evaluate(msg("a").withDelay(bad)), String.valueOf(bad));
+        assertThrows(IllegalArgumentException.class, () -> evaluate(msg("a").withDelay(bad)), String.valueOf(bad));
     }
 
     @ParameterizedTest
@@ -454,8 +453,7 @@ abstract class SmqConformanceSettleTest extends SmqConformanceFixture {
         final MessageId id;
         c = this.leasedChunk();
         id = c.messages().getFirst().id();
-        org.junit.jupiter.api.Assertions.assertThrows(
-                IllegalArgumentException.class, () -> c.settle().nack(id, bad), String.valueOf(bad));
+        assertThrows(IllegalArgumentException.class, () -> c.settle().nack(id, bad), String.valueOf(bad));
     }
 
     @ParameterizedTest
@@ -465,8 +463,7 @@ abstract class SmqConformanceSettleTest extends SmqConformanceFixture {
     void aNackRestDelayMustBePositive(final Duration bad) throws InterruptedException {
         final Chunk c;
         c = this.leasedChunk();
-        org.junit.jupiter.api.Assertions.assertThrows(
-                IllegalArgumentException.class, () -> c.settle().nackRest(bad), String.valueOf(bad));
+        assertThrows(IllegalArgumentException.class, () -> c.settle().nackRest(bad), String.valueOf(bad));
     }
 
     @ParameterizedTest
@@ -476,22 +473,21 @@ abstract class SmqConformanceSettleTest extends SmqConformanceFixture {
     void aNackAllDelayMustBePositive(final Duration bad) throws InterruptedException {
         final Chunk c;
         c = this.leasedChunk();
-        org.junit.jupiter.api.Assertions.assertThrows(
-                IllegalArgumentException.class, () -> c.nackAll(bad), String.valueOf(bad));
+        assertThrows(IllegalArgumentException.class, () -> c.nackAll(bad), String.valueOf(bad));
     }
 
     @ParameterizedTest
     @CsvSource({"ACK, PT1S", "REJECT, PT1S", "NACK, PT-1S"})
     @DisplayName("정산 지연은 NACK에만 허용하고 0은 즉시 재전달한다 — ACK·REJECT 지연과 음수 NACK 지연은 거부한다")
-    void aSettlementDelayIsOnlyAllowedAsANonNegativeNackDelay(
-            final io.github.ppzxc.smq.storage.Disposition.Kind kind, final Duration delay) throws InterruptedException {
+    void aSettlementDelayIsOnlyAllowedAsANonNegativeNackDelay(final Disposition.Kind kind, final Duration delay)
+            throws InterruptedException {
         final Queue q;
         final MessageId id;
         q = this.open().declare("q", QueueOptions.defaults());
         id = q.publish(msg("a"));
-        org.junit.jupiter.api.Assertions.assertThrows(
+        assertThrows(
                 IllegalArgumentException.class,
-                () -> new io.github.ppzxc.smq.storage.Disposition(id, kind, delay),
+                () -> new Disposition(id, kind, delay),
                 "Disposition should throw IllegalArgumentException.");
     }
 

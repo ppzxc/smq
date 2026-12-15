@@ -1,5 +1,8 @@
 package io.github.ppzxc.smq;
 
+import static io.github.ppzxc.smq.CallResults.evaluate;
+import static io.github.ppzxc.smq.CallResults.evaluatePmdArgument;
+
 import io.github.ppzxc.smq.testing.ConcurrentDeliveryResult;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -17,7 +20,6 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -522,10 +524,6 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
             }
         }
     }
-
-    private static void evaluate(@Nullable final Object ignored) {}
-
-    private static void evaluatePmdArgument(@Nullable final Object ignored) {}
 
     @FunctionalInterface
     interface ThrowingRunnable {

@@ -1,5 +1,9 @@
 package io.github.ppzxc.smq;
 
+import static io.github.ppzxc.smq.CallResults.captureThrowable;
+import static io.github.ppzxc.smq.CallResults.evaluate;
+import static io.github.ppzxc.smq.CallResults.evaluatePmdArgument;
+
 import io.github.ppzxc.smq.Smq.SqliteBuilder;
 import io.github.ppzxc.smq.storage.StorageFactory;
 import java.lang.Thread.State;
@@ -33,7 +37,6 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.Parameter;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -1213,14 +1216,6 @@ class SqliteSmqTest extends SmqConformanceFixture {
         }
         return new ConcurrentPullResult(result.roundsWithEmptyChunk(), List.copyOf(failures));
     }
-
-    private static Throwable captureThrowable(final Executable action) {
-        return Assertions.assertThrows(Throwable.class, action);
-    }
-
-    private static void evaluate(@Nullable final Object ignored) {}
-
-    private static void evaluatePmdArgument(@Nullable final Object ignored) {}
 
     record ConcurrentPullResult(int roundsWithEmptyChunk, List<String> failures) {}
 

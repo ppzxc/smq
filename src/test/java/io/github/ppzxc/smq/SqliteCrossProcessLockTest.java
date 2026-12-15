@@ -1,5 +1,8 @@
 package io.github.ppzxc.smq;
 
+import static io.github.ppzxc.smq.CallResults.captureThrowable;
+import static io.github.ppzxc.smq.CallResults.evaluate;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -7,12 +10,10 @@ import java.lang.ProcessBuilder.Redirect;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
-import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 
 class SqliteCrossProcessLockTest {
@@ -104,10 +105,4 @@ class SqliteCrossProcessLockTest {
         }
         return p;
     }
-
-    private static Throwable captureThrowable(final Executable action) {
-        return Assertions.assertThrows(Throwable.class, action);
-    }
-
-    private static void evaluate(@Nullable final Object ignored) {}
 }

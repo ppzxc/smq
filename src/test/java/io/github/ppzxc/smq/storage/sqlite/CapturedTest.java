@@ -1,11 +1,12 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
+import static io.github.ppzxc.smq.CallResults.captureThrowable;
+
 import io.github.ppzxc.smq.SmqStorageException;
 import java.io.IOException;
 import java.sql.SQLException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
 
 class CapturedTest {
 
@@ -139,9 +140,5 @@ class CapturedTest {
                 failure,
                 captureThrowable(() -> Captured.rethrowUnchecked(failure)).getCause(),
                 "Wrapped failure should retain its cause.");
-    }
-
-    private static Throwable captureThrowable(final Executable action) {
-        return Assertions.assertThrows(Throwable.class, action);
     }
 }

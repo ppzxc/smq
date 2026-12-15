@@ -1,5 +1,7 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
+import static io.github.ppzxc.smq.CallResults.captureThrowable;
+import static io.github.ppzxc.smq.CallResults.evaluate;
 import static io.github.ppzxc.smq.TypeCasts.proxyOf;
 
 import java.sql.Connection;
@@ -19,7 +21,6 @@ import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -191,10 +192,6 @@ class StatementCachingConnectionTest {
         }
     }
 
-    private static Throwable captureThrowable(final Executable action) {
-        return Assertions.assertThrows(Throwable.class, action);
-    }
-
     private static void prepareAndClose(final Connection wrapped) throws SQLException {
         try (PreparedStatement statement = wrapped.prepareStatement("SELECT 1")) {
             evaluate(statement);
@@ -266,6 +263,4 @@ class StatementCachingConnectionTest {
             return null;
         });
     }
-
-    private static void evaluate(@Nullable final Object ignored) {}
 }

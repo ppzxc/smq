@@ -1,5 +1,8 @@
 package io.github.ppzxc.smq;
 
+import static io.github.ppzxc.smq.CallResults.captureThrowable;
+import static io.github.ppzxc.smq.CallResults.evaluate;
+
 import io.github.ppzxc.smq.storage.StorageFactory;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -13,11 +16,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -919,10 +920,4 @@ class SchemaV1SampleTest {
                 () -> Smq.sqlite(copy).open(),
                 "Open should throw IncompatibleStorageException.");
     }
-
-    private static Throwable captureThrowable(final Executable action) {
-        return Assertions.assertThrows(Throwable.class, action);
-    }
-
-    private static void evaluate(@Nullable final Object ignored) {}
 }

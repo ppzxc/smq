@@ -1,5 +1,8 @@
 package io.github.ppzxc.smq;
 
+import static io.github.ppzxc.smq.CallResults.captureThrowable;
+import static io.github.ppzxc.smq.CallResults.evaluate;
+import static io.github.ppzxc.smq.CallResults.evaluatePmdArgument;
 import static io.github.ppzxc.smq.TypeCasts.requireType;
 
 import java.time.Duration;
@@ -13,7 +16,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,14 +25,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 @DisplayName("Dead Letter Queue Tests")
 abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
-
-    private static Throwable captureThrowable(final Executable action) {
-        return Assertions.assertThrows(Throwable.class, action);
-    }
-
-    private static void evaluate(@Nullable final Object ignored) {}
-
-    private static void evaluatePmdArgument(@Nullable final Object ignored) {}
 
     @Test
     @DisplayName("dead letter 큐 없이 최대 전달 횟수를 지정할 수 없다")

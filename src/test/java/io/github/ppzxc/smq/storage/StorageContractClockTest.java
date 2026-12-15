@@ -1,5 +1,6 @@
 package io.github.ppzxc.smq.storage;
 
+import static io.github.ppzxc.smq.CallResults.evaluate;
 import static java.util.Objects.requireNonNull;
 
 import io.github.ppzxc.smq.Message;
@@ -25,7 +26,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -619,6 +619,4 @@ abstract class StorageContractClockTest {
             return value;
         }
     }
-
-    private static void evaluate(@Nullable final Object ignored) {}
 }

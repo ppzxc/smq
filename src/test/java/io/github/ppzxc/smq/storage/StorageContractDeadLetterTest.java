@@ -1,5 +1,7 @@
 package io.github.ppzxc.smq.storage;
 
+import static io.github.ppzxc.smq.CallResults.captureThrowable;
+import static io.github.ppzxc.smq.CallResults.evaluate;
 import static java.util.Objects.requireNonNull;
 
 import io.github.ppzxc.smq.Message;
@@ -22,7 +24,6 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -55,21 +56,21 @@ abstract class StorageContractDeadLetterTest {
     }
 
     @Test
-    @DisplayName("dead letter로 옮긴 메시지는 원본 배열과 맵의 이후 변경과 격리된다 — mutated Message Is Moved To Dead Letters")
+    @DisplayName("dead letter로 옮긴 메시지는 원본 배열과 맵의 이후 변경과 격리된다 — 최대 전달 횟수를 넘긴 메시지는 dead letter로 옮겨진다")
     void mutatedMessageIsMovedToDeadLetters() {
         Assertions.assertTrue(
                 this.pullAfterMutatingPublishedMessage().deadLettersMoved(), "Dead letters should be moved.");
     }
 
     @Test
-    @DisplayName("dead letter로 옮긴 메시지는 원본 배열과 맵의 이후 변경과 격리된다 — moved Dead Letter Payload Is Isolated")
+    @DisplayName("dead letter로 옮긴 메시지는 원본 배열과 맵의 이후 변경과 격리된다 — 옮긴 메시지의 페이로드는 발행 시점 값이다")
     void movedDeadLetterPayloadIsIsolated() {
         Assertions.assertArrayEquals(
                 new byte[] {1, 2}, this.movedMutatedDeadLetter().payload(), "Payload should match the expected value.");
     }
 
     @Test
-    @DisplayName("dead letter로 옮긴 메시지는 원본 배열과 맵의 이후 변경과 격리된다 — moved Dead Letter Headers Are Isolated")
+    @DisplayName("dead letter로 옮긴 메시지는 원본 배열과 맵의 이후 변경과 격리된다 — 옮긴 메시지의 헤더는 발행 시점 값에 dead letter 사유가 붙는다")
     void movedDeadLetterHeadersAreIsolated() {
         final Map<String, String> headers;
         headers = this.movedMutatedDeadLetter().headers();
@@ -562,10 +563,4 @@ abstract class StorageContractDeadLetterTest {
         this.storage.publish(queue, batch, InstantSource.fixed(T0));
         return this.storage.pull(queue, count, LEASE, InstantSource.fixed(T0));
     }
-
-    private static Throwable captureThrowable(final Executable action) {
-        return Assertions.assertThrows(Throwable.class, action);
-    }
-
-    private static void evaluate(@org.jspecify.annotations.Nullable final Object ignored) {}
 }

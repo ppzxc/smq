@@ -1,5 +1,7 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
+import static io.github.ppzxc.smq.CallResults.captureThrowable;
+import static io.github.ppzxc.smq.CallResults.evaluate;
 import static io.github.ppzxc.smq.TypeCasts.proxyOf;
 import static io.github.ppzxc.smq.TypeCasts.requireType;
 
@@ -253,27 +255,19 @@ class TransactionExecutorEdgeTest {
         failure = new AssertionError("hook");
         ex = new TransactionExecutor(this.connection);
         Assertions.assertSame(
-                failure, hookErrorAfterCommit(ex, failure), "After-commit hook Error should escape unchanged.");
-    }
-
-    private static @Nullable AssertionError hookErrorAfterCommit(
-            final TransactionExecutor ex, final AssertionError failure) {
-        try {
-            evaluate(ex.execute(
-                    c -> {
-                        try (Statement s = c.createStatement()) {
-                            s.execute("INSERT INTO t VALUES (1)");
-                        }
-                        return Boolean.TRUE;
-                    },
-                    Deadline.NONE,
-                    () -> {
-                        throw failure;
-                    }));
-            return null;
-        } catch (AssertionError escaped) {
-            return escaped;
-        }
+                failure,
+                captureThrowable(() -> ex.execute(
+                        c -> {
+                            try (Statement s = c.createStatement()) {
+                                s.execute("INSERT INTO t VALUES (1)");
+                            }
+                            return Boolean.TRUE;
+                        },
+                        Deadline.NONE,
+                        () -> {
+                            throw failure;
+                        })),
+                "After-commit hook Error should escape unchanged.");
     }
 
     @Test
@@ -497,6 +491,4 @@ class TransactionExecutorEdgeTest {
     private interface ThrowingRunnable {
         void run();
     }
-
-    private static void evaluate(@Nullable final Object ignored) {}
 }

@@ -1,5 +1,6 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
+import static io.github.ppzxc.smq.CallResults.evaluate;
 import static io.github.ppzxc.smq.TypeCasts.proxyOf;
 import static io.github.ppzxc.smq.TypeCasts.requireType;
 
@@ -508,6 +509,4 @@ class SqliteStorageMutationTest {
             return null;
         }
     }
-
-    private static void evaluate(@Nullable final Object ignored) {}
 }

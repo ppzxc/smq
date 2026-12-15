@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: linux-${{ github.ref }}
@@ -32,9 +33,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           baseline_version=$(.github/scripts/api-baseline-version.sh)
-          ./gradlew check apiCompatibility -PapiBaselineVersion="$baseline_version" --continue --no-daemon --stacktrace
+          tasks=(check)
+          if ! .github/scripts/api-break-approved.sh; then
+            tasks+=(apiCompatibility)
+          fi
+          ./gradlew "${tasks[@]}" -PapiBaselineVersion="$baseline_version" --continue --no-daemon --stacktrace
 
       - name: 공개 API 호환성 리포트 업로드
         if: failure()

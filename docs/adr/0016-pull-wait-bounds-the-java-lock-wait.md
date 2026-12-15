@@ -33,4 +33,4 @@ We chose option "`Storage`의 `default pull` 오버로드로 lock 대기만 한�
 
 ## More Information
 
-이 결정은 [ADR-0009](0009-pull-wait-bounds-lock-and-busy-wait.md)를 대체한다. 다중 프로세스 대안은 ADR-0012 이후 해당 없다. `lockWaitFloor`는 0.0.1 공개 API 호환을 위해 빌더에 유지한다([ADR-0023](0023-public-api-compatibility-uses-japicmp.md)).
+이 결정은 [ADR-0009](0009-pull-wait-bounds-lock-and-busy-wait.md)를 대체한다. 다중 프로세스 대안은 ADR-0012 이후 해당 없다. `lockWaitFloor`는 0.0.1 공개 API 호환을 위해 빌더에 유지한다([ADR-0023](0023-public-api-breaking-changes-require-approval.md)).

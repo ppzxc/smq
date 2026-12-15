@@ -574,6 +574,25 @@ abstract class StorageContractClockTest {
         Assertions.assertEquals(id, assertionValue2Argument2, "Message ID should match the expected value.");
     }
 
+    @Test
+    @DisplayName("연장은 lock 안에서 시각을 읽는다")
+    void extensionReadsTheTimestampWithinTheLock() throws ExecutionException, InterruptedException, TimeoutException {
+        final MessageId id;
+        final PullResult pulled;
+        final Extended extended;
+        this.storage.declare("q", QueueOptions.defaults());
+        id = this.storage
+                .publish("q", List.of(message(1)), InstantSource.fixed(T0))
+                .getFirst();
+        pulled = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
+        extended = this.afterLockWait(
+                clock -> this.storage.extend(requireNonNull(pulled.token()), List.of(id), LEASE, clock));
+        Assertions.assertEquals(
+                T0.plusSeconds(60L).plus(LEASE),
+                extended.leaseDeadline(),
+                "Lease deadline should match the expected value.");
+    }
+
     private <T> T afterLockWait(final Function<InstantSource, T> operation)
             throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;

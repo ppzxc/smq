@@ -205,6 +205,24 @@ class PolicyExceptionsTest {
     }
 
     @Test
+    fun verifierScopesDoNotCoverOtherSourceSetsOrRules() {
+        val registry = Registry(
+            emptyList(),
+            listOf(Scoped("test", approval("PMD.CloseResource"))),
+            emptyList(),
+            emptyList(),
+        )
+        val found = setOf(
+            Found("src/main/java/A.java", "main", "A#a", "PMD.CloseResource"),
+            Found("src/test/java/T.java", "test", "T#t", "PMD.UnusedAssignment"),
+        )
+        val text = PolicyVerifier.verify(registry, found, today, sources).joinToString("\n")
+        assertTrue("src/main/java/A.java A#a PMD.CloseResource: suppression has no entry" in text, text)
+        assertTrue("src/test/java/T.java T#t PMD.UnusedAssignment: suppression has no entry" in text, text)
+        assertTrue("already covered by a scoped exception" !in text, text)
+    }
+
+    @Test
     fun verifierRejectsExpiredFarAndMalformedApprovals() {
         fun problems(review: String, by: String = "owner", reason: String = "why") = PolicyVerifier.verify(
             Registry(listOf(Entry("a", "A", approval("PMD.X", review, by, reason))), emptyList(), emptyList(), emptyList()),
@@ -316,5 +334,126 @@ class PolicyExceptionsTest {
         val matches = SpotBugsFilterParser.parse(filterFile, problems, TEST_SOURCE_SET)
         assertEquals(setOf(SpotBugsMatch("p.C", "", "B", TEST_SOURCE_SET)), matches)
         assertTrue(problems.isEmpty(), problems.toString())
+    }
+
+    @Test
+    fun configScannerFindsPmdQodanaCompilerAndTrivySuppressions(@TempDir dir: File) {
+        val pmd = File(dir, "should.xml").apply {
+            writeText(
+                """
+                <ruleset>
+                  <rule ref="category/java/design.xml/CyclomaticComplexity">
+                    <properties><property name="violationSuppressXPath" value="." /></properties>
+                  </rule>
+                  <rule ref="category/java/codestyle.xml"><exclude name="CommentRequired" /></rule>
+                </ruleset>
+                """.trimIndent(),
+            )
+        }
+        val qodana = File(dir, "qodana.yaml").apply {
+            writeText(
+                """
+                exclude:
+                  - name: All
+                    paths:
+                      - build-logic/build/generated-sources
+                """.trimIndent(),
+            )
+        }
+        val compiler = File(dir, "checks.cfg").apply { writeText("-Xep:NullAway:OFF\n") }
+        val trivy = File(dir, ".trivyignore.yaml").apply {
+            writeText(
+                """
+                - id: CVE-1
+                  paths:
+                    - "usr/lib/example"
+                  expired_at: 2027-01-01
+                  statement: "Rationale: test; Approved by: @owner"
+                """.trimIndent(),
+            )
+        }
+        val scan = ConfigSuppressionScanner.scan(
+            mapOf(
+                "config/pmd/should.xml" to pmd,
+                "config/qodana/qodana.yaml" to qodana,
+                "config/errorprone/checks.cfg" to compiler,
+                ".trivyignore.yaml" to trivy,
+            ),
+            today,
+        )
+        assertEquals(
+            setOf(
+                ConfigSuppression("config/pmd/should.xml", "PMD.CyclomaticComplexity:violationSuppressXPath"),
+                ConfigSuppression("config/pmd/should.xml", "PMD.CommentRequired:exclude"),
+                ConfigSuppression("config/qodana/qodana.yaml", "Qodana.All:build-logic/build/generated-sources"),
+                ConfigSuppression("config/errorprone/checks.cfg", "ErrorProne.NullAway:OFF"),
+                ConfigSuppression(".trivyignore.yaml", "Trivy.CVE-1"),
+            ),
+            scan.found,
+        )
+        assertEquals(emptyList(), scan.problems)
+    }
+
+    @Test
+    fun configScannerRejectsIncompleteOrExpiredTrivyEntries(@TempDir dir: File) {
+        val trivy = File(dir, ".trivyignore.yaml").apply {
+            writeText(
+                """
+                - id: CVE-2
+                  expired_at: 2026-01-01
+                - id: CVE-3
+                  expired_at: soon
+                - expired_at: 2027-01-01
+                """.trimIndent(),
+            )
+        }
+        val scan = ConfigSuppressionScanner.scan(mapOf(".trivyignore.yaml" to trivy), today)
+        val text = scan.problems.joinToString("\n")
+        assertTrue("Trivy.CVE-2 expired_at 2026-01-01 has expired" in text, text)
+        assertTrue("Trivy.CVE-2 needs a statement" in text, text)
+        assertTrue("Trivy ignore entry needs an id" in text, text)
+        assertTrue("Trivy.CVE-3 expired_at 'soon' is not an ISO-8601 date" in text, text)
+    }
+
+    @Test
+    fun verifierMatchesConfigSuppressionsAgainstRegistry() {
+        val registered = ConfigSuppression("config/pmd/should.xml", "PMD.X:exclude")
+        val registry = Registry(
+            emptyList(),
+            emptyList(),
+            emptyList(),
+            emptyList(),
+            listOf(ConfigEntry(registered.path, registered.rule, approval("PMD.X:exclude"))),
+        )
+        assertEquals(
+            emptyList(),
+            PolicyVerifier.verify(registry, emptySet(), today, sources, configFound = setOf(registered)),
+        )
+        val text = PolicyVerifier.verify(
+            registry,
+            emptySet(),
+            today,
+            sources,
+            configFound = setOf(ConfigSuppression("config/qodana/qodana.yaml", "Qodana.All:generated")),
+        ).joinToString("\n")
+        assertTrue("config config/qodana/qodana.yaml Qodana.All:generated: suppression has no entry" in text, text)
+        assertTrue("orphan config entry config/pmd/should.xml PMD.X:exclude" in text, text)
+    }
+
+    @Test
+    fun parserReadsConfigEntries() {
+        val file = File.createTempFile("policy", ".xml").apply {
+            writeText(
+                """
+                <policyExceptions>
+                  <config path="config/pmd/should.xml" rule="PMD.X:exclude" approvedBy="o" reviewBy="2027-01-01">reason</config>
+                </policyExceptions>
+                """.trimIndent(),
+            )
+        }
+        val config = PolicyRegistryParser.parse(file).config.single()
+        assertEquals("config/pmd/should.xml", config.path)
+        assertEquals("PMD.X:exclude", config.rule)
+        assertEquals("reason", config.approval.reason)
     }
 }

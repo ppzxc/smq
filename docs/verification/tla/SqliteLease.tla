@@ -9,7 +9,7 @@
 (* sentinel NULL and every comparison with NULL is FALSE, as in SQL.       *)
 (*                                                                         *)
 (* Mapping to code: see the verify skill's coverage table                  *)
-(* (.claude/skills/verify-sqlite-lease/SKILL.md).                          *)
+(* (.agents/skills/verify-sqlite-lease/SKILL.md).                          *)
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets
 

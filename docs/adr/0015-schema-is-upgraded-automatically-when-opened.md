@@ -1,13 +1,35 @@
+---
+status: accepted
+date: 2026-11-05
+decision-makers: ppzxc
+---
+
 # SQLite 스키마는 열 때 자동으로 업그레이드한다
 
-[ADR 0004](0004-schema-auto-upgrade-with-per-transaction-version-check.md)를 대체한다.
+## Context and Problem Statement
 
-SQLite 파일은 smq 전용이다. `PRAGMA application_id`에 smq 고유 상수를, `PRAGMA user_version`에 라이브러리 버전과 따로 두는 스키마 버전 정수를 기록한다. 열 때 버전이 낮으면 `BEGIN IMMEDIATE` 트랜잭션 하나 안에서 버전을 다시 읽고 자동으로 업그레이드한다. 버전이 더 높거나 smq 파일이 아니면 `IncompatibleStorageException`으로 거부한다. 이 규칙은 스키마를 저장소 구현 내부에서 다룬다는 전제 위에 있어서, SPI에는 연산을 추가하지 않는다.
+SQLite 파일은 smq 전용이다. 스키마가 바뀌어도 별도 절차 없이 열 수 있어야 하고, 다른 파일이나 더 새로운 스키마는 거부해야 한다. ADR-0004는 다중 프로세스 공유를 보고 트랜잭션마다 버전을 확인했지만, ADR-0012가 한 JVM만 열게 하면서 전제가 사라졌다.
 
-버전은 열 때 한 번만 확인한다. 한 JVM만 파일을 열 수 있으므로(ADR-0012) 실행 중에 다른 프로세스가 스키마를 올릴 수 없고, 트랜잭션마다 다시 읽을 이유가 없다. 이 보장은 모든 열기가 락 파일과 `EXCLUSIVE`를 따른다는 데 기댄다. 닫혀 있는 사이에 다른 도구가 스키마를 바꿔도 다음 열기의 판정이 잡는다. ADR-0004는 여러 프로세스가 파일을 공유한다고 보고 트랜잭션마다 확인해 옛 프로세스를 멈추게 했으나, 그 전제는 ADR-0012로 사라졌고 확인과 영구 실패 상태는 #126에서 코드까지 걷어 냈다.
+## Considered Options
 
-## 검토한 대안
+* `application_id`/`user_version`을 쓰고 열 때 자동 업그레이드
+* 명시적 업그레이드 명령이나 빌더 옵션 요구
+* `smq_meta` 테이블에 버전 기록
+* 트랜잭션마다 버전 확인
 
-- **명시적 업그레이드(기각)**: 빌더 옵션이나 별도 진입점을 써야만 업그레이드하고, 없으면 거부한다. 임베디드 라이브러리 사용자가 배포 절차를 하나 더 알아야 한다.
-- **`smq_meta` 테이블에 버전을 기록(기각)**: PostgreSQL과 모양이 비슷해지지만, 파일이 smq 전용이라 헤더 필드를 앱과 나눠 쓸 일이 없다. 헤더 필드는 테이블 없이 읽을 수 있고 트랜잭션과 함께 원자적으로 바뀐다.
-- **트랜잭션마다 확인(기각)**: 한 JVM 전용이라 필요 없다.
+## Decision Outcome
+
+We chose option "`application_id`/`user_version`을 쓰고 열 때 자동 업그레이드", because 사용자가 절차를 하나 더 알 필요가 없고 헤더 필드는 트랜잭션과 함께 원자적으로 바뀌기 때문이다. `application_id`에 smq 상수를, `user_version`에 스키마 버전을 두고, 낮으면 `BEGIN IMMEDIATE` 안에서 다시 읽고 올린다. 높거나 smq 파일이 아니면 `IncompatibleStorageException`으로 거부하고, 버전은 열 때 한 번만 확인한다.
+
+### Consequences
+
+* Good, because 업그레이드가 한 트랜잭션에서 끝나 실패하면 롤백되고 트랜잭션마다 버전을 읽는 비용과 옛 프로세스 영구 실패 상태가 사라졌다.
+* Bad, because 새 스키마 파일은 옛 라이브러리가 열 수 없고, 닫혀 있는 동안 외부 도구가 바꾼 스키마는 다음 열기에서야 잡힌다. 실행 중 안전은 락 파일과 `EXCLUSIVE`에 기댄다.
+
+### Confirmation
+
+`SqliteSchemaTest`가 v1→v2 업그레이드, 실패 롤백, 높은 버전·다른 표식·비-SQLite 파일 거부를 확인한다. `SqliteSchemaModuleTest`가 헤더 표식과 단일 트랜잭션 업그레이드를 확인한다.
+
+## More Information
+
+이 결정은 [ADR-0004](0004-schema-auto-upgrade-with-per-transaction-version-check.md)를 대체한다. 트랜잭션마다의 버전 확인과 영구 실패 상태는 #126에서 제거했고, 열 때 판정·업그레이드·거부 규칙은 유지한다.

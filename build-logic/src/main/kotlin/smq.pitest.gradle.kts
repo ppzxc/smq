@@ -37,8 +37,8 @@ val pitAreas = mapOf(
         setOf("io.github.ppzxc.smq.storage.memory.*"),
         setOf(
             "io.github.ppzxc.smq.storage.StorageContractMemoryTest",
-            "io.github.ppzxc.smq.InMemorySmqTest",
-            "io.github.ppzxc.smq.SmqConformanceTest",
+            "io.github.ppzxc.smq.storage.*MemoryTest",
+            "io.github.ppzxc.smq.InMemorySmq*Test",
         ),
         95,
     ),
@@ -58,7 +58,9 @@ val pitAreas = mapOf(
             "io.github.ppzxc.smq.DefaultQueueTest",
             "io.github.ppzxc.smq.PullWaiterTest",
             "io.github.ppzxc.smq.InMemorySmqTest",
-            "io.github.ppzxc.smq.SmqConformanceTest",
+            "io.github.ppzxc.smq.*Queue*Test",
+            "io.github.ppzxc.smq.*Pull*Test",
+            "io.github.ppzxc.smq.*Settle*Test",
         ),
         88,
     ),
@@ -69,6 +71,39 @@ val pitAreas = mapOf(
     ),
 )
 val pitArea = pitAreas.getValue(providers.gradleProperty("pitArea").orElse("memory").get())
+
+val validatePitTargets = tasks.register("validatePitTargets") {
+    group = "verification"
+    description = "Checks that literal PIT target classes and tests exist."
+    val mainRoots = sourceSets["main"].allJava.srcDirs
+    val testRoots = sourceSets["test"].allJava.srcDirs
+    inputs.files(mainRoots, testRoots)
+    doLast {
+        fun classNames(roots: Set<File>) =
+            roots.flatMap { root ->
+                root.walkTopDown()
+                    .filter { it.isFile && it.extension == "java" && it.name != "package-info.java" }
+                    .map { it.relativeTo(root).path.removeSuffix(".java").replace(File.separatorChar, '.') }
+                    .toList()
+            }.toSet()
+        val known = classNames(mainRoots) + classNames(testRoots)
+        val missing = pitAreas.values
+            .flatMap { it.classes + it.tests }
+            .filterNot { it.contains('*') || it in known }
+            .toSortedSet()
+        if (missing.isNotEmpty()) {
+            throw GradleException("PIT targets without a source file: ${missing.joinToString()}")
+        }
+    }
+}
+
+tasks.named("check") {
+    dependsOn(validatePitTargets)
+}
+
+tasks.named("pitest") {
+    dependsOn(validatePitTargets)
+}
 
 pitest {
     pitestVersion = "1.30.2"

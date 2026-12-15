@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
@@ -184,6 +185,24 @@ class SqliteSnapshotTest {
             Assertions.assertEquals(
                     "orders", scalar(c, "SELECT name FROM queue"), "Scalar should match the expected value.");
         }
+    }
+
+    @Test
+    @DisplayName("POSIX에서 스냅샷 파일 권한은 소유자 읽기쓰기만이다")
+    void snapshotHasOwnerOnlyPermissionsOnPosix() throws IOException {
+        final Path target;
+        if (!this.dir.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+            Assumptions.abort("POSIX file permissions are not supported");
+        }
+        target = this.dir.resolve("snap.db");
+        try (Smq smq = this.open()) {
+            smq.declare("orders", QueueOptions.defaults()).publish(msg("a"));
+            smq.snapshot(target);
+        }
+        Assertions.assertEquals(
+                PosixFilePermissions.fromString("rw-------"),
+                Files.getPosixFilePermissions(target),
+                "POSIX permissions should match the expected value.");
     }
 
     private static Path symlink(final Path link, final Path target) {

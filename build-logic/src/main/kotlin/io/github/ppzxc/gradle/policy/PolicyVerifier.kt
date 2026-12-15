@@ -13,6 +13,7 @@ object PolicyVerifier {
         today: LocalDate,
         sourceSets: Set<String>,
         spotbugsMatches: Set<SpotBugsMatch> = emptySet(),
+        configFound: Set<ConfigSuppression> = emptySet(),
     ): List<String> {
         val problems = registry.problems.toMutableList()
         registry.entries.forEach { problems += checkApproval("entry ${it.path} ${it.member}", it.approval, today) }
@@ -27,6 +28,11 @@ object PolicyVerifier {
             problems += checkApproval(label, it.approval, today)
             if (it.sourceSet !in sourceSets) problems += "$label: unknown sourceSet '${it.sourceSet}', expected one of $sourceSets"
         }
+        registry.config.forEach {
+            val label = "config ${it.path} ${it.rule}"
+            problems += checkApproval(label, it.approval, today)
+            if (it.path.isBlank()) problems += "$label: path is required"
+        }
         problems += verifySpotBugs(registry.spotbugs, spotbugsMatches)
         registry.entries.groupBy { Triple(it.path, it.member, it.approval.rule) }
             .filterValues { it.size > 1 }
@@ -34,6 +40,20 @@ object PolicyVerifier {
         registry.scoped.groupBy { it.sourceSet to it.approval.rule }
             .filterValues { it.size > 1 }
             .keys.forEach { problems += "duplicate scoped ${it.first} ${it.second}" }
+        registry.config.groupBy { it.path to it.rule }
+            .filterValues { it.size > 1 }
+            .keys.forEach { problems += "duplicate config ${it.first} ${it.second}" }
+
+        val configKeys = registry.config.map { it.path to it.rule }.toSet()
+        for (suppression in configFound) {
+            val label = "config ${suppression.path} ${suppression.rule}"
+            if (suppression.path to suppression.rule !in configKeys) {
+                problems += "$label: suppression has no entry in the policy exception registry"
+            }
+        }
+        val foundConfigKeys = configFound.map { it.path to it.rule }.toSet()
+        configKeys.filter { it !in foundConfigKeys }
+            .forEach { problems += "orphan config entry ${it.first} ${it.second}: no matching suppression" }
 
         val scopedKeys = registry.scoped.map { it.sourceSet to it.approval.rule }.toSet()
         val entryKeys = registry.entries.map { Triple(it.path, it.member, it.approval.rule) }.toSet()

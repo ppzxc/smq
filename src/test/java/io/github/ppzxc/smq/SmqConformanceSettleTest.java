@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.ppzxc.smq.storage.Disposition;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -251,6 +252,27 @@ abstract class SmqConformanceSettleTest extends SmqConformanceFixture {
         c = q.pull(2, Duration.ZERO);
         q.settle(c.settle().ack(ids.get(0)).build());
         assertEquals(new QueueCounts(0L, 1L, 0L), q.counts(), "Counts should match the expected value.");
+    }
+
+    @Test
+    @DisplayName("같은 청크에서 새로 만든 정산은 이미 정산한 id를 STALE로 보고 새 NACK과 나머지 ACK을 적용한다")
+    void freshSettlementFromTheSameChunkReportsTheAlreadySettledIdAsStale() throws InterruptedException {
+        final Queue q;
+        final List<MessageId> ids;
+        final Chunk c;
+        final Outcomes r;
+        q = this.open().declare("q", QueueOptions.defaults());
+        ids = q.publish(List.of(msg("a"), msg("b"), msg("c")));
+        c = q.pull(3, Duration.ZERO);
+        q.settle(c.settle().ack(ids.get(0)).build());
+        r = q.settle(c.settle().nack(ids.get(1)).ackRest());
+        assertEquals(
+                Map.of(
+                        ids.get(0), Outcome.STALE,
+                        ids.get(1), Outcome.OK,
+                        ids.get(2), Outcome.OK),
+                r.byMessage(),
+                "Outcomes should match the expected value.");
     }
 
     @Test

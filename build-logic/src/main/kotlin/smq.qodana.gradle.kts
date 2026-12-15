@@ -9,7 +9,7 @@ plugins {
 val qodanaProject = layout.buildDirectory.dir("qodana/project")
 val stageQodanaProject = tasks.register<Sync>("stageQodanaProject") {
     from(projectDir) {
-        exclude(".git/**", ".idea/**", ".qodana/**", ".vscode/**", ".claude/**", "out/**")
+        exclude(".git/**", ".idea/**", ".qodana/**", ".vscode/**", ".agents/**", "out/**")
         exclude("**/build/**", "**/.gradle/**", "**/.kotlin/**")
     }
     into(qodanaProject)

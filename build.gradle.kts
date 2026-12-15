@@ -28,6 +28,7 @@ dependencies {
     compileOnlyApi(libs.jspecify)
 
     testCompileOnly(libs.jspecify)
+    testRuntimeOnly(libs.jspecify)
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("org.eclipse.jdt:org.eclipse.jdt.core:3.47.0")

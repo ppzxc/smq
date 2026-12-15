@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: release
@@ -133,7 +134,24 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      - name: 공개 API 깨뜨림 승인 확인
+        id: api-break
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if .github/scripts/api-break-approved.sh; then
+            echo "approved=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "approved=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: 공개 API 호환성 확인
+        if: steps.api-break.outputs.approved != 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

@@ -7,28 +7,47 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.ppzxc.smq.MessageId;
 import io.github.ppzxc.smq.QueueOptions;
 import io.github.ppzxc.smq.storage.Disposition.Kind;
+import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.InstantSource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 @Order(1)
-class StorageContractMemoryTest extends StorageContractTest {
+class StorageContractMemoryTest {
 
-    @Override
-    StorageFactory factory() {
-        return StorageFactory.MEMORY;
+    static final Instant T0 = Instant.parse("2026-01-01T00:00:00Z");
+
+    static final Duration LEASE = Duration.ofSeconds(10L);
+
+    @TempDir
+    Path dir;
+
+    Storage storage;
+
+    @BeforeEach
+    void openStorage() {
+        this.storage = StorageFactory.MEMORY.open(this.dir);
+    }
+
+    @AfterEach
+    void closeStorage() {
+        this.storage.close();
     }
 
     @Test
     @DisplayName("모든 연산은 끝나면 lock을 놓는다")
-    void everyOperationReleasesTheLockWhenItReturns() throws Exception {
+    void everyOperationReleasesTheLockWhenItReturns() throws InterruptedException {
         final var clock = InstantSource.fixed(T0);
         final var leaked = new ArrayList<String>();
         final LeaseToken token;
@@ -45,7 +64,7 @@ class StorageContractMemoryTest extends StorageContractTest {
         this.recordIfLocked(leaked, "options");
         storage.counts("q");
         this.recordIfLocked(leaked, "counts");
-        id = storage.publish("q", List.of(new NewMessage(new byte[] {1}, Map.of())), clock)
+        id = storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), clock)
                 .getFirst();
         this.recordIfLocked(leaked, "publish");
         token = requireNonNull(storage.pull("q", 1, LEASE, clock).token());
@@ -76,7 +95,7 @@ class StorageContractMemoryTest extends StorageContractTest {
 
     @Test
     @DisplayName("변경 힌트는 wake하면 기다리던 스레드를 즉시 깨운다")
-    void whenAChangeHintIsWokenItImmediatelyWakesTheWaitingThread() throws Exception {
+    void whenAChangeHintIsWokenItImmediatelyWakesTheWaitingThread() throws InterruptedException {
         final ChangeHint hint;
         final long seen;
         hint = storage.changeHint().orElseThrow();
@@ -97,7 +116,7 @@ class StorageContractMemoryTest extends StorageContractTest {
 
     @Test
     @DisplayName("힌트는 이미 바뀐 버전을 보고 기다리면 바로 돌아온다")
-    void theHintIsThatIfYouSeeTheAlreadyChangedVersionAndWaitItWillReturnImmediately() throws Exception {
+    void theHintIsThatIfYouSeeTheAlreadyChangedVersionAndWaitItWillReturnImmediately() throws InterruptedException {
         final ChangeHint hint;
         final long seen;
         final long start;

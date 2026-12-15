@@ -1,7 +1,12 @@
 package io.github.ppzxc.smq;
 
+import static io.github.ppzxc.smq.CallResults.captureThrowable;
+import static io.github.ppzxc.smq.CallResults.evaluate;
+import static io.github.ppzxc.smq.CallResults.evaluatePmdArgument;
+import static io.github.ppzxc.smq.TypeCasts.requireType;
 import static java.util.Objects.requireNonNull;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -9,12 +14,10 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
-import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 
 class SqliteSingleProcessLockTest {
@@ -34,7 +37,7 @@ class SqliteSingleProcessLockTest {
             final var assertionValue4 = captureThrowable(() -> Smq.sqlite(db).open());
             Assertions.assertInstanceOf(
                     StorageLockedException.class, assertionValue4, "Open should throw StorageLockedException.");
-            e = (StorageLockedException) (StorageLockedException) assertionValue4;
+            e = requireType(assertionValue4, StorageLockedException.class);
             final var assertionValue3Argument1 = requireNonNull(e.getMessage()).contains(db.toString());
             evaluatePmdArgument(assertionValue3Argument1);
             final var assertionValue3Argument2 = e.getMessage();
@@ -56,7 +59,7 @@ class SqliteSingleProcessLockTest {
             final StorageLockedException e;
             evaluatePmdArgument(first);
             final var assertionValue4 = captureThrowable(() -> Smq.sqlite(db).open());
-            e = (StorageLockedException) (StorageLockedException) assertionValue4;
+            e = requireType(assertionValue4, StorageLockedException.class);
             final var assertionValue3Argument1 = requireNonNull(e.getMessage()).contains(db.toString());
             final var assertionValue3Argument2 = e.getMessage();
             Assertions.assertTrue(assertionValue3Argument1, assertionValue3Argument2);
@@ -77,7 +80,7 @@ class SqliteSingleProcessLockTest {
             final StorageLockedException e;
             evaluatePmdArgument(first);
             final var assertionValue4 = captureThrowable(() -> Smq.sqlite(db).open());
-            e = (StorageLockedException) (StorageLockedException) assertionValue4;
+            e = requireType(assertionValue4, StorageLockedException.class);
             final var assertionValue3Argument1 = requireNonNull(e.getMessage()).contains(db.toString());
             evaluatePmdArgument(assertionValue3Argument1);
             final var assertionValue3Argument2 = e.getMessage();
@@ -97,7 +100,7 @@ class SqliteSingleProcessLockTest {
         try (Smq first = Smq.sqlite(db).open()) {
             final StorageLockedException e;
             final var assertionValue4 = captureThrowable(() -> Smq.sqlite(db).open());
-            e = (StorageLockedException) (StorageLockedException) assertionValue4;
+            e = requireType(assertionValue4, StorageLockedException.class);
             final var assertionValue3Argument1 = requireNonNull(e.getMessage()).contains(db.toString());
             evaluatePmdArgument(assertionValue3Argument1);
             final var assertionValue3Argument2 = e.getMessage();
@@ -157,7 +160,8 @@ class SqliteSingleProcessLockTest {
     @Test
     @Timeout(20L)
     @DisplayName("외부 도구가 DB를 쥐고 있으면 기다리지 않고 즉시 StorageLockedException이다 — check 1")
-    void ifAnExternalToolHoldsTheDBAStorageLockedExceptionIsThrownImmediatelyWithoutWaitingCheck1() throws Exception {
+    void ifAnExternalToolHoldsTheDBAStorageLockedExceptionIsThrownImmediatelyWithoutWaitingCheck1()
+            throws SQLException {
         final Path db;
         db = this.dir.resolve("smq.db");
         try (Smq smq = Smq.sqlite(db).open()) {
@@ -177,7 +181,8 @@ class SqliteSingleProcessLockTest {
     @Test
     @Timeout(20L)
     @DisplayName("외부 도구가 DB를 쥐고 있으면 기다리지 않고 즉시 StorageLockedException이다 — check 2")
-    void ifAnExternalToolHoldsTheDBAStorageLockedExceptionIsThrownImmediatelyWithoutWaitingCheck2() throws Exception {
+    void ifAnExternalToolHoldsTheDBAStorageLockedExceptionIsThrownImmediatelyWithoutWaitingCheck2()
+            throws SQLException {
         final Path db;
         db = this.dir.resolve("smq.db");
         try (Smq smqResource = Smq.sqlite(db).open()) {
@@ -200,7 +205,8 @@ class SqliteSingleProcessLockTest {
     @Test
     @Timeout(20L)
     @DisplayName("외부 도구가 DB를 쥐고 있으면 기다리지 않고 즉시 StorageLockedException이다 — check 3")
-    void ifAnExternalToolHoldsTheDBAStorageLockedExceptionIsThrownImmediatelyWithoutWaitingCheck3() throws Exception {
+    void ifAnExternalToolHoldsTheDBAStorageLockedExceptionIsThrownImmediatelyWithoutWaitingCheck3()
+            throws SQLException {
         final Path db;
         db = this.dir.resolve("smq.db");
         try (Smq smqResource = Smq.sqlite(db).open()) {
@@ -222,7 +228,7 @@ class SqliteSingleProcessLockTest {
 
     @Test
     @DisplayName("smq가 열려 있는 동안 외부 연결은 읽을 수 없다")
-    void externalConnectionsCannotBeReadWhileTheSmqIsOpen() throws Exception {
+    void externalConnectionsCannotBeReadWhileTheSmqIsOpen() throws SQLException {
         final Path db;
         db = this.dir.resolve("smq.db");
         try (Smq smq = Smq.sqlite(db).open()) {
@@ -240,7 +246,7 @@ class SqliteSingleProcessLockTest {
 
     @Test
     @DisplayName("이전 다중 프로세스 사용이 남긴 shm 파일이 있어도 열린다")
-    void itOpensEvenIfThereIsAnShmFileLeftByPreviousMultiProcessUsage() throws Exception {
+    void itOpensEvenIfThereIsAnShmFileLeftByPreviousMultiProcessUsage() throws IOException {
         final Path db;
         db = this.dir.resolve("smq.db");
         try (Smq smq = Smq.sqlite(db).open()) {
@@ -261,7 +267,7 @@ class SqliteSingleProcessLockTest {
         final var assertionValue2 = captureThrowable(() -> Smq.sqlite(db).open());
         Assertions.assertInstanceOf(
                 SmqStorageException.class, assertionValue2, "Open should throw SmqStorageException.");
-        e = (SmqStorageException) (SmqStorageException) assertionValue2;
+        e = requireType(assertionValue2, SmqStorageException.class);
         final var assertionValue1Argument1 = requireNonNull(e.getMessage()).contains(db + ".lock");
         evaluatePmdArgument(assertionValue1Argument1);
         final var assertionValue1Argument2 = e.getMessage();
@@ -275,7 +281,7 @@ class SqliteSingleProcessLockTest {
         final SmqStorageException e;
         db = this.dir.resolve("없는_디렉터리").resolve("smq.db");
         final var assertionValue2 = captureThrowable(() -> Smq.sqlite(db).open());
-        e = (SmqStorageException) (SmqStorageException) assertionValue2;
+        e = requireType(assertionValue2, SmqStorageException.class);
         final var assertionValue1Argument1 = requireNonNull(e.getMessage()).contains(db + ".lock");
         final var assertionValue1Argument2 = e.getMessage();
         Assertions.assertTrue(assertionValue1Argument1, assertionValue1Argument2);
@@ -285,7 +291,7 @@ class SqliteSingleProcessLockTest {
     @DisplayName("스키마 판정이 거부해도 BUSY로 오인하지 않고 락을 풀어 다시 열어도 같은 거부다 — check 1")
     void
             evenIfTheSchemaDeterminationIsRejectedItIsNotMistakenlyIdentifiedAsBUSYAndEvenIfTheLockIsReleasedAndReopenedTheSameRejectionOccursCheck1()
-                    throws Exception {
+                    throws SQLException {
         final Path newer;
         final Path foreign;
         newer = this.dir.resolve("newer.db");
@@ -312,7 +318,7 @@ class SqliteSingleProcessLockTest {
     @DisplayName("스키마 판정이 거부해도 BUSY로 오인하지 않고 락을 풀어 다시 열어도 같은 거부다 — check 2")
     void
             evenIfTheSchemaDeterminationIsRejectedItIsNotMistakenlyIdentifiedAsBUSYAndEvenIfTheLockIsReleasedAndReopenedTheSameRejectionOccursCheck2()
-                    throws Exception {
+                    throws SQLException {
         final Path newer;
         final Path foreign;
         newer = this.dir.resolve("newer.db");
@@ -335,17 +341,5 @@ class SqliteSingleProcessLockTest {
                 Assertions.assertInstanceOf(IncompatibleStorageException.class, assertionValue2, db.toString());
             }
         }
-    }
-
-    private static Throwable captureThrowable(final Executable action) {
-        return Assertions.assertThrows(Throwable.class, action);
-    }
-
-    private static @Nullable Object evaluate(final @Nullable Object value) {
-        return value;
-    }
-
-    private static @Nullable Object evaluatePmdArgument(final @Nullable Object value) {
-        return value;
     }
 }

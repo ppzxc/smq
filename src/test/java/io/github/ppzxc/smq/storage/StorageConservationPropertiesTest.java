@@ -53,7 +53,7 @@ class StorageConservationPropertiesTest {
             storage.declare("q", QueueOptions.defaults());
             storage.publish(
                     "q",
-                    java.util.Collections.nCopies(batchSize, new NewMessage(new byte[] {1}, Map.of())),
+                    java.util.Collections.nCopies(batchSize, NewMessage.of(new byte[] {1}, Map.of())),
                     InstantSource.fixed(START));
             pulled = storage.pull("q", pullLimit, LEASE, InstantSource.fixed(START));
             assertEquals(Math.min(batchSize, pullLimit), pulled.messages().size(), "Pull limit must bound each chunk.");
@@ -68,12 +68,12 @@ class StorageConservationPropertiesTest {
     }
 
     @Property(tries = 200)
-    void commandSequencesPreserveMemoryQueueState(@ForAll("commands") final List<Command> commands) throws Exception {
+    void commandSequencesPreserveMemoryQueueState(@ForAll("commands") final List<Command> commands) {
         executeCommands(StorageFactory.MEMORY, Path.of("."), commands);
     }
 
     @Property(tries = 50)
-    void commandSequencesPreserveSqliteQueueState(@ForAll("commands") final List<Command> commands) throws Exception {
+    void commandSequencesPreserveSqliteQueueState(@ForAll("commands") final List<Command> commands) throws IOException {
         final Path directory;
         directory = Files.createTempDirectory("smq-jqwik-");
         try {
@@ -85,7 +85,7 @@ class StorageConservationPropertiesTest {
     }
 
     private static void executeCommands(
-            final StorageFactory factory, final Path directory, final List<Command> commands) throws Exception {
+            final StorageFactory factory, final Path directory, final List<Command> commands) {
         final List<MessageId> published;
         final Map<MessageId, Instant> leased;
         int acknowledged;
@@ -138,7 +138,7 @@ class StorageConservationPropertiesTest {
         delay = command.kind() == Kind.PUBLISH_DELAYED ? Duration.ofSeconds(1L) : Duration.ZERO;
         return storage.publish(
                 "q",
-                java.util.Collections.nCopies(command.amount(), new NewMessage(new byte[] {1}, Map.of(), delay)),
+                java.util.Collections.nCopies(command.amount(), NewMessage.of(new byte[] {1}, Map.of(), delay)),
                 InstantSource.fixed(now));
     }
 

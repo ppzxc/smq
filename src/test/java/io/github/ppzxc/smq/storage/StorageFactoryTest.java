@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.QueueOptions;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -24,7 +25,7 @@ class StorageFactoryTest {
 
     private static void publishOne(final Storage s) {
         s.declare("extra", QueueOptions.defaults());
-        s.publish("extra", List.of(new NewMessage(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        s.publish("extra", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
     }
 
     @Test
@@ -53,7 +54,7 @@ class StorageFactoryTest {
 
     @Test
     @DisplayName("copyV1Sample은 이미 있는 파일을 견본으로 덮어쓴다")
-    void copyv1sampleOverwritesAnExistingFileWithASample() throws Exception {
+    void copyv1sampleOverwritesAnExistingFileWithASample() throws IOException {
         final Path target;
         final long sampleSize;
         target = dir.resolve("smq.db");
@@ -65,7 +66,7 @@ class StorageFactoryTest {
 
     @Test
     @DisplayName("copyV1Sample은 견본을 다시 복사해도 크기가 같다")
-    void copyingV1SampleAgainPreservesItsSize() throws Exception {
+    void copyingV1SampleAgainPreservesItsSize() throws IOException {
         final Path target;
         final long sampleSize;
         target = dir.resolve("smq.db");

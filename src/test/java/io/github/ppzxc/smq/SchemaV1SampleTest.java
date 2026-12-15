@@ -1,22 +1,24 @@
 package io.github.ppzxc.smq;
 
+import static io.github.ppzxc.smq.CallResults.captureThrowable;
+import static io.github.ppzxc.smq.CallResults.evaluate;
+
 import io.github.ppzxc.smq.storage.StorageFactory;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -51,7 +53,7 @@ class SchemaV1SampleTest {
     @ParameterizedTest
     @MethodSource("sampleQueueOptions")
     @DisplayName("견본을 열면 큐 선언 옵션이 보존된다")
-    void samplePreservesQueueOptions(final String queueName, final QueueOptions expected) throws Exception {
+    void samplePreservesQueueOptions(final String queueName, final QueueOptions expected) {
         final MutableClock clock;
         clock = new MutableClock(T0);
 
@@ -66,8 +68,7 @@ class SchemaV1SampleTest {
     @ParameterizedTest
     @CsvSource({"v1-dead, 1, 0, 0", "v1-orders, 2, 2, 1", "v1-serial, 1, 1, 0"})
     @DisplayName("견본을 열면 큐의 상태별 개수가 보존된다")
-    void samplePreservesQueueCounts(final String queueName, final long ready, final long leased, final long delayed)
-            throws Exception {
+    void samplePreservesQueueCounts(final String queueName, final long ready, final long leased, final long delayed) {
         final MutableClock clock;
         clock = new MutableClock(T0);
 
@@ -84,7 +85,7 @@ class SchemaV1SampleTest {
     @Test
     @DisplayName("견본을 열면 메시지 id 전달 횟수 헤더가 보존되고 리스 기한에 재전달된다 — check 1")
     void whenTheSampleIsOpenedTheMessageIDForwardingCountHeaderIsPreservedAndReForwardedAtTheLeaseExpirationCheck1()
-            throws Exception {
+            throws InterruptedException, SQLException {
         final Path copy;
         final MutableClock clock;
         copy = StorageFactory.copyV1Sample(this.dir.resolve("smq.db"));
@@ -127,7 +128,7 @@ class SchemaV1SampleTest {
     @Test
     @DisplayName("견본을 열면 메시지 id 전달 횟수 헤더가 보존되고 리스 기한에 재전달된다 — check 2")
     void whenTheSampleIsOpenedTheMessageIDForwardingCountHeaderIsPreservedAndReForwardedAtTheLeaseExpirationCheck2()
-            throws Exception {
+            throws InterruptedException, SQLException {
         final Path copy;
         final MutableClock clock;
         copy = StorageFactory.copyV1Sample(this.dir.resolve("smq.db"));
@@ -171,7 +172,7 @@ class SchemaV1SampleTest {
     @Test
     @DisplayName("견본을 열면 메시지 id 전달 횟수 헤더가 보존되고 리스 기한에 재전달된다 — check 3")
     void whenTheSampleIsOpenedTheMessageIDForwardingCountHeaderIsPreservedAndReForwardedAtTheLeaseExpirationCheck3()
-            throws Exception {
+            throws InterruptedException, SQLException {
         final Path copy;
         final MutableClock clock;
         copy = StorageFactory.copyV1Sample(this.dir.resolve("smq.db"));
@@ -214,7 +215,7 @@ class SchemaV1SampleTest {
     @Test
     @DisplayName("견본을 열면 메시지 id 전달 횟수 헤더가 보존되고 리스 기한에 재전달된다 — check 4")
     void whenTheSampleIsOpenedTheMessageIDForwardingCountHeaderIsPreservedAndReForwardedAtTheLeaseExpirationCheck4()
-            throws Exception {
+            throws InterruptedException, SQLException {
         final Path copy;
         final MutableClock clock;
         copy = StorageFactory.copyV1Sample(this.dir.resolve("smq.db"));
@@ -257,7 +258,7 @@ class SchemaV1SampleTest {
     @Test
     @DisplayName("견본을 열면 메시지 id 전달 횟수 헤더가 보존되고 리스 기한에 재전달된다 — check 5")
     void whenTheSampleIsOpenedTheMessageIDForwardingCountHeaderIsPreservedAndReForwardedAtTheLeaseExpirationCheck5()
-            throws Exception {
+            throws InterruptedException, SQLException {
         final Path copy;
         final MutableClock clock;
         copy = StorageFactory.copyV1Sample(this.dir.resolve("smq.db"));
@@ -296,7 +297,7 @@ class SchemaV1SampleTest {
     @Test
     @DisplayName("견본을 열면 메시지 id 전달 횟수 헤더가 보존되고 리스 기한에 재전달된다 — check 6")
     void whenTheSampleIsOpenedTheMessageIDForwardingCountHeaderIsPreservedAndReForwardedAtTheLeaseExpirationCheck6()
-            throws Exception {
+            throws InterruptedException, SQLException {
         final Path copy;
         final MutableClock clock;
         copy = StorageFactory.copyV1Sample(this.dir.resolve("smq.db"));
@@ -335,7 +336,7 @@ class SchemaV1SampleTest {
     @Test
     @DisplayName("견본을 열면 메시지 id 전달 횟수 헤더가 보존되고 리스 기한에 재전달된다 — check 7")
     void whenTheSampleIsOpenedTheMessageIDForwardingCountHeaderIsPreservedAndReForwardedAtTheLeaseExpirationCheck7()
-            throws Exception {
+            throws InterruptedException, SQLException {
         final Path copy;
         final MutableClock clock;
         copy = StorageFactory.copyV1Sample(this.dir.resolve("smq.db"));
@@ -379,7 +380,7 @@ class SchemaV1SampleTest {
     @Test
     @DisplayName("견본을 열면 메시지 id 전달 횟수 헤더가 보존되고 리스 기한에 재전달된다 — check 8")
     void whenTheSampleIsOpenedTheMessageIDForwardingCountHeaderIsPreservedAndReForwardedAtTheLeaseExpirationCheck8()
-            throws Exception {
+            throws InterruptedException, SQLException {
         final Path copy;
         final MutableClock clock;
         copy = StorageFactory.copyV1Sample(this.dir.resolve("smq.db"));
@@ -424,7 +425,7 @@ class SchemaV1SampleTest {
     @Test
     @DisplayName("견본을 열면 메시지 id 전달 횟수 헤더가 보존되고 리스 기한에 재전달된다 — check 9")
     void whenTheSampleIsOpenedTheMessageIDForwardingCountHeaderIsPreservedAndReForwardedAtTheLeaseExpirationCheck9()
-            throws Exception {
+            throws InterruptedException, SQLException {
         final Path copy;
         final MutableClock clock;
         copy = StorageFactory.copyV1Sample(this.dir.resolve("smq.db"));
@@ -468,7 +469,7 @@ class SchemaV1SampleTest {
     @Test
     @DisplayName("견본을 열면 메시지 id 전달 횟수 헤더가 보존되고 리스 기한에 재전달된다 — check 10")
     void whenTheSampleIsOpenedTheMessageIDForwardingCountHeaderIsPreservedAndReForwardedAtTheLeaseExpirationCheck10()
-            throws Exception {
+            throws InterruptedException, SQLException {
         final Path copy;
         final MutableClock clock;
         copy = StorageFactory.copyV1Sample(this.dir.resolve("smq.db"));
@@ -513,7 +514,7 @@ class SchemaV1SampleTest {
     @Test
     @DisplayName("견본을 열면 메시지 id 전달 횟수 헤더가 보존되고 리스 기한에 재전달된다 — check 11")
     void whenTheSampleIsOpenedTheMessageIDForwardingCountHeaderIsPreservedAndReForwardedAtTheLeaseExpirationCheck11()
-            throws Exception {
+            throws InterruptedException, SQLException {
         final Path copy;
         final MutableClock clock;
         copy = StorageFactory.copyV1Sample(this.dir.resolve("smq.db"));
@@ -558,7 +559,7 @@ class SchemaV1SampleTest {
     @Test
     @DisplayName("견본을 열면 메시지 id 전달 횟수 헤더가 보존되고 리스 기한에 재전달된다 — check 12")
     void whenTheSampleIsOpenedTheMessageIDForwardingCountHeaderIsPreservedAndReForwardedAtTheLeaseExpirationCheck12()
-            throws Exception {
+            throws InterruptedException, SQLException {
         final Path copy;
         final MutableClock clock;
         copy = StorageFactory.copyV1Sample(this.dir.resolve("smq.db"));
@@ -600,7 +601,7 @@ class SchemaV1SampleTest {
     @Test
     @DisplayName("견본을 열면 메시지 id 전달 횟수 헤더가 보존되고 리스 기한에 재전달된다 — check 13")
     void whenTheSampleIsOpenedTheMessageIDForwardingCountHeaderIsPreservedAndReForwardedAtTheLeaseExpirationCheck13()
-            throws Exception {
+            throws InterruptedException, SQLException {
         final Path copy;
         final MutableClock clock;
         copy = StorageFactory.copyV1Sample(this.dir.resolve("smq.db"));
@@ -642,7 +643,7 @@ class SchemaV1SampleTest {
     @Test
     @DisplayName("견본을 열면 메시지 id 전달 횟수 헤더가 보존되고 리스 기한에 재전달된다 — check 14")
     void whenTheSampleIsOpenedTheMessageIDForwardingCountHeaderIsPreservedAndReForwardedAtTheLeaseExpirationCheck14()
-            throws Exception {
+            throws InterruptedException, SQLException {
         final Path copy;
         final MutableClock clock;
         copy = StorageFactory.copyV1Sample(this.dir.resolve("smq.db"));
@@ -683,7 +684,7 @@ class SchemaV1SampleTest {
     @Test
     @DisplayName("견본을 열면 메시지 id 전달 횟수 헤더가 보존되고 리스 기한에 재전달된다 — check 15")
     void whenTheSampleIsOpenedTheMessageIDForwardingCountHeaderIsPreservedAndReForwardedAtTheLeaseExpirationCheck15()
-            throws Exception {
+            throws InterruptedException, SQLException {
         final Path copy;
         final MutableClock clock;
         copy = StorageFactory.copyV1Sample(this.dir.resolve("smq.db"));
@@ -723,7 +724,8 @@ class SchemaV1SampleTest {
 
     @Test
     @DisplayName("견본의 dead letter 큐와 단일 활성 컨슈머 큐가 그대로 동작한다 — check 1")
-    void theDeadLetterQueueOfTheSampleAndTheSingleActiveConsumerQueueOperateAsTheyAreCheck1() throws Exception {
+    void theDeadLetterQueueOfTheSampleAndTheSingleActiveConsumerQueueOperateAsTheyAreCheck1()
+            throws InterruptedException {
         final MutableClock clock;
         clock = new MutableClock(T0);
 
@@ -750,7 +752,8 @@ class SchemaV1SampleTest {
 
     @Test
     @DisplayName("견본의 dead letter 큐와 단일 활성 컨슈머 큐가 그대로 동작한다 — check 2")
-    void theDeadLetterQueueOfTheSampleAndTheSingleActiveConsumerQueueOperateAsTheyAreCheck2() throws Exception {
+    void theDeadLetterQueueOfTheSampleAndTheSingleActiveConsumerQueueOperateAsTheyAreCheck2()
+            throws InterruptedException {
         final MutableClock clock;
         clock = new MutableClock(T0);
 
@@ -775,7 +778,8 @@ class SchemaV1SampleTest {
 
     @Test
     @DisplayName("견본의 dead letter 큐와 단일 활성 컨슈머 큐가 그대로 동작한다 — check 3")
-    void theDeadLetterQueueOfTheSampleAndTheSingleActiveConsumerQueueOperateAsTheyAreCheck3() throws Exception {
+    void theDeadLetterQueueOfTheSampleAndTheSingleActiveConsumerQueueOperateAsTheyAreCheck3()
+            throws InterruptedException {
         final MutableClock clock;
         clock = new MutableClock(T0);
 
@@ -800,7 +804,8 @@ class SchemaV1SampleTest {
 
     @Test
     @DisplayName("견본의 dead letter 큐와 단일 활성 컨슈머 큐가 그대로 동작한다 — check 4")
-    void theDeadLetterQueueOfTheSampleAndTheSingleActiveConsumerQueueOperateAsTheyAreCheck4() throws Exception {
+    void theDeadLetterQueueOfTheSampleAndTheSingleActiveConsumerQueueOperateAsTheyAreCheck4()
+            throws InterruptedException {
         final MutableClock clock;
         clock = new MutableClock(T0);
 
@@ -825,7 +830,8 @@ class SchemaV1SampleTest {
 
     @Test
     @DisplayName("견본의 dead letter 큐와 단일 활성 컨슈머 큐가 그대로 동작한다 — check 5")
-    void theDeadLetterQueueOfTheSampleAndTheSingleActiveConsumerQueueOperateAsTheyAreCheck5() throws Exception {
+    void theDeadLetterQueueOfTheSampleAndTheSingleActiveConsumerQueueOperateAsTheyAreCheck5()
+            throws InterruptedException {
         final MutableClock clock;
         clock = new MutableClock(T0);
 
@@ -848,7 +854,8 @@ class SchemaV1SampleTest {
 
     @Test
     @DisplayName("견본의 dead letter 큐와 단일 활성 컨슈머 큐가 그대로 동작한다 — check 6")
-    void theDeadLetterQueueOfTheSampleAndTheSingleActiveConsumerQueueOperateAsTheyAreCheck6() throws Exception {
+    void theDeadLetterQueueOfTheSampleAndTheSingleActiveConsumerQueueOperateAsTheyAreCheck6()
+            throws InterruptedException {
         final MutableClock clock;
         clock = new MutableClock(T0);
 
@@ -874,7 +881,8 @@ class SchemaV1SampleTest {
 
     @Test
     @DisplayName("견본의 dead letter 큐와 단일 활성 컨슈머 큐가 그대로 동작한다 — check 7")
-    void theDeadLetterQueueOfTheSampleAndTheSingleActiveConsumerQueueOperateAsTheyAreCheck7() throws Exception {
+    void theDeadLetterQueueOfTheSampleAndTheSingleActiveConsumerQueueOperateAsTheyAreCheck7()
+            throws InterruptedException {
         final MutableClock clock;
         clock = new MutableClock(T0);
 
@@ -898,7 +906,7 @@ class SchemaV1SampleTest {
 
     @Test
     @DisplayName("user version을 높인 복사본을 열면 IncompatibleStorageException이다")
-    void openingACopyWithAnIncreasedUserVersionResultsInAnIncompatibleStorageException() throws Exception {
+    void openingACopyWithAnIncreasedUserVersionResultsInAnIncompatibleStorageException() throws SQLException {
         final Path copy;
         copy = StorageFactory.copyV1Sample(this.dir.resolve("future.db"));
 
@@ -911,13 +919,5 @@ class SchemaV1SampleTest {
                 IncompatibleStorageException.class,
                 () -> Smq.sqlite(copy).open(),
                 "Open should throw IncompatibleStorageException.");
-    }
-
-    private static Throwable captureThrowable(final Executable action) {
-        return Assertions.assertThrows(Throwable.class, action);
-    }
-
-    private static @Nullable Object evaluate(final @Nullable Object value) {
-        return value;
     }
 }

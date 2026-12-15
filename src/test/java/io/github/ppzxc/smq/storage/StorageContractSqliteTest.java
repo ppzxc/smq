@@ -1,22 +1,28 @@
 package io.github.ppzxc.smq.storage;
 
+import static io.github.ppzxc.smq.CallResults.evaluatePmdArgument;
+import static io.github.ppzxc.smq.TypeCasts.requireType;
 import static java.util.Objects.requireNonNull;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.QueueOptions;
 import io.github.ppzxc.smq.Uncheck;
+import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.InstantSource;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.Parameter;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -24,10 +30,29 @@ import org.junit.jupiter.params.provider.EnumSource;
 @ParameterizedClass
 @EnumSource(Durability.class)
 @Order(1)
-class StorageContractSqliteTest extends StorageContractTest {
+class StorageContractSqliteTest {
+
+    static final Instant T0 = Instant.parse("2026-01-01T00:00:00Z");
+
+    static final Duration LEASE = Duration.ofSeconds(10L);
+
+    @TempDir
+    Path dir;
+
+    Storage storage;
 
     @Parameter
     Durability durability = Durability.POWER_LOSS;
+
+    @BeforeEach
+    void openStorage() {
+        this.storage = StorageFactory.sqliteNew(durability).open(this.dir);
+    }
+
+    @AfterEach
+    void closeStorage() {
+        this.storage.close();
+    }
 
     @Test
     @DisplayName("꺼내기 쓰기 트랜잭션은 시계를 다시 읽는다 — check 1")
@@ -35,7 +60,7 @@ class StorageContractSqliteTest extends StorageContractTest {
         final AtomicInteger reads;
         final PullResult result;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(new NewMessage(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
         reads = new AtomicInteger();
         result = storage.pull("q", 1, LEASE, () -> reads.getAndIncrement() == 0 ? T0 : T0.plusSeconds(60));
         final var assertionValue2Argument2 = reads.get();
@@ -52,7 +77,7 @@ class StorageContractSqliteTest extends StorageContractTest {
         final AtomicInteger reads;
         final PullResult result;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(new NewMessage(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
         reads = new AtomicInteger();
         result = storage.pull("q", 1, LEASE, () -> reads.getAndIncrement() == 0 ? T0 : T0.plusSeconds(60));
         final var assertionValue2Argument2 = reads.get();
@@ -63,15 +88,15 @@ class StorageContractSqliteTest extends StorageContractTest {
                 assertionValue1Argument1, assertionValue1Argument2, "Lease deadline should match the expected value.");
     }
 
-    @Override
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 1")
-    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeased() throws Exception {
+    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeased()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicReference<Throwable> failure;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(new NewMessage(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
         locked = new CountDownLatch(1);
         release = new CountDownLatch(1);
         failure = new AtomicReference<>();
@@ -88,10 +113,11 @@ class StorageContractSqliteTest extends StorageContractTest {
             puller = new Thread(() -> {
                 try {
                     storage.pull("q", 1, LEASE, InstantSource.fixed(T0), Duration.ofSeconds(30));
-                } catch (Throwable e) {
+                } catch (InterruptedException e) {
                     failure.set(e);
                 }
             });
+            puller.setUncaughtExceptionHandler((thread, error) -> failure.set(error));
             try {
                 final long deadline;
                 final InterruptedException interrupted;
@@ -106,7 +132,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 final var assertionValue5Argument1 = puller.isAlive();
                 evaluatePmdArgument(assertionValue5Argument1);
                 final var assertionValue4 = failure.get();
-                interrupted = (InterruptedException) assertionValue4;
+                interrupted = requireType(assertionValue4, InterruptedException.class);
                 final var assertionValue3Argument1 = java.util.Arrays.stream(
                                 requireNonNull(interrupted).getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
@@ -125,13 +151,13 @@ class StorageContractSqliteTest extends StorageContractTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 2")
-    @Override
-    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck2() throws Exception {
+    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck2()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicReference<Throwable> failure;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(new NewMessage(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
         locked = new CountDownLatch(1);
         release = new CountDownLatch(1);
         failure = new AtomicReference<>();
@@ -148,10 +174,11 @@ class StorageContractSqliteTest extends StorageContractTest {
             puller = new Thread(() -> {
                 try {
                     storage.pull("q", 1, LEASE, InstantSource.fixed(T0), Duration.ofSeconds(30));
-                } catch (Throwable e) {
+                } catch (InterruptedException e) {
                     failure.set(e);
                 }
             });
+            puller.setUncaughtExceptionHandler((thread, error) -> failure.set(error));
             try {
                 final long deadline;
                 final InterruptedException interrupted;
@@ -167,7 +194,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 final var assertionValue5Argument1 = puller.isAlive();
                 evaluatePmdArgument(assertionValue5Argument1);
                 final var assertionValue4 = failure.get();
-                interrupted = (InterruptedException) assertionValue4;
+                interrupted = requireType(assertionValue4, InterruptedException.class);
                 final var assertionValue3Argument1 = java.util.Arrays.stream(
                                 requireNonNull(interrupted).getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
@@ -186,13 +213,13 @@ class StorageContractSqliteTest extends StorageContractTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 3")
-    @Override
-    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck3() throws Exception {
+    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck3()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicReference<Throwable> failure;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(new NewMessage(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
         locked = new CountDownLatch(1);
         release = new CountDownLatch(1);
         failure = new AtomicReference<>();
@@ -209,10 +236,11 @@ class StorageContractSqliteTest extends StorageContractTest {
             puller = new Thread(() -> {
                 try {
                     storage.pull("q", 1, LEASE, InstantSource.fixed(T0), Duration.ofSeconds(30));
-                } catch (Throwable e) {
+                } catch (InterruptedException e) {
                     failure.set(e);
                 }
             });
+            puller.setUncaughtExceptionHandler((thread, error) -> failure.set(error));
             try {
                 final long deadline;
                 final InterruptedException interrupted;
@@ -227,7 +255,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 final var assertionValue5Argument1 = puller.isAlive();
                 assertFalse(assertionValue5Argument1, "Puller should not be alive.");
                 final var assertionValue4 = failure.get();
-                interrupted = (InterruptedException) assertionValue4;
+                interrupted = requireType(assertionValue4, InterruptedException.class);
                 final var assertionValue3Argument1 = java.util.Arrays.stream(
                                 requireNonNull(interrupted).getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
@@ -246,13 +274,13 @@ class StorageContractSqliteTest extends StorageContractTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 4")
-    @Override
-    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck4() throws Exception {
+    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck4()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicReference<Throwable> failure;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(new NewMessage(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
         locked = new CountDownLatch(1);
         release = new CountDownLatch(1);
         failure = new AtomicReference<>();
@@ -269,10 +297,11 @@ class StorageContractSqliteTest extends StorageContractTest {
             puller = new Thread(() -> {
                 try {
                     storage.pull("q", 1, LEASE, InstantSource.fixed(T0), Duration.ofSeconds(30));
-                } catch (Throwable e) {
+                } catch (InterruptedException e) {
                     failure.set(e);
                 }
             });
+            puller.setUncaughtExceptionHandler((thread, error) -> failure.set(error));
             try {
                 final long deadline;
                 final InterruptedException interrupted;
@@ -291,7 +320,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                         InterruptedException.class,
                         assertionValue4,
                         "Value should be an instance of InterruptedException.");
-                interrupted = (InterruptedException) assertionValue4;
+                interrupted = requireType(assertionValue4, InterruptedException.class);
                 final var assertionValue3Argument1 = java.util.Arrays.stream(interrupted.getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
                 evaluatePmdArgument(assertionValue3Argument1);
@@ -308,14 +337,13 @@ class StorageContractSqliteTest extends StorageContractTest {
     }
 
     @Test
-    @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 5")
-    @Override
-    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck5() throws Exception {
+    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck5()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicReference<Throwable> failure;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(new NewMessage(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
         locked = new CountDownLatch(1);
         release = new CountDownLatch(1);
         failure = new AtomicReference<>();
@@ -332,10 +360,11 @@ class StorageContractSqliteTest extends StorageContractTest {
             puller = new Thread(() -> {
                 try {
                     storage.pull("q", 1, LEASE, InstantSource.fixed(T0), Duration.ofSeconds(30));
-                } catch (Throwable e) {
+                } catch (InterruptedException e) {
                     failure.set(e);
                 }
             });
+            puller.setUncaughtExceptionHandler((thread, error) -> failure.set(error));
             try {
                 final long deadline;
                 final InterruptedException interrupted;
@@ -350,7 +379,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 final var assertionValue5Argument1 = puller.isAlive();
                 evaluatePmdArgument(assertionValue5Argument1);
                 final var assertionValue4 = failure.get();
-                interrupted = (InterruptedException) assertionValue4;
+                interrupted = requireType(assertionValue4, InterruptedException.class);
                 final var assertionValue3Argument1 = java.util.Arrays.stream(
                                 requireNonNull(interrupted).getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
@@ -369,12 +398,13 @@ class StorageContractSqliteTest extends StorageContractTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 6")
-    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck6() throws Exception {
+    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck6()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicReference<Throwable> failure;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(new NewMessage(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
         locked = new CountDownLatch(1);
         release = new CountDownLatch(1);
         failure = new AtomicReference<>();
@@ -391,10 +421,11 @@ class StorageContractSqliteTest extends StorageContractTest {
             puller = new Thread(() -> {
                 try {
                     storage.pull("q", 1, LEASE, InstantSource.fixed(T0), Duration.ofSeconds(30));
-                } catch (Throwable e) {
+                } catch (InterruptedException e) {
                     failure.set(e);
                 }
             });
+            puller.setUncaughtExceptionHandler((thread, error) -> failure.set(error));
             try {
                 final long deadline;
                 final InterruptedException interrupted;
@@ -409,7 +440,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 final var assertionValue5Argument1 = puller.isAlive();
                 evaluatePmdArgument(assertionValue5Argument1);
                 final var assertionValue4 = failure.get();
-                interrupted = (InterruptedException) assertionValue4;
+                interrupted = requireType(assertionValue4, InterruptedException.class);
                 final var assertionValue3Argument1 = java.util.Arrays.stream(
                                 requireNonNull(interrupted).getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
@@ -428,12 +459,13 @@ class StorageContractSqliteTest extends StorageContractTest {
 
     @Test
     @DisplayName("lock을 기다리는 꺼내기를 interrupt하면 리스하지 않는다 — check 7")
-    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck7() throws Exception {
+    void ifAFetchOperationWaitingForALockIsInterruptedItWillNotBeLeasedCheck7()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicReference<Throwable> failure;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(new NewMessage(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
         locked = new CountDownLatch(1);
         release = new CountDownLatch(1);
         failure = new AtomicReference<>();
@@ -450,10 +482,11 @@ class StorageContractSqliteTest extends StorageContractTest {
             puller = new Thread(() -> {
                 try {
                     storage.pull("q", 1, LEASE, InstantSource.fixed(T0), Duration.ofSeconds(30));
-                } catch (Throwable e) {
+                } catch (InterruptedException e) {
                     failure.set(e);
                 }
             });
+            puller.setUncaughtExceptionHandler((thread, error) -> failure.set(error));
             try {
                 final long deadline;
                 final InterruptedException interrupted;
@@ -468,7 +501,7 @@ class StorageContractSqliteTest extends StorageContractTest {
                 final var assertionValue5Argument1 = puller.isAlive();
                 evaluatePmdArgument(assertionValue5Argument1);
                 final var assertionValue4 = failure.get();
-                interrupted = (InterruptedException) assertionValue4;
+                interrupted = requireType(assertionValue4, InterruptedException.class);
                 final var assertionValue3Argument1 = java.util.Arrays.stream(
                                 requireNonNull(interrupted).getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
@@ -487,7 +520,8 @@ class StorageContractSqliteTest extends StorageContractTest {
 
     @Test
     @DisplayName("다음 준비 시각을 lock 대기 중 interrupt하면 예외를 전달한다 — check 1")
-    void nextReadyAtPropagatesInterruptionWhileWaitingForLock() throws Exception {
+    void nextReadyAtPropagatesInterruptionWhileWaitingForLock()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicReference<InterruptedException> failure;
@@ -540,7 +574,8 @@ class StorageContractSqliteTest extends StorageContractTest {
 
     @Test
     @DisplayName("다음 준비 시각을 lock 대기 중 interrupt하면 예외를 전달한다 — check 2")
-    void nextReadyAtPropagatesInterruptionWhileWaitingForLockCheck2() throws Exception {
+    void nextReadyAtPropagatesInterruptionWhileWaitingForLockCheck2()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicReference<InterruptedException> failure;
@@ -594,7 +629,8 @@ class StorageContractSqliteTest extends StorageContractTest {
 
     @Test
     @DisplayName("다음 준비 시각을 lock 대기 중 interrupt하면 예외를 전달한다 — check 3")
-    void nextReadyAtPropagatesInterruptionWhileWaitingForLockCheck3() throws Exception {
+    void nextReadyAtPropagatesInterruptionWhileWaitingForLockCheck3()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicReference<InterruptedException> failure;
@@ -647,7 +683,8 @@ class StorageContractSqliteTest extends StorageContractTest {
 
     @Test
     @DisplayName("다음 준비 시각을 lock 대기 중 interrupt하면 예외를 전달한다 — check 4")
-    void nextReadyAtPropagatesInterruptionWhileWaitingForLockCheck4() throws Exception {
+    void nextReadyAtPropagatesInterruptionWhileWaitingForLockCheck4()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicReference<InterruptedException> failure;
@@ -700,7 +737,8 @@ class StorageContractSqliteTest extends StorageContractTest {
 
     @Test
     @DisplayName("다음 준비 시각을 lock 대기 중 interrupt하면 예외를 전달한다 — check 5")
-    void nextReadyAtPropagatesInterruptionWhileWaitingForLockCheck5() throws Exception {
+    void nextReadyAtPropagatesInterruptionWhileWaitingForLockCheck5()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         final AtomicReference<InterruptedException> failure;
@@ -753,11 +791,12 @@ class StorageContractSqliteTest extends StorageContractTest {
 
     @Test
     @DisplayName("다음 준비 시각은 lock 대기 마감이 끝나면 비어있다 — check 1")
-    void nextReadyAtReturnsEmptyWhenLockWaitExpires() throws Exception {
+    void nextReadyAtReturnsEmptyWhenLockWaitExpires()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(new NewMessage(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
         storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
         final var assertionValue3Argument1 = storage.nextReadyAt("q", InstantSource.fixed(T0), Duration.ofSeconds(1))
                 .isPresent();
@@ -787,11 +826,12 @@ class StorageContractSqliteTest extends StorageContractTest {
 
     @Test
     @DisplayName("다음 준비 시각은 lock 대기 마감이 끝나면 비어있다 — check 2")
-    void nextReadyAtReturnsEmptyWhenLockWaitExpiresCheck2() throws Exception {
+    void nextReadyAtReturnsEmptyWhenLockWaitExpiresCheck2()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(new NewMessage(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
         storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
         final var assertionValue3Argument1 = storage.nextReadyAt("q", InstantSource.fixed(T0), Duration.ofSeconds(1))
                 .isPresent();
@@ -821,11 +861,12 @@ class StorageContractSqliteTest extends StorageContractTest {
 
     @Test
     @DisplayName("다음 준비 시각은 lock 대기 마감이 끝나면 비어있다 — check 3")
-    void nextReadyAtReturnsEmptyWhenLockWaitExpiresCheck3() throws Exception {
+    void nextReadyAtReturnsEmptyWhenLockWaitExpiresCheck3()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final CountDownLatch locked;
         final CountDownLatch release;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(new NewMessage(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
         storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
         final var assertionValue3Argument1 = storage.nextReadyAt("q", InstantSource.fixed(T0), Duration.ofSeconds(1))
                 .isPresent();
@@ -855,10 +896,10 @@ class StorageContractSqliteTest extends StorageContractTest {
 
     @Test
     @DisplayName("리스하는 동안 interrupt되어도 꺼낸 결과를 돌려준다 — check 1")
-    void evenIfInterruptedDuringTheLeaseTheRetrievedResultIsReturned() throws Exception {
+    void evenIfInterruptedDuringTheLeaseTheRetrievedResultIsReturned() throws InterruptedException {
         final AtomicInteger reads;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(new NewMessage(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
         reads = new AtomicInteger();
         try {
             final PullResult result;
@@ -882,10 +923,10 @@ class StorageContractSqliteTest extends StorageContractTest {
 
     @Test
     @DisplayName("리스하는 동안 interrupt되어도 꺼낸 결과를 돌려준다 — check 2")
-    void evenIfInterruptedDuringTheLeaseTheRetrievedResultIsReturnedCheck2() throws Exception {
+    void evenIfInterruptedDuringTheLeaseTheRetrievedResultIsReturnedCheck2() throws InterruptedException {
         final AtomicInteger reads;
         storage.declare("q", QueueOptions.defaults());
-        storage.publish("q", List.of(new NewMessage(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
+        storage.publish("q", List.of(NewMessage.of(new byte[] {1}, Map.of())), InstantSource.fixed(T0));
         reads = new AtomicInteger();
         try {
             final PullResult result;
@@ -905,14 +946,5 @@ class StorageContractSqliteTest extends StorageContractTest {
         } finally {
             Thread.interrupted();
         }
-    }
-
-    @Override
-    StorageFactory factory() {
-        return StorageFactory.sqliteNew(durability);
-    }
-
-    private static @Nullable Object evaluatePmdArgument(final @Nullable Object value) {
-        return value;
     }
 }

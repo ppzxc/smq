@@ -13,11 +13,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 
 @Order(1)
+@NullMarked
 class PullWaiterTest {
 
     private static final class RecordingHint implements ChangeHint {
@@ -46,7 +48,8 @@ class PullWaiterTest {
 
     @Test
     @DisplayName("큐별 깨움은 다른 큐에 전달되지 않고 전체 깨움은 둘 다에 전달된다")
-    void queueSpecificWakeupIsNotPropagatedToOtherQueuesWhileFullWakeupIsPropagatedToBoth() throws Exception {
+    void queueSpecificWakeupIsNotPropagatedToOtherQueuesWhileFullWakeupIsPropagatedToBoth()
+            throws InterruptedException {
         final RecordingHint first;
         final RecordingHint second;
         final PullWaiter waiter;
@@ -85,7 +88,7 @@ class PullWaiterTest {
 
     @Test
     @DisplayName("대기가 모두 끝난 큐의 신호는 지우고 다음 대기에서 새로 만든다")
-    void aQueueSignalIsDroppedWhenItsLastWaiterLeaves() throws Exception {
+    void aQueueSignalIsDroppedWhenItsLastWaiterLeaves() throws InterruptedException {
         final AtomicInteger created;
         final PullWaiter waiter;
         final long deadline;
@@ -113,7 +116,7 @@ class PullWaiterTest {
 
     @Test
     @DisplayName("남은 대기 시간에 맞춰 폴링 간격을 줄인다")
-    void pollingIntervalIsCappedByRemainingWaitWithoutSleeping() throws Exception {
+    void pollingIntervalIsCappedByRemainingWaitWithoutSleeping() throws InterruptedException {
         final AtomicLong now;
         final List<Duration> awaits;
         final ChangeHint hint;
@@ -153,7 +156,7 @@ class PullWaiterTest {
 
     @Test
     @DisplayName("기한에 정확히 도달하면 추가 꺼내기 없이 빈 결과를 돌려준다")
-    void exactDeadlineReturnsEmptyWithoutRetrying() throws Exception {
+    void exactDeadlineReturnsEmptyWithoutRetrying() throws InterruptedException {
         final AtomicLong now;
         final ChangeHint hint;
         final PullWaiter waiter;
@@ -190,7 +193,7 @@ class PullWaiterTest {
 
     @Test
     @DisplayName("빈 꺼내기 중에 온 깨움은 대기할 때 이미 다른 버전이다 — found result")
-    void wakeupDuringPullReturnsFoundResult() throws Exception {
+    void wakeupDuringPullReturnsFoundResult() throws InterruptedException {
         final RecordingHint hint;
         final PullWaiter waiter;
         final AtomicInteger calls;
@@ -213,7 +216,7 @@ class PullWaiterTest {
 
     @Test
     @DisplayName("빈 꺼내기 중에 온 깨움은 대기할 때 이미 다른 버전이다 — observed version")
-    void wakeupDuringPullIsSeenByWait() throws Exception {
+    void wakeupDuringPullIsSeenByWait() throws InterruptedException {
         final RecordingHint hint;
         final PullWaiter waiter;
         final AtomicInteger calls;
@@ -235,7 +238,7 @@ class PullWaiterTest {
 
     @Test
     @DisplayName("빈 꺼내기 중에 온 깨움은 대기할 때 이미 다른 버전이다 — new version")
-    void wakeupDuringPullChangesVersion() throws Exception {
+    void wakeupDuringPullChangesVersion() throws InterruptedException {
         final RecordingHint hint;
         final PullWaiter waiter;
         final AtomicInteger calls;
@@ -257,7 +260,7 @@ class PullWaiterTest {
 
     @Test
     @DisplayName("준비 시각이 폴링보다 가까우면 그 간격만 기다린다 — found result")
-    void readyTimeWaitReturnsFoundResult() throws Exception {
+    void readyTimeWaitReturnsFoundResult() throws InterruptedException {
         final RecordingHint hint;
         final PullWaiter waiter;
         final AtomicInteger calls;
@@ -276,7 +279,7 @@ class PullWaiterTest {
 
     @Test
     @DisplayName("준비 시각이 폴링보다 가까우면 그 간격만 기다린다 — wait duration")
-    void readyTimeUsesShorterWait() throws Exception {
+    void readyTimeUsesShorterWait() throws InterruptedException {
         final RecordingHint hint;
         final PullWaiter waiter;
         final AtomicInteger calls;
@@ -294,7 +297,7 @@ class PullWaiterTest {
 
     @Test
     @DisplayName("버전을 읽는 사이에 닫혀도 깨움을 놓치지 않고 기다리지 않는다 — empty result")
-    void closeDuringVersionReadReturnsEmpty() throws Exception {
+    void closeDuringVersionReadReturnsEmpty() throws InterruptedException {
         final RecordingHint hint;
         final PullWaiter waiter;
         final AtomicInteger reads;
@@ -313,7 +316,7 @@ class PullWaiterTest {
 
     @Test
     @DisplayName("버전을 읽는 사이에 닫혀도 깨움을 놓치지 않고 기다리지 않는다 — no wait")
-    void closeDuringVersionReadDoesNotWait() throws Exception {
+    void closeDuringVersionReadDoesNotWait() throws InterruptedException {
         final RecordingHint hint;
         final PullWaiter waiter;
         final AtomicInteger reads;
@@ -332,7 +335,7 @@ class PullWaiterTest {
     @Test
     @DisplayName("꺼내는 중에 저장소가 닫혀 예외가 나도 닫힌 상태면 빈 결과다")
     void ifTheRepositoryIsClosedDuringRetrievalAndAnExceptionOccursTheResultIsEmptyIfItIsStillClosed()
-            throws Exception {
+            throws InterruptedException {
         final PullWaiter waiter;
         final String result;
         waiter = new PullWaiter(new RecordingHint(), true);
@@ -363,7 +366,7 @@ class PullWaiterTest {
     }
 
     private static List<Duration> awaitsUntilFifthAttempt(final PullWaiter waiter, final RecordingHint hint)
-            throws Exception {
+            throws InterruptedException {
         final AtomicInteger attempts;
         attempts = new AtomicInteger();
         waiter.await(
@@ -376,7 +379,7 @@ class PullWaiterTest {
     @Test
     @DisplayName("저장소 힌트가 있으면 폴링 간격을 늘리지 않고 상한만큼 힌트를 기다린다")
     void ifThereIsAStorageHintThePollingIntervalIsNotIncreasedAndTheHintIsWaitedForUpToTheUpperLimit()
-            throws Exception {
+            throws InterruptedException {
         final RecordingHint hint;
         final List<Duration> awaits;
         hint = new RecordingHint();
@@ -394,7 +397,7 @@ class PullWaiterTest {
 
     @Test
     @DisplayName("저장소 힌트가 없으면 폴링 간격이 1ms에서 250ms까지 늘어난다")
-    void ifThereIsNoStorageHintThePollingIntervalIncreasesFrom1msTo250ms() throws Exception {
+    void ifThereIsNoStorageHintThePollingIntervalIncreasesFrom1msTo250ms() throws InterruptedException {
         final RecordingHint hint;
         final List<Duration> awaits;
         hint = new RecordingHint();
@@ -412,7 +415,7 @@ class PullWaiterTest {
 
     @Test
     @DisplayName("바로 다시 꺼내라는 표시가 없고 시간이 다했으면 한 번만 꺼내고 빈 결과다 — empty result")
-    void expiredWaitWithoutRetryReturnsEmpty() throws Exception {
+    void expiredWaitWithoutRetryReturnsEmpty() throws InterruptedException {
         final PullWaiter waiter;
         final AtomicInteger attempts;
         final String result;
@@ -432,7 +435,7 @@ class PullWaiterTest {
 
     @Test
     @DisplayName("바로 다시 꺼내라는 표시가 없고 시간이 다했으면 한 번만 꺼내고 빈 결과다 — single pull")
-    void expiredWaitWithoutRetryPullsOnce() throws Exception {
+    void expiredWaitWithoutRetryPullsOnce() throws InterruptedException {
         final PullWaiter waiter;
         final AtomicInteger attempts;
         waiter = new PullWaiter(new RecordingHint(), true);
@@ -451,7 +454,7 @@ class PullWaiterTest {
 
     @Test
     @DisplayName("바로 다시 꺼내라는 표시가 있는 동안은 힌트를 기다리지 않고 표시가 없어지면 기다린다 — found result")
-    void retryThenWaitReturnsFoundResult() throws Exception {
+    void retryThenWaitReturnsFoundResult() throws InterruptedException {
         final RecordingHint hint;
         final PullWaiter waiter;
         final AtomicInteger attempts;
@@ -475,7 +478,7 @@ class PullWaiterTest {
 
     @Test
     @DisplayName("바로 다시 꺼내라는 표시가 있는 동안은 힌트를 기다리지 않고 표시가 없어지면 기다린다 — pull count")
-    void retryThenWaitPullsUntilFound() throws Exception {
+    void retryThenWaitPullsUntilFound() throws InterruptedException {
         final RecordingHint hint;
         final PullWaiter waiter;
         final AtomicInteger attempts;
@@ -498,7 +501,7 @@ class PullWaiterTest {
 
     @Test
     @DisplayName("바로 다시 꺼내라는 표시가 있는 동안은 힌트를 기다리지 않고 표시가 없어지면 기다린다 — wait count")
-    void retryThenWaitAwaitsOnlyAfterRetryClears() throws Exception {
+    void retryThenWaitAwaitsOnlyAfterRetryClears() throws InterruptedException {
         final RecordingHint hint;
         final PullWaiter waiter;
         final AtomicInteger attempts;
@@ -521,7 +524,7 @@ class PullWaiterTest {
 
     @Test
     @DisplayName("바로 다시 꺼내라는 표시가 계속되어도 닫히면 멈춘다 — empty result")
-    void closeDuringRetriesReturnsEmpty() throws Exception {
+    void closeDuringRetriesReturnsEmpty() throws InterruptedException {
         final PullWaiter waiter;
         final AtomicInteger attempts;
         final String result;
@@ -546,7 +549,7 @@ class PullWaiterTest {
 
     @Test
     @DisplayName("바로 다시 꺼내라는 표시가 계속되어도 닫히면 멈춘다 — pull count")
-    void closeDuringRetriesStopsFurtherPulls() throws Exception {
+    void closeDuringRetriesStopsFurtherPulls() throws InterruptedException {
         final PullWaiter waiter;
         final AtomicInteger attempts;
         waiter = new PullWaiter(new RecordingHint(), true);
@@ -604,25 +607,25 @@ class PullWaiterTest {
 
     @Test
     @DisplayName("반복 꺼내기 중 interrupt하면 InterruptedException이 발생한다")
-    void interruptDuringRetriesThrows() throws Exception {
+    void interruptDuringRetriesThrows() throws InterruptedException {
         assertTrue(runInterruptedRetries().thrown(), "Interrupted retries should throw InterruptedException.");
     }
 
     @Test
     @DisplayName("interrupt된 반복 꺼내기는 세 번 실행한다")
-    void interruptDuringRetriesStopsAfterThirdAttempt() throws Exception {
+    void interruptDuringRetriesStopsAfterThirdAttempt() throws InterruptedException {
         assertEquals(3, runInterruptedRetries().attempts(), "Retries should stop after the third attempt.");
     }
 
     @Test
     @DisplayName("반복 꺼내기의 interrupt 예외는 상태를 지운다")
-    void interruptDuringRetriesClearsInterruptStatus() throws Exception {
+    void interruptDuringRetriesClearsInterruptStatus() throws InterruptedException {
         assertFalse(runInterruptedRetries().interrupted(), "The interrupt status should be cleared.");
     }
 
     @Test
     @DisplayName("반복 꺼내기에서 interrupt된 뒤 다음 꺼내기는 성공한다")
-    void pullSucceedsAfterInterruptDuringRetries() throws Exception {
+    void pullSucceedsAfterInterruptDuringRetries() throws InterruptedException {
         assertEquals("next", runInterruptedRetries().next(), "The next pull should return its result.");
     }
 }

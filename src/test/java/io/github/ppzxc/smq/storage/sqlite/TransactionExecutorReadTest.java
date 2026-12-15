@@ -1,5 +1,8 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
+import static io.github.ppzxc.smq.CallResults.captureThrowable;
+import static io.github.ppzxc.smq.CallResults.evaluate;
+
 import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.SmqStorageException;
 import io.github.ppzxc.smq.storage.sqlite.Deadline.Interrupted;
@@ -8,17 +11,17 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import org.jspecify.annotations.Nullable;
+import java.util.concurrent.TimeoutException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -32,7 +35,7 @@ class TransactionExecutorReadTest {
     private TransactionExecutor executor;
 
     @BeforeEach
-    void setUp() throws Exception {
+    void setUp() throws SQLException {
         this.connection = SqliteStorage.connect(this.dir.resolve("t.db"), Durability.POWER_LOSS);
 
         try (Statement s = this.connection.createStatement()) {
@@ -44,7 +47,7 @@ class TransactionExecutorReadTest {
     }
 
     @AfterEach
-    void tearDown() throws Exception {
+    void tearDown() throws SQLException {
         this.connection.close();
     }
 
@@ -62,7 +65,8 @@ class TransactionExecutorReadTest {
 
     @Test
     @DisplayName("실패한 읽기 뒤 다른 스레드에서 연산할 수 있다 — check 1")
-    void afterAFailedReadOperationsCanBePerformedInAnotherThreadCheck1() throws Exception {
+    void afterAFailedReadOperationsCanBePerformedInAnotherThreadCheck1()
+            throws ExecutionException, InterruptedException, TimeoutException {
         final Throwable assertionValue1;
         assertionValue1 = captureThrowable(() -> this.executor.read(c -> {
             throw new SQLException("injected");
@@ -79,7 +83,8 @@ class TransactionExecutorReadTest {
 
     @Test
     @DisplayName("실패한 읽기 뒤 다른 스레드에서 연산할 수 있다 — check 2")
-    void afterAFailedReadOperationsCanBePerformedInAnotherThreadCheck2() throws Exception {
+    void afterAFailedReadOperationsCanBePerformedInAnotherThreadCheck2()
+            throws ExecutionException, InterruptedException, TimeoutException {
         evaluate(captureThrowable(() -> this.executor.read(c -> {
             throw new SQLException("injected");
         })));
@@ -94,7 +99,8 @@ class TransactionExecutorReadTest {
     }
 
     @Test
-    void interruptedLockAttemptDoesNotPreventLaterOperations() throws Exception {
+    void interruptedLockAttemptDoesNotPreventLaterOperations()
+            throws ExecutionException, InterruptedException, TimeoutException {
         try (ExecutorService threads = Executors.newSingleThreadExecutor()) {
             final Future<Integer> result;
             result = threads.submit(() -> {
@@ -145,7 +151,7 @@ class TransactionExecutorReadTest {
     }
 
     @Test
-    void executeReleasesLockForOtherThreads() throws Exception {
+    void executeReleasesLockForOtherThreads() throws ExecutionException, InterruptedException, TimeoutException {
         this.executor.execute(c -> 1);
         try (ExecutorService threads = Executors.newSingleThreadExecutor()) {
             final Integer next;
@@ -154,13 +160,5 @@ class TransactionExecutorReadTest {
                     .get(2L, TimeUnit.SECONDS);
             Assertions.assertEquals(2, next, "Second thread should acquire the executor lock.");
         }
-    }
-
-    private static Throwable captureThrowable(final Executable action) {
-        return Assertions.assertThrows(Throwable.class, action);
-    }
-
-    private static @Nullable Object evaluate(final @Nullable Object value) {
-        return value;
     }
 }

@@ -65,7 +65,7 @@ class SqliteSnapshotConcurrencyTest {
     @Test
     @DisplayName("스냅샷을 뜨는 동안 발행이 이어져도 스냅샷은 일관되고 모든 발행이 끝내 성공한다 — check 1")
     void evenIfPublishingContinuesWhileTakingASnapshotTheSnapshotRemainsConsistentAndAllPublishingUltimatelySucceeds()
-            throws Exception {
+            throws InterruptedException, SQLException {
         final PublishSnapshotRun run;
         run = this.runPublishDuringSnapshot();
         Assertions.assertNull(run.roundFailure(), "Failure should be null.");
@@ -75,7 +75,7 @@ class SqliteSnapshotConcurrencyTest {
     @DisplayName("스냅샷을 뜨는 동안 발행이 이어져도 스냅샷은 일관되고 모든 발행이 끝내 성공한다 — check 2")
     void
             evenIfPublishingContinuesWhileTakingASnapshotTheSnapshotRemainsConsistentAndAllPublishingUltimatelySucceedsCheck2()
-                    throws Exception {
+                    throws InterruptedException, SQLException {
         final PublishSnapshotRun run;
         run = this.runPublishDuringSnapshot();
         Assertions.assertEquals("ok", run.integrity(), "Scalar should match the expected value.");
@@ -85,7 +85,7 @@ class SqliteSnapshotConcurrencyTest {
     @DisplayName("스냅샷을 뜨는 동안 발행이 이어져도 스냅샷은 일관되고 모든 발행이 끝내 성공한다 — check 3")
     void
             evenIfPublishingContinuesWhileTakingASnapshotTheSnapshotRemainsConsistentAndAllPublishingUltimatelySucceedsCheck3()
-                    throws Exception {
+                    throws InterruptedException, SQLException {
         final PublishSnapshotRun run;
         run = this.runPublishDuringSnapshot();
         Assertions.assertTrue(run.lowerBoundOk(), run.lowerBoundMessage());
@@ -95,7 +95,7 @@ class SqliteSnapshotConcurrencyTest {
     @DisplayName("스냅샷을 뜨는 동안 발행이 이어져도 스냅샷은 일관되고 모든 발행이 끝내 성공한다 — check 4")
     void
             evenIfPublishingContinuesWhileTakingASnapshotTheSnapshotRemainsConsistentAndAllPublishingUltimatelySucceedsCheck4()
-                    throws Exception {
+                    throws InterruptedException, SQLException {
         final PublishSnapshotRun run;
         run = this.runPublishDuringSnapshot();
         Assertions.assertTrue(run.upperBoundOk(), run.upperBoundMessage());
@@ -105,7 +105,7 @@ class SqliteSnapshotConcurrencyTest {
     @DisplayName("스냅샷을 뜨는 동안 발행이 이어져도 스냅샷은 일관되고 모든 발행이 끝내 성공한다 — check 5")
     void
             evenIfPublishingContinuesWhileTakingASnapshotTheSnapshotRemainsConsistentAndAllPublishingUltimatelySucceedsCheck5()
-                    throws Exception {
+                    throws InterruptedException, SQLException {
         final PublishSnapshotRun run;
         run = this.runPublishDuringSnapshot();
         Assertions.assertNull(run.finalFailure(), "Failure should be null.");
@@ -115,7 +115,7 @@ class SqliteSnapshotConcurrencyTest {
     @DisplayName("스냅샷을 뜨는 동안 발행이 이어져도 스냅샷은 일관되고 모든 발행이 끝내 성공한다 — check 6")
     void
             evenIfPublishingContinuesWhileTakingASnapshotTheSnapshotRemainsConsistentAndAllPublishingUltimatelySucceedsCheck6()
-                    throws Exception {
+                    throws InterruptedException, SQLException {
         final PublishSnapshotRun run;
         run = this.runPublishDuringSnapshot();
         Assertions.assertEquals(run.expectedReady(), run.actualReady(), "Ready should match the expected value.");
@@ -123,7 +123,8 @@ class SqliteSnapshotConcurrencyTest {
 
     @Test
     @DisplayName("스냅샷 도중 다른 스레드가 close를 불러도 스냅샷은 완전한 파일로 끝난다 — check 1")
-    void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFile() throws Exception {
+    void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFile()
+            throws IOException, InterruptedException, SQLException {
         final CloseSnapshotRun run;
         run = this.runCloseDuringSnapshot();
         Assertions.assertFalse(run.stillAlive(), "스냅샷이 끝나지 않았다");
@@ -131,7 +132,8 @@ class SqliteSnapshotConcurrencyTest {
 
     @Test
     @DisplayName("스냅샷 도중 다른 스레드가 close를 불러도 스냅샷은 완전한 파일로 끝난다 — check 2")
-    void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFileCheck2() throws Exception {
+    void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFileCheck2()
+            throws IOException, InterruptedException, SQLException {
         final CloseSnapshotRun run;
         run = this.runCloseDuringSnapshot();
         if (run.observed()) {
@@ -141,7 +143,8 @@ class SqliteSnapshotConcurrencyTest {
 
     @Test
     @DisplayName("스냅샷 도중 다른 스레드가 close를 불러도 스냅샷은 완전한 파일로 끝난다 — check 3")
-    void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFileCheck3() throws Exception {
+    void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFileCheck3()
+            throws IOException, InterruptedException, SQLException {
         final CloseSnapshotRun run;
         run = this.runCloseDuringSnapshot();
         if (run.failure() == null) {
@@ -151,7 +154,8 @@ class SqliteSnapshotConcurrencyTest {
 
     @Test
     @DisplayName("스냅샷 도중 다른 스레드가 close를 불러도 스냅샷은 완전한 파일로 끝난다 — check 4")
-    void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFileCheck4() throws Exception {
+    void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFileCheck4()
+            throws IOException, InterruptedException, SQLException {
         final CloseSnapshotRun run;
         run = this.runCloseDuringSnapshot();
         if (run.failure() == null) {
@@ -162,7 +166,8 @@ class SqliteSnapshotConcurrencyTest {
 
     @Test
     @DisplayName("스냅샷 도중 다른 스레드가 close를 불러도 스냅샷은 완전한 파일로 끝난다 — check 5")
-    void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFileCheck5() throws Exception {
+    void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFileCheck5()
+            throws IOException, InterruptedException, SQLException {
         final CloseSnapshotRun run;
         run = this.runCloseDuringSnapshot();
         if (run.failure() == null) {
@@ -175,7 +180,8 @@ class SqliteSnapshotConcurrencyTest {
 
     @Test
     @DisplayName("스냅샷 도중 다른 스레드가 close를 불러도 스냅샷은 완전한 파일로 끝난다 — check 6")
-    void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFileCheck6() throws Exception {
+    void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFileCheck6()
+            throws IOException, InterruptedException, SQLException {
         final CloseSnapshotRun run;
         run = this.runCloseDuringSnapshot();
         if (run.failure() != null) {
@@ -185,7 +191,8 @@ class SqliteSnapshotConcurrencyTest {
 
     @Test
     @DisplayName("스냅샷 도중 다른 스레드가 close를 불러도 스냅샷은 완전한 파일로 끝난다 — check 7")
-    void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFileCheck7() throws Exception {
+    void evenIfAnotherThreadCallsCloseDuringTheSnapshotTheSnapshotEndsAsACompleteFileCheck7()
+            throws IOException, InterruptedException, SQLException {
         final CloseSnapshotRun run;
         run = this.runCloseDuringSnapshot();
         if (run.failure() != null) {
@@ -196,7 +203,7 @@ class SqliteSnapshotConcurrencyTest {
         }
     }
 
-    private PublishSnapshotRun runPublishDuringSnapshot() throws Exception {
+    private PublishSnapshotRun runPublishDuringSnapshot() throws InterruptedException, SQLException {
         final int initial;
         final int rounds;
         final byte[] big;
@@ -267,7 +274,7 @@ class SqliteSnapshotConcurrencyTest {
         }
     }
 
-    private CloseSnapshotRun runCloseDuringSnapshot() throws Exception {
+    private CloseSnapshotRun runCloseDuringSnapshot() throws IOException, InterruptedException, SQLException {
         final int rows;
         final byte[] big;
         final Path target;
@@ -283,13 +290,8 @@ class SqliteSnapshotConcurrencyTest {
         try (Smq smq = this.open()) {
             final Thread snapshotter;
             smq.declare("orders", QueueOptions.defaults()).publish(bulkMessages(rows, big));
-            snapshotter = new Thread(() -> {
-                try {
-                    smq.snapshot(target);
-                } catch (Throwable t) {
-                    failure.set(t);
-                }
-            });
+            snapshotter = new Thread(() -> smq.snapshot(target));
+            snapshotter.setUncaughtExceptionHandler((thread, error) -> failure.set(error));
             snapshotter.start();
             observed = this.awaitSnapshotInProgress(snapshotter, failure);
             smq.close();
@@ -344,15 +346,12 @@ class SqliteSnapshotConcurrencyTest {
             final AtomicReference<Throwable> failure) {
         final Thread publisher;
         publisher = new Thread(() -> {
-            try {
-                while (!stop.get()) {
-                    q.publish(msg("p"));
-                    published.incrementAndGet();
-                }
-            } catch (Throwable t) {
-                failure.set(t);
+            while (!stop.get()) {
+                q.publish(msg("p"));
+                published.incrementAndGet();
             }
         });
+        publisher.setUncaughtExceptionHandler((thread, error) -> failure.set(error));
         publisher.start();
         return publisher;
     }

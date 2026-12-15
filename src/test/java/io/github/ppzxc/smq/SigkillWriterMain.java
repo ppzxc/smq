@@ -10,14 +10,16 @@ public final class SigkillWriterMain {
     private SigkillWriterMain() {}
 
     public static void main(final String[] args) throws IOException {
-        final Smq smq;
-        final Queue q;
-        smq = Smq.sqlite(Path.of(args[0])).durability(Durability.PROCESS_CRASH).open();
-        q = smq.declare("q", QueueOptions.defaults());
-        writeReady(System.out);
+        try (Smq smq = Smq.sqlite(Path.of(args[0]))
+                .durability(Durability.PROCESS_CRASH)
+                .open()) {
+            final Queue q;
+            q = smq.declare("q", QueueOptions.defaults());
+            writeReady(System.out);
 
-        for (long i = 0; ; i++) {
-            publishNext(q, i, System.out);
+            for (long i = 0; ; i++) {
+                publishNext(q, i, System.out);
+            }
         }
     }
 

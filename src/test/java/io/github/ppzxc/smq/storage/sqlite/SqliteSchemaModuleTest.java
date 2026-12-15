@@ -1,5 +1,9 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
+import static io.github.ppzxc.smq.CallResults.captureThrowable;
+import static io.github.ppzxc.smq.CallResults.evaluate;
+import static io.github.ppzxc.smq.CallResults.evaluatePmdArgument;
+import static io.github.ppzxc.smq.TypeCasts.requireType;
 import static java.util.Objects.requireNonNull;
 
 import io.github.ppzxc.smq.Durability;
@@ -11,11 +15,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Map;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 
 class SqliteSchemaModuleTest {
@@ -41,15 +43,19 @@ class SqliteSchemaModuleTest {
     }
 
     private static int establishInTransaction(final SqliteSchema schema, final Connection c) throws SQLException {
+        boolean committed;
         exec(c, "BEGIN IMMEDIATE");
+        committed = false;
         try {
             final int version;
             version = schema.establish(c);
             exec(c, "COMMIT");
+            committed = true;
             return version;
-        } catch (Throwable t) {
-            exec(c, "ROLLBACK");
-            throw t;
+        } finally {
+            if (!committed) {
+                exec(c, "ROLLBACK");
+            }
         }
     }
 
@@ -72,7 +78,7 @@ class SqliteSchemaModuleTest {
 
     @Test
     @DisplayName("빈 파일이면 v1을 만들고 버전을 돌려준다")
-    void ifTheFileIsEmptyCreateV1AndReturnTheVersion() throws Exception {
+    void ifTheFileIsEmptyCreateV1AndReturnTheVersion() throws SQLException {
         try (Connection c = this.connect()) {
             Assertions.assertEquals(
                     1,
@@ -83,7 +89,7 @@ class SqliteSchemaModuleTest {
 
     @Test
     @DisplayName("새 v1 파일에 application id를 기록한다")
-    void newV1FileHasApplicationId() throws Exception {
+    void newV1FileHasApplicationId() throws SQLException {
         try (Connection c = this.connect()) {
             establishInTransaction(production(), c);
             Assertions.assertEquals(
@@ -95,7 +101,7 @@ class SqliteSchemaModuleTest {
 
     @Test
     @DisplayName("새 v1 파일에 버전을 기록한다")
-    void newV1FileHasVersionOne() throws Exception {
+    void newV1FileHasVersionOne() throws SQLException {
         try (Connection c = this.connect()) {
             establishInTransaction(production(), c);
             Assertions.assertEquals("1", query(c, "PRAGMA user_version"), "Query should match the expected value.");
@@ -104,7 +110,7 @@ class SqliteSchemaModuleTest {
 
     @Test
     @DisplayName("새 v1 파일의 리스 순번은 0이다")
-    void newV1FileStartsWithZeroLeaseSequence() throws Exception {
+    void newV1FileStartsWithZeroLeaseSequence() throws SQLException {
         try (Connection c = this.connect()) {
             establishInTransaction(production(), c);
             Assertions.assertEquals(
@@ -116,7 +122,7 @@ class SqliteSchemaModuleTest {
 
     @Test
     @DisplayName("application id가 다른 파일은 smq 파일이 아니라고 거부한다 — check 1")
-    void filesWithDifferentApplicationIDsAreRejectedAsNonSMQFiles() throws Exception {
+    void filesWithDifferentApplicationIDsAreRejectedAsNonSMQFiles() throws SQLException {
         try (Connection c = this.connect()) {
             final IncompatibleStorageException e;
             exec(c, "PRAGMA application_id = 12345");
@@ -125,7 +131,7 @@ class SqliteSchemaModuleTest {
                     IncompatibleStorageException.class,
                     assertionValue2,
                     "Establish in transaction should throw IncompatibleStorageException.");
-            e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue2;
+            e = requireType(assertionValue2, IncompatibleStorageException.class);
             final var assertionValue1Argument1 = requireNonNull(e.getMessage()).startsWith("not an smq database");
             evaluatePmdArgument(assertionValue1Argument1);
             final var assertionValue1Argument2 = e.getMessage();
@@ -135,12 +141,12 @@ class SqliteSchemaModuleTest {
 
     @Test
     @DisplayName("application id가 다른 파일은 smq 파일이 아니라고 거부한다 — check 2")
-    void filesWithDifferentApplicationIDsAreRejectedAsNonSMQFilesCheck2() throws Exception {
+    void filesWithDifferentApplicationIDsAreRejectedAsNonSMQFilesCheck2() throws SQLException {
         try (Connection c = this.connect()) {
             final IncompatibleStorageException e;
             exec(c, "PRAGMA application_id = 12345");
             final var assertionValue2 = captureThrowable(() -> establishInTransaction(production(), c));
-            e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue2;
+            e = requireType(assertionValue2, IncompatibleStorageException.class);
             final var assertionValue1Argument1 = requireNonNull(e.getMessage()).startsWith("not an smq database");
             final var assertionValue1Argument2 = e.getMessage();
             Assertions.assertTrue(assertionValue1Argument1, assertionValue1Argument2);
@@ -149,7 +155,7 @@ class SqliteSchemaModuleTest {
 
     @Test
     @DisplayName("버전 1만 지원하면 버전 2 파일을 거부한다 — check 1")
-    void ifOnlyVersion1IsSupportedVersion2FilesAreRejected() throws Exception {
+    void ifOnlyVersion1IsSupportedVersion2FilesAreRejected() throws SQLException {
         SqliteStorage.open(this.dir.resolve("smq.db"), Durability.PROCESS_CRASH).close();
         try (Connection c = this.connect()) {
             final IncompatibleStorageException e;
@@ -158,7 +164,7 @@ class SqliteSchemaModuleTest {
                     IncompatibleStorageException.class,
                     assertionValue3,
                     "Establish in transaction should throw IncompatibleStorageException.");
-            e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue3;
+            e = requireType(assertionValue3, IncompatibleStorageException.class);
             final var assertionValue2Argument2 = e.getMessage();
             evaluatePmdArgument(assertionValue2Argument2);
             final var assertionValue1Argument2 = query(c, "PRAGMA user_version");
@@ -168,12 +174,12 @@ class SqliteSchemaModuleTest {
 
     @Test
     @DisplayName("버전 1만 지원하면 버전 2 파일을 거부한다 — check 2")
-    void ifOnlyVersion1IsSupportedVersion2FilesAreRejectedCheck2() throws Exception {
+    void ifOnlyVersion1IsSupportedVersion2FilesAreRejectedCheck2() throws SQLException {
         SqliteStorage.open(this.dir.resolve("smq.db"), Durability.PROCESS_CRASH).close();
         try (Connection c = this.connect()) {
             final IncompatibleStorageException e;
             final var assertionValue3 = captureThrowable(() -> establishInTransaction(production(), c));
-            e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue3;
+            e = requireType(assertionValue3, IncompatibleStorageException.class);
             final var assertionValue2Argument2 = e.getMessage();
             Assertions.assertEquals(
                     "unsupported schema version: found 2, supported 1",
@@ -186,12 +192,12 @@ class SqliteSchemaModuleTest {
 
     @Test
     @DisplayName("버전 1만 지원하면 버전 2 파일을 거부한다 — check 3")
-    void ifOnlyVersion1IsSupportedVersion2FilesAreRejectedCheck3() throws Exception {
+    void ifOnlyVersion1IsSupportedVersion2FilesAreRejectedCheck3() throws SQLException {
         SqliteStorage.open(this.dir.resolve("smq.db"), Durability.PROCESS_CRASH).close();
         try (Connection c = this.connect()) {
             final IncompatibleStorageException e;
             final var assertionValue3 = captureThrowable(() -> establishInTransaction(production(), c));
-            e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue3;
+            e = requireType(assertionValue3, IncompatibleStorageException.class);
             final var assertionValue2Argument2 = e.getMessage();
             evaluatePmdArgument(assertionValue2Argument2);
             final var assertionValue1Argument2 = query(c, "PRAGMA user_version");
@@ -201,7 +207,7 @@ class SqliteSchemaModuleTest {
 
     @Test
     @DisplayName("v1 파일을 v2로 올리면 DDL 데이터 변환 버전이 한 트랜잭션에서 일어난다")
-    void whenUpgradingAV1FileToV2TheDDLDataConversionOccursInASingleTransaction() throws Exception {
+    void whenUpgradingAV1FileToV2TheDDLDataConversionOccursInASingleTransaction() throws SQLException {
         this.createV1File();
         try (Connection c = this.connect()) {
             exec(c, "INSERT INTO queue(name) VALUES ('q')");
@@ -212,7 +218,7 @@ class SqliteSchemaModuleTest {
 
     @Test
     @DisplayName("v1에서 v2로 올리면 버전을 기록한다")
-    void upgradingV1ToV2RecordsTheVersion() throws Exception {
+    void upgradingV1ToV2RecordsTheVersion() throws SQLException {
         this.createV1File();
         try (Connection c = this.connect()) {
             exec(c, "INSERT INTO queue(name) VALUES ('q')");
@@ -223,7 +229,7 @@ class SqliteSchemaModuleTest {
 
     @Test
     @DisplayName("v1에서 v2로 올리면 데이터를 변환한다")
-    void upgradingV1ToV2TransformsQueueData() throws Exception {
+    void upgradingV1ToV2TransformsQueueData() throws SQLException {
         this.createV1File();
         try (Connection c = this.connect()) {
             exec(c, "INSERT INTO queue(name) VALUES ('q')");
@@ -235,7 +241,7 @@ class SqliteSchemaModuleTest {
 
     @Test
     @DisplayName("v1에서 v3까지 한 번에 차례로 올린다 — check 1")
-    void upgradesFromV1ToV3InOrderCheck1() throws Exception {
+    void upgradesFromV1ToV3InOrderCheck1() throws SQLException {
         this.createV1File();
         try (Connection c = this.connect()) {
             final SqliteSchema v3;
@@ -253,7 +259,7 @@ class SqliteSchemaModuleTest {
 
     @Test
     @DisplayName("v1에서 v3까지 한 번에 차례로 올린다 — check 2")
-    void upgradesFromV1ToV3InOrderCheck2() throws Exception {
+    void upgradesFromV1ToV3InOrderCheck2() throws SQLException {
         this.createV1File();
         try (Connection c = this.connect()) {
             final SqliteSchema v3;
@@ -272,7 +278,7 @@ class SqliteSchemaModuleTest {
 
     @Test
     @DisplayName("v1에서 v3까지 한 번에 차례로 올린다 — check 3")
-    void upgradesFromV1ToV3InOrderCheck3() throws Exception {
+    void upgradesFromV1ToV3InOrderCheck3() throws SQLException {
         this.createV1File();
         try (Connection c = this.connect()) {
             final SqliteSchema v3;
@@ -290,7 +296,7 @@ class SqliteSchemaModuleTest {
 
     @Test
     @DisplayName("v1에서 v3까지 한 번에 차례로 올린다 — check 4")
-    void upgradesFromV1ToV3InOrderCheck4() throws Exception {
+    void upgradesFromV1ToV3InOrderCheck4() throws SQLException {
         this.createV1File();
         try (Connection c = this.connect()) {
             final SqliteSchema v3;
@@ -308,7 +314,7 @@ class SqliteSchemaModuleTest {
 
     @Test
     @DisplayName("업그레이드 단계가 중간에 실패하면 파일은 원래 버전으로 남는다 — check 1")
-    void ifTheUpgradeStepFailsInTheMiddleTheFileRemainsInItsOriginalVersionCheck1() throws Exception {
+    void ifTheUpgradeStepFailsInTheMiddleTheFileRemainsInItsOriginalVersionCheck1() throws SQLException {
         this.createV1File();
         try (Connection c = this.connect()) {
             final SqliteSchema v3;
@@ -330,7 +336,7 @@ class SqliteSchemaModuleTest {
 
     @Test
     @DisplayName("업그레이드 단계가 중간에 실패하면 파일은 원래 버전으로 남는다 — check 2")
-    void ifTheUpgradeStepFailsInTheMiddleTheFileRemainsInItsOriginalVersionCheck2() throws Exception {
+    void ifTheUpgradeStepFailsInTheMiddleTheFileRemainsInItsOriginalVersionCheck2() throws SQLException {
         this.createV1File();
         try (Connection c = this.connect()) {
             final SqliteSchema v3;
@@ -351,7 +357,7 @@ class SqliteSchemaModuleTest {
 
     @Test
     @DisplayName("업그레이드 단계가 중간에 실패하면 파일은 원래 버전으로 남는다 — check 3")
-    void ifTheUpgradeStepFailsInTheMiddleTheFileRemainsInItsOriginalVersionCheck3() throws Exception {
+    void ifTheUpgradeStepFailsInTheMiddleTheFileRemainsInItsOriginalVersionCheck3() throws SQLException {
         this.createV1File();
         try (Connection c = this.connect()) {
             final SqliteSchema v3;
@@ -372,7 +378,7 @@ class SqliteSchemaModuleTest {
 
     @Test
     @DisplayName("중간 단계가 빠진 목록이면 지원하지 않는 버전으로 거부한다 — check 1")
-    void ifTheListIsMissingAnIntermediateStepItIsRejectedAsAnUnsupportedVersion() throws Exception {
+    void ifTheListIsMissingAnIntermediateStepItIsRejectedAsAnUnsupportedVersion() throws SQLException {
         this.createV1File();
         try (Connection c = this.connect()) {
             final SqliteSchema gap;
@@ -383,7 +389,7 @@ class SqliteSchemaModuleTest {
                     IncompatibleStorageException.class,
                     assertionValue4,
                     "Establish in transaction should throw IncompatibleStorageException.");
-            e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue4;
+            e = requireType(assertionValue4, IncompatibleStorageException.class);
             final var assertionValue3Argument2 = e.getMessage();
             evaluatePmdArgument(assertionValue3Argument2);
             final var assertionValue2Argument2 = query(c, "PRAGMA user_version");
@@ -395,14 +401,14 @@ class SqliteSchemaModuleTest {
 
     @Test
     @DisplayName("중간 단계가 빠진 목록이면 지원하지 않는 버전으로 거부한다 — check 2")
-    void ifTheListIsMissingAnIntermediateStepItIsRejectedAsAnUnsupportedVersionCheck2() throws Exception {
+    void ifTheListIsMissingAnIntermediateStepItIsRejectedAsAnUnsupportedVersionCheck2() throws SQLException {
         this.createV1File();
         try (Connection c = this.connect()) {
             final SqliteSchema gap;
             final IncompatibleStorageException e;
             gap = new SqliteSchema(3, Map.of(1, conn -> exec(conn, "CREATE TABLE step_a (n INTEGER)")));
             final var assertionValue4 = captureThrowable(() -> establishInTransaction(gap, c));
-            e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue4;
+            e = requireType(assertionValue4, IncompatibleStorageException.class);
             final var assertionValue3Argument2 = e.getMessage();
             Assertions.assertEquals(
                     "unsupported schema version: found 1, supported 3",
@@ -417,14 +423,14 @@ class SqliteSchemaModuleTest {
 
     @Test
     @DisplayName("중간 단계가 빠진 목록이면 지원하지 않는 버전으로 거부한다 — check 3")
-    void ifTheListIsMissingAnIntermediateStepItIsRejectedAsAnUnsupportedVersionCheck3() throws Exception {
+    void ifTheListIsMissingAnIntermediateStepItIsRejectedAsAnUnsupportedVersionCheck3() throws SQLException {
         this.createV1File();
         try (Connection c = this.connect()) {
             final SqliteSchema gap;
             final IncompatibleStorageException e;
             gap = new SqliteSchema(3, Map.of(1, conn -> exec(conn, "CREATE TABLE step_a (n INTEGER)")));
             final var assertionValue4 = captureThrowable(() -> establishInTransaction(gap, c));
-            e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue4;
+            e = requireType(assertionValue4, IncompatibleStorageException.class);
             final var assertionValue3Argument2 = e.getMessage();
             evaluatePmdArgument(assertionValue3Argument2);
             final var assertionValue2Argument2 = query(c, "PRAGMA user_version");
@@ -436,14 +442,14 @@ class SqliteSchemaModuleTest {
 
     @Test
     @DisplayName("중간 단계가 빠진 목록이면 지원하지 않는 버전으로 거부한다 — check 4")
-    void ifTheListIsMissingAnIntermediateStepItIsRejectedAsAnUnsupportedVersionCheck4() throws Exception {
+    void ifTheListIsMissingAnIntermediateStepItIsRejectedAsAnUnsupportedVersionCheck4() throws SQLException {
         this.createV1File();
         try (Connection c = this.connect()) {
             final SqliteSchema gap;
             final IncompatibleStorageException e;
             gap = new SqliteSchema(3, Map.of(1, conn -> exec(conn, "CREATE TABLE step_a (n INTEGER)")));
             final var assertionValue4 = captureThrowable(() -> establishInTransaction(gap, c));
-            e = (IncompatibleStorageException) (IncompatibleStorageException) assertionValue4;
+            e = requireType(assertionValue4, IncompatibleStorageException.class);
             final var assertionValue3Argument2 = e.getMessage();
             evaluatePmdArgument(assertionValue3Argument2);
             final var assertionValue2Argument2 = query(c, "PRAGMA user_version");
@@ -451,17 +457,5 @@ class SqliteSchemaModuleTest {
             final var assertionValue1Argument2 = query(c, "SELECT count(*) FROM sqlite_schema WHERE name = 'step_a'");
             Assertions.assertEquals("0", assertionValue1Argument2, "Query should match the expected value.");
         }
-    }
-
-    private static Throwable captureThrowable(final Executable action) {
-        return Assertions.assertThrows(Throwable.class, action);
-    }
-
-    private static @Nullable Object evaluate(final @Nullable Object value) {
-        return value;
-    }
-
-    private static @Nullable Object evaluatePmdArgument(final @Nullable Object value) {
-        return value;
     }
 }

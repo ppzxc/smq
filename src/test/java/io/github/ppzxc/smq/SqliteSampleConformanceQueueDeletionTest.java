@@ -1,21 +1,19 @@
 package io.github.ppzxc.smq;
 
 import io.github.ppzxc.smq.storage.StorageFactory;
-import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.Parameter;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.EnumSource;
 
-@Timeout(60L)
 @ParameterizedClass
 @EnumSource(Durability.class)
-class SqliteSmqQueueTest extends SmqConformanceQueueTest {
+class SqliteSampleConformanceQueueDeletionTest extends SmqConformanceQueueDeletionTest {
 
     @Parameter
     Durability durability = Durability.POWER_LOSS;
 
     @Override
     StorageFactory factory() {
-        return StorageFactory.sqliteNew(this.durability);
+        return StorageFactory.sqliteV1Sample(durability);
     }
 }

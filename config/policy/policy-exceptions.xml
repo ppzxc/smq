@@ -2,5 +2,4 @@
 <policyExceptions>
     <entry path="src/main/java/io/github/ppzxc/smq/Message.java" member="Message" rule="ArrayRecordComponent" approvedBy="ppzxc" reviewBy="2027-11-26">Payload is copied at construction and access.</entry>
     <entry path="src/main/java/io/github/ppzxc/smq/OutgoingMessage.java" member="OutgoingMessage" rule="ArrayRecordComponent" approvedBy="ppzxc" reviewBy="2027-11-26">Payload is copied at construction and access.</entry>
-    <entry path="src/test/java/io/github/ppzxc/smq/SmqConformanceQueueTest.java" member="SmqConformanceQueueTest" rule="PMD.CyclomaticComplexity" approvedBy="ppzxc" reviewBy="2027-12-11">Independent conformance tests for queue operations share one fixture; their combined class metric is not one control flow.</entry>
 </policyExceptions>

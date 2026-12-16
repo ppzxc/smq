@@ -26,13 +26,13 @@ repositories {
 }
 
 dependencies {
-    implementation("org.xerial:sqlite-jdbc:3.54.1.0")
+    implementation("org.xerial:sqlite-jdbc:3.55.0.0")
     compileOnlyApi(libs.jspecify)
 
     testCompileOnly(libs.jspecify)
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
-    testImplementation("org.eclipse.jdt:org.eclipse.jdt.core:3.47.0")
+    testImplementation("org.eclipse.jdt:org.eclipse.jdt.core:3.48.0")
     testImplementation("net.jqwik:jqwik:1.10.2")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }

@@ -22,6 +22,15 @@ class ArgumentChecksTest {
     }
 
     @Test
+    @DisplayName("짝이 없는 surrogate를 헤더에 허용하지 않는다")
+    void unpairedSurrogatesAreNotAllowedInTheHeader() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new OutgoingMessage(Payload.empty(), Map.of("?", "one", "\ud800", "two"), Duration.ZERO),
+                "Construction should throw IllegalArgumentException.");
+    }
+
+    @Test
     @DisplayName("지연이 null이면 거부한다")
     void aNullDelayIsRejected() {
         assertThrows(

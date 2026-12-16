@@ -2,6 +2,7 @@ package io.github.ppzxc.smq;
 
 import static io.github.ppzxc.smq.nullboundary.Nulls.nullMap;
 import static io.github.ppzxc.smq.nullboundary.Nulls.nullOf;
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -19,8 +20,10 @@ import net.jqwik.api.Arbitrary;
 import net.jqwik.api.ForAll;
 import net.jqwik.api.Property;
 import net.jqwik.api.Provide;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class OutgoingMessagePropertiesTest {
@@ -242,6 +245,35 @@ class OutgoingMessagePropertiesTest {
                 IllegalArgumentException.class,
                 () -> assertNotNull(message.withDelay(Duration.ZERO), "Non-positive delay should be rejected."),
                 "A non-positive delay should be rejected.");
+    }
+
+    @Test
+    @DisplayName("100년보다 긴 발행 지연은 거부한다")
+    void delaysLongerThanCenturyAreRejected() {
+        final Duration tooLong;
+        tooLong = Duration.ofDays(36_500L).plusNanos(1L);
+        assertAll(
+                () -> assertThrows(
+                        IllegalArgumentException.class,
+                        () -> assertNotNull(
+                                delayedMessage().withDelay(tooLong),
+                                "With delay should throw IllegalArgumentException."),
+                        "With delay should throw IllegalArgumentException."),
+                () -> assertThrows(
+                        IllegalArgumentException.class,
+                        () -> new OutgoingMessage(Payload.empty(), Map.of(), tooLong),
+                        "A delay longer than 100 years should be rejected."));
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = "PT-1S")
+    @DisplayName("지연과 리스 시간은 양수여야 한다 — 메시지 지연")
+    void messageDelayMustBePositive(final Duration bad) {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> assertNotNull(delayedMessage().withDelay(bad), "A non-positive delay should be rejected."),
+                String.valueOf(bad));
     }
 
     @ParameterizedTest

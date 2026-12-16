@@ -17,6 +17,8 @@ class BuilderSmokeTest {
 
     private static final Instant T0 = Instant.parse("2026-01-01T00:00:00Z");
     private static final Duration LEASE = Duration.ofSeconds(7);
+    private static final Duration LEASE_LONGER_THAN_CENTURY =
+            Duration.ofDays(36_500L).plusNanos(1L);
 
     @TempDir
     Path dir;
@@ -143,6 +145,24 @@ class BuilderSmokeTest {
                     () -> Smq.sqlite(dir.resolve("smq.db")).leaseDuration(bad),
                     "sqlite " + bad);
         }
+    }
+
+    @Test
+    @DisplayName("메모리 builder는 100년보다 긴 리스를 거부한다")
+    void memoryBuilderRejectsLeaseLongerThanCentury() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> Smq.inMemory().leaseDuration(LEASE_LONGER_THAN_CENTURY),
+                "A lease longer than 100 years should be rejected.");
+    }
+
+    @Test
+    @DisplayName("SQLite builder는 100년보다 긴 리스를 거부한다")
+    void sqliteBuilderRejectsLeaseLongerThanCentury() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> Smq.sqlite(dir.resolve("unused.db")).leaseDuration(LEASE_LONGER_THAN_CENTURY),
+                "A lease longer than 100 years should be rejected.");
     }
 
     @Test

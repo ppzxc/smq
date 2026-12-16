@@ -1,6 +1,5 @@
 package io.github.ppzxc.smq;
 
-import static io.github.ppzxc.smq.CallResults.evaluate;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -456,14 +455,6 @@ abstract class SmqConformanceSettleTest extends SmqConformanceFixture {
         q = this.open().declare("q", QueueOptions.defaults());
         q.publish(msg("a"));
         return q.pull(1, Duration.ZERO);
-    }
-
-    @ParameterizedTest
-    @NullSource
-    @ValueSource(strings = "PT-1S")
-    @DisplayName("지연과 리스 시간은 양수여야 한다 — 메시지 지연")
-    void aMessageDelayMustBePositive(final Duration bad) {
-        assertThrows(IllegalArgumentException.class, () -> evaluate(msg("a").withDelay(bad)), String.valueOf(bad));
     }
 
     @ParameterizedTest

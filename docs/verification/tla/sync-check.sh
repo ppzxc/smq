@@ -44,6 +44,9 @@ fi
 
 changed=$(git -C "$ROOT" diff --name-only "$sync_commit" -- \
     src/main/java/io/github/ppzxc/smq/storage/sqlite/SqliteStorage.java \
+    src/main/java/io/github/ppzxc/smq/storage/sqlite/SqlitePull.java \
+    src/main/java/io/github/ppzxc/smq/storage/sqlite/SqliteQueues.java \
+    src/main/java/io/github/ppzxc/smq/storage/sqlite/SqliteSettle.java \
     src/main/java/io/github/ppzxc/smq/storage/sqlite/QueueCounters.java \
     src/main/java/io/github/ppzxc/smq/storage/DeadLetters.java \
     src/main/java/io/github/ppzxc/smq/storage/Disposition.java \

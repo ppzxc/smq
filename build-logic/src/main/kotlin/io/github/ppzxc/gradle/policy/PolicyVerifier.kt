@@ -6,6 +6,13 @@ import java.time.format.DateTimeParseException
 object PolicyVerifier {
     private const val MAX_REVIEW_YEARS = 1L
     private val PMD_RULE = Regex("PMD\\.[A-Za-z][A-Za-z0-9]*")
+    private val ALLOWED_POLICY_KEYS = setOf(
+        "config/pmd/all.xml" to "PMD.CommentDefaultAccessModifier:exclude",
+        "config/pmd/all.xml" to "PMD.PrematureDeclaration:exclude",
+        "config/pmd/all.xml" to "PMD.LoosePackageCoupling:exclude",
+        "config/pmd/all.xml" to "PMD.CommentRequired:exclude",
+        "config/qodana/qodana.yaml" to "Qodana.All:build-logic/build/generated-sources",
+    )
 
     fun verify(
         registry: Registry,
@@ -33,6 +40,15 @@ object PolicyVerifier {
             problems += checkApproval(label, it.approval, today)
             if (it.path.isBlank()) problems += "$label: path is required"
         }
+        registry.policy.forEach {
+            val label = "policy entry ${it.path} ${it.rule}".replace(Regex("\\s+"), " ")
+            if (it.path.isBlank()) problems += "$label: path is required"
+            if (it.rule.isBlank()) problems += "$label: rule is required"
+            if (it.reason.isBlank()) problems += "$label: reason is required"
+            if (it.path.isNotBlank() && it.rule.isNotBlank() && (it.path to it.rule) !in ALLOWED_POLICY_KEYS) {
+                problems += "$label: rule policy is not allowed; register a config exception with approval instead"
+            }
+        }
         problems += verifySpotBugs(registry.spotbugs, spotbugsMatches)
         registry.entries.groupBy { Triple(it.path, it.member, it.approval.rule) }
             .filterValues { it.size > 1 }
@@ -43,17 +59,27 @@ object PolicyVerifier {
         registry.config.groupBy { it.path to it.rule }
             .filterValues { it.size > 1 }
             .keys.forEach { problems += "duplicate config ${it.first} ${it.second}" }
+        registry.policy.groupBy { it.path to it.rule }
+            .filterValues { it.size > 1 }
+            .keys.forEach { problems += "duplicate policy entry ${it.first} ${it.second}" }
 
         val configKeys = registry.config.map { it.path to it.rule }.toSet()
+        val policyKeys = registry.policy.map { it.path to it.rule }.toSet()
+        (configKeys intersect policyKeys).forEach {
+            problems += "duplicate config and policy ${it.first} ${it.second}"
+        }
+        val registeredConfigKeys = configKeys + policyKeys
         for ((path, rule) in configFound) {
             val label = "config $path $rule"
-            if (path to rule !in configKeys) {
+            if (path to rule !in registeredConfigKeys) {
                 problems += "$label: suppression has no entry in the policy exception registry"
             }
         }
         val foundConfigKeys = configFound.map { it.path to it.rule }.toSet()
         configKeys.filter { it !in foundConfigKeys }
             .forEach { problems += "orphan config entry ${it.first} ${it.second}: no matching suppression" }
+        policyKeys.filter { it !in foundConfigKeys }
+            .forEach { problems += "orphan policy entry ${it.first} ${it.second}: no matching suppression" }
 
         val scopedKeys = registry.scoped.map { it.sourceSet to it.approval.rule }.toSet()
         val entryKeys = registry.entries.map { Triple(it.path, it.member, it.approval.rule) }.toSet()

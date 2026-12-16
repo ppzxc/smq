@@ -28,9 +28,10 @@ val pitAreas = mapOf(
         ),
         setOf(
             "io.github.ppzxc.smq.ArgumentChecksTest", "io.github.ppzxc.smq.BuilderSmokeTest",
-            "io.github.ppzxc.smq.InMemorySmqTest", "io.github.ppzxc.smq.OutgoingMessagePropertiesTest",
-            "io.github.ppzxc.smq.PayloadTest",
-            "io.github.ppzxc.smq.storage.StorageContractMemoryTest",
+            "io.github.ppzxc.smq.InMemorySmq*Test", "io.github.ppzxc.smq.MessageTest",
+            "io.github.ppzxc.smq.OutgoingMessagePropertiesTest", "io.github.ppzxc.smq.PayloadTest",
+            "io.github.ppzxc.smq.QueueDeclarationConflictExceptionTest",
+            "io.github.ppzxc.smq.storage.StorageContract*MemoryTest",
             "io.github.ppzxc.smq.storage.PullResultTest",
         ),
         85,
@@ -47,29 +48,26 @@ val pitAreas = mapOf(
     "sqlite" to PitArea(
         setOf("io.github.ppzxc.smq.storage.sqlite.*"),
         setOf(
-            "io.github.ppzxc.smq.storage.StorageContractSqliteTest",
+            "io.github.ppzxc.smq.storage.StorageContract*SqliteTest",
             "io.github.ppzxc.smq.storage.sqlite.*",
             "io.github.ppzxc.smq.SqliteSnapshotTest",
             "io.github.ppzxc.smq.SqliteSingleProcessLockTest",
         ),
-        89,
+        90,
     ),
     "queue" to PitArea(
         setOf("io.github.ppzxc.smq.DefaultQueue", "io.github.ppzxc.smq.PullWaiter"),
         setOf(
             "io.github.ppzxc.smq.DefaultQueueTest",
             "io.github.ppzxc.smq.PullWaiterTest",
-            "io.github.ppzxc.smq.InMemorySmqTest",
-            "io.github.ppzxc.smq.*Queue*Test",
-            "io.github.ppzxc.smq.*Pull*Test",
-            "io.github.ppzxc.smq.*Settle*Test",
+            "io.github.ppzxc.smq.InMemorySmq*Test",
         ),
-        88,
+        90,
     ),
     "listener" to PitArea(
         setOf("io.github.ppzxc.smq.QueueListener"),
         setOf("io.github.ppzxc.smq.QueueListenerTest"),
-        74,
+        75,
     ),
 )
 val pitArea = pitAreas.getValue(providers.gradleProperty("pitArea").orElse("memory").get())

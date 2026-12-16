@@ -1,6 +1,6 @@
 ---
 status: accepted
-date: 2026-12-09
+date: 2026-12-16
 decision-makers: ppzxc
 ---
 
@@ -29,8 +29,20 @@ PIT에서만 JUnit 확장 자동 탐지를 꺼서 `StopAfterTimeout`이 무한 �
 
 ### Confirmation
 
-`build-logic/src/main/kotlin/smq.pitest.gradle.kts`가 영역·임계값·PIT 버전을 정의하고 `test-mutation-daily.yml`이 이를 실행한다. `validatePitTargets`가 리터럴 대상 클래스·테스트의 소스 존재를 `check`에서 확인하고 와일드카드 대상은 PIT가 해석한다. `SmqConformanceTest`는 연산별 테스트로 나뉘어 `memory`·`queue` 대상도 실제 소스를 가리킨다. 임계값 실패가 곧바로 PR을 막지는 않는다.
+`build-logic/src/main/kotlin/smq.pitest.gradle.kts`가 영역·임계값·PIT 버전을 정의하고 `test-mutation-daily.yml`이 이를 실행한다. `validatePitTargets`가 리터럴 대상 클래스·테스트의 소스 존재를 `check`에서 확인하고 와일드카드 대상은 PIT가 해석한다. 연산별로 나뉜 `InMemorySmq*Test`와 계약 테스트 `StorageContract*MemoryTest`·`StorageContract*SqliteTest`를 와일드카드로 포함해 분리된 테스트가 누락되지 않게 한다. 임계값 실패가 곧바로 PR을 막지는 않는다.
 
 ## More Information
 
 결정과 워크플로가 매일이므로 파일명의 `weekly`를 `daily`로 바로잡았다. #303·#306~#310에서 테스트 보강, 시계 주입, sqlite 시간 단축, 생존 변이 분류, `core` 영역 추가를 거쳤다.
+
+임계값 재조정(#311)은 2026-12-09~12의 성공한 일간 실행 4회에서 영역별 점수와 PIT 실행 시간을 모았다.
+
+| 영역 | 점수 (4회) | 최저 점수 | PIT 시간 (4회) | 임계값 |
+| --- | --- | --- | --- | --- |
+| `core` | 89, 88, 89, 88 | 88 | 2분 46초, 2분 50초, 2분 12초, 2분 46초 | 85 |
+| `memory` | 98, 98, 98, 98 | 98 | 2분 40초, 2분 43초, 2분 51초, 2분 53초 | 95 |
+| `queue` | 93, 93, 93, 93 | 93 | 1분 12초, 1분 9초, 1분 11초, 1분 17초 | 90 |
+| `sqlite` | 93, 93, 93, 93 | 93 | 2분 38초, 2분 52초, 2분 17초, 2분 43초 | 90 |
+| `listener` | 78, 78, 78, 78 | 78 | 6분 30초, 6분 57초, 6분 56초, 6분 46초 | 75 |
+
+임계값은 영역별 최저 점수에서 3점 낮춘 값이다. 점수 변동 폭은 `core` 1점, 나머지 영역 0점으로 3점을 넘은 영역이 없다. 2026-12-13~16 실행의 급락은 테스트 분리 뒤 PIT 대상 테스트 목록이 낡아 일부 테스트가 빠진 결과였으므로, 와일드카드 대상으로 고친 뒤 현재 코드에서 `core` 89%·`sqlite` 90%·`queue` 93%를 다시 확인했다.

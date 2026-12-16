@@ -6,6 +6,13 @@ import java.time.format.DateTimeParseException
 object PolicyVerifier {
     private const val MAX_REVIEW_YEARS = 1L
     private val PMD_RULE = Regex("PMD\\.[A-Za-z][A-Za-z0-9]*")
+    private val ALLOWED_POLICY_KEYS = setOf(
+        "config/pmd/all.xml" to "PMD.CommentDefaultAccessModifier:exclude",
+        "config/pmd/all.xml" to "PMD.PrematureDeclaration:exclude",
+        "config/pmd/all.xml" to "PMD.LoosePackageCoupling:exclude",
+        "config/pmd/all.xml" to "PMD.CommentRequired:exclude",
+        "config/qodana/qodana.yaml" to "Qodana.All:build-logic/build/generated-sources",
+    )
 
     fun verify(
         registry: Registry,
@@ -38,6 +45,9 @@ object PolicyVerifier {
             if (it.path.isBlank()) problems += "$label: path is required"
             if (it.rule.isBlank()) problems += "$label: rule is required"
             if (it.reason.isBlank()) problems += "$label: reason is required"
+            if (it.path.isNotBlank() && it.rule.isNotBlank() && (it.path to it.rule) !in ALLOWED_POLICY_KEYS) {
+                problems += "$label: rule policy is not allowed; register a config exception with approval instead"
+            }
         }
         problems += verifySpotBugs(registry.spotbugs, spotbugsMatches)
         registry.entries.groupBy { Triple(it.path, it.member, it.approval.rule) }

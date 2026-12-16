@@ -754,34 +754,36 @@ class PolicyExceptionsTest {
     }
 
     @Test
-    fun mustRulesetValidatesSuppressionsForMustRules(@TempDir dir: File) {
+    fun shouldRulesetValidatesSuppressionsForMustRules(@TempDir dir: File) {
         var root: File? = File(System.getProperty("user.dir")).canonicalFile
-        while (root != null && !File(root, "config/pmd/must.xml").isFile) root = root.parentFile
-        val ruleset = File(requireNotNull(root), "config/pmd/must.xml")
+        while (root != null && !File(root, "config/pmd/should.xml").isFile) root = root.parentFile
+        val pmdDir = File(requireNotNull(root), "config/pmd")
         val source = File(dir, "Sample.java").apply {
             writeText(
                 """
                 package p;
-                @SuppressWarnings("PMD.UnusedAssignment")
+                @SuppressWarnings("PMD.SystemPrintln")
                 final class Sample {}
                 """.trimIndent(),
             )
         }
-        val analysis = PmdAnalysis.create(PMDConfiguration().apply { setIgnoreIncrementalAnalysis(true) })
-        val rules = try {
-            analysis.files().addFile(source.toPath())
-            analysis.addRuleSet(RuleSetLoader().warnDeprecated(false).loadFromResource(ruleset.absolutePath))
-            analysis.performAnalysisAndCollectReport().violations.map { it.rule.name }.toSet()
-        } finally {
-            analysis.close()
+        fun analyze(ruleset: File): Set<String> {
+            val analysis = PmdAnalysis.create(PMDConfiguration().apply { setIgnoreIncrementalAnalysis(true) })
+            return try {
+                analysis.files().addFile(source.toPath())
+                analysis.addRuleSet(RuleSetLoader().warnDeprecated(false).loadFromResource(ruleset.absolutePath))
+                analysis.performAnalysisAndCollectReport().violations.map { it.rule.name }.toSet()
+            } finally {
+                analysis.close()
+            }
         }
-        assertTrue("UnnecessaryWarningSuppression" in rules, rules.toString())
-        assertTrue("UnusedAssignment" !in rules, rules.toString())
+        assertEquals(emptySet(), analyze(File(pmdDir, "must.xml")))
+        assertTrue("UnnecessaryWarningSuppression" in analyze(File(pmdDir, "should.xml")))
     }
 
     @Test
     fun verifierAcceptsMatchingPolicyWithoutApproval() {
-        val registered = ConfigSuppression("config/pmd/all.xml", "PMD.X:exclude")
+        val registered = ConfigSuppression("config/pmd/all.xml", "PMD.CommentDefaultAccessModifier:exclude")
         val registry = Registry(
             emptyList(),
             emptyList(),
@@ -801,8 +803,8 @@ class PolicyExceptionsTest {
 
     @Test
     fun verifierReportsPolicyProblemsAndConfigPolicyDuplicates() {
-        val registered = ConfigSuppression("config/pmd/all.xml", "PMD.X:exclude")
-        val entry = ConfigEntry(registered.path, registered.rule, approval("PMD.X:exclude"))
+        val registered = ConfigSuppression("config/pmd/all.xml", "PMD.CommentDefaultAccessModifier:exclude")
+        val entry = ConfigEntry(registered.path, registered.rule, approval(registered.rule))
         val registry = Registry(
             emptyList(),
             emptyList(),
@@ -811,7 +813,7 @@ class PolicyExceptionsTest {
             config = listOf(entry),
             policy = listOf(
                 PolicyEntry(registered.path, registered.rule, "reason"),
-                PolicyEntry("config/qodana/qodana.yaml", "Qodana.All:generated", "reason"),
+                PolicyEntry("config/qodana/qodana.yaml", "Qodana.All:build-logic/build/generated-sources", "reason"),
                 PolicyEntry("", "", ""),
             ),
         )
@@ -831,7 +833,7 @@ class PolicyExceptionsTest {
 
     @Test
     fun verifierRejectsDuplicatePolicyEntriesAndUnknownSuppressions() {
-        val registered = ConfigSuppression("config/pmd/all.xml", "PMD.Y:exclude")
+        val registered = ConfigSuppression("config/pmd/all.xml", "PMD.CommentRequired:exclude")
         val policy = PolicyEntry(registered.path, registered.rule, "reason")
         val registry = Registry(
             emptyList(),
@@ -845,11 +847,30 @@ class PolicyExceptionsTest {
             emptySet(),
             today,
             sources,
-            configFound = setOf(ConfigSuppression("config/pmd/all.xml", "PMD.Z:exclude")),
+            configFound = setOf(ConfigSuppression("config/pmd/all.xml", "PMD.CommentDefaultAccessModifier:exclude")),
         ).joinToString("\n")
-        assertTrue("duplicate policy entry config/pmd/all.xml PMD.Y:exclude" in text, text)
-        assertTrue("config config/pmd/all.xml PMD.Z:exclude: suppression has no entry" in text, text)
-        assertTrue("orphan policy entry config/pmd/all.xml PMD.Y:exclude" in text, text)
+        assertTrue("duplicate policy entry config/pmd/all.xml PMD.CommentRequired:exclude" in text, text)
+        assertTrue("config config/pmd/all.xml PMD.CommentDefaultAccessModifier:exclude: suppression has no entry" in text, text)
+        assertTrue("orphan policy entry config/pmd/all.xml PMD.CommentRequired:exclude" in text, text)
+    }
+
+    @Test
+    fun verifierRejectsPolicyEntriesOutsideAllowlist() {
+        val policy = listOf(
+            PolicyEntry("config/pmd/should.xml", "PMD.UnusedAssignment:violationSuppressRegex:sha256-1", "reason"),
+            PolicyEntry("config/qodana/qodana.yaml", "Qodana.All:src/main/java", "reason"),
+            PolicyEntry("config/errorprone/checks.cfg", "ErrorProne.NullAway:OFF", "reason"),
+            PolicyEntry(".trivyignore.yaml", "Trivy.vulnerabilities.CVE-1:global", "reason"),
+        )
+        val registry = Registry(emptyList(), emptyList(), emptyList(), emptyList(), policy = policy)
+        val text = PolicyVerifier.verify(
+            registry,
+            emptySet(),
+            today,
+            sources,
+            configFound = policy.map { ConfigSuppression(it.path, it.rule) }.toSet(),
+        ).joinToString("\n")
+        assertEquals(4, text.lines().count { "rule policy is not allowed" in it }, text)
     }
 
     @Test

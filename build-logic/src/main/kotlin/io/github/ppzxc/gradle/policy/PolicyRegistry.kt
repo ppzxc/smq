@@ -25,12 +25,15 @@ data class Scoped(val sourceSet: String, val approval: Approval)
 
 data class ConfigEntry(val path: String, val rule: String, val approval: Approval)
 
+data class PolicyEntry(val path: String, val rule: String, val reason: String)
+
 data class Registry(
     val entries: List<Entry>,
     val scoped: List<Scoped>,
     val spotbugs: List<SpotBugsEntry>,
     val problems: List<String>,
     val config: List<ConfigEntry> = emptyList(),
+    val policy: List<PolicyEntry> = emptyList(),
 )
 
 object PolicyRegistryParser {
@@ -38,6 +41,7 @@ object PolicyRegistryParser {
     private val SPOTBUGS_ATTRIBUTES = setOf("class", "member", "rule", "sourceSet", "approvedBy", "reviewBy")
     private val SCOPED_ATTRIBUTES = setOf("sourceSet", "rule", "approvedBy", "reviewBy")
     private val CONFIG_ATTRIBUTES = setOf("path", "rule", "approvedBy", "reviewBy")
+    private val POLICY_ATTRIBUTES = setOf("path", "rule")
 
     fun parse(file: File): Registry {
         val factory = DocumentBuilderFactory.newInstance().apply {
@@ -53,6 +57,7 @@ object PolicyRegistryParser {
         val scoped = mutableListOf<Scoped>()
         val spotbugs = mutableListOf<SpotBugsEntry>()
         val config = mutableListOf<ConfigEntry>()
+        val policy = mutableListOf<PolicyEntry>()
         val children = root.childNodes
         for (index in 0 until children.length) {
             val element = children.item(index) as? Element ?: continue
@@ -82,10 +87,18 @@ object PolicyRegistryParser {
                         approval(element),
                     )
                 }
+                "policy" -> {
+                    unknownAttributes(element, POLICY_ATTRIBUTES, problems)
+                    policy += PolicyEntry(
+                        element.getAttribute("path"),
+                        element.getAttribute("rule"),
+                        element.textContent.trim(),
+                    )
+                }
                 else -> problems += "unknown element <${element.tagName}>"
             }
         }
-        return Registry(entries, scoped, spotbugs, problems, config)
+        return Registry(entries, scoped, spotbugs, problems, config, policy)
     }
 
     private fun approval(element: Element) = Approval(

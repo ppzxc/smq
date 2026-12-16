@@ -13,22 +13,7 @@
     <rule ref="category/java/bestpractices.xml/UnitTestShouldIncludeAssert" />
     <rule ref="category/java/bestpractices.xml/UnitTestAssertionsShouldIncludeMessage" />
     <rule ref="category/java/bestpractices.xml/UnitTestContainsTooManyAsserts" />
-    <!-- Include MUST rules with suppressions so this rule can validate them. -->
-    <rule ref="category/java/bestpractices.xml/SystemPrintln" />
-    <rule ref="category/java/bestpractices.xml/UnusedLocalVariable" />
-    <rule ref="category/java/design.xml/AvoidThrowingRawExceptionTypes" />
-    <rule ref="category/java/errorprone.xml/DoNotCallGarbageCollectionExplicitly" />
-    <rule ref="category/java/bestpractices.xml/UseTryWithResources" />
-    <rule ref="category/java/bestpractices.xml/PreserveStackTrace" />
-    <rule ref="category/java/bestpractices.xml/ExhaustiveSwitchHasDefault" />
-    <rule ref="category/java/design.xml/ExceptionAsFlowControl" />
     <rule ref="category/java/bestpractices.xml/UnnecessaryWarningSuppression" />
-    <!-- Run this MUST rule for suppression validation; its findings are enforced by the MUST tasks. -->
-    <rule ref="category/java/bestpractices.xml/UnusedAssignment">
-        <properties>
-            <property name="violationSuppressRegex" value=".*" />
-        </properties>
-    </rule>
     <rule ref="category/java/bestpractices.xml/UseStandardCharsets" />
     <!-- codestyle -->
     <rule ref="category/java/codestyle.xml/MethodNamingConventions" />
@@ -48,7 +33,6 @@
         <properties>
             <property name="methodReportLevel" value="10" />
             <property name="classReportLevel" value="80" />
-            <property name="violationSuppressXPath" value=".[self::ClassDeclaration[parent::CompilationUnit and @CanonicalName = ('io.github.ppzxc.smq.storage.sqlite.SqliteStorage')]]" />
         </properties>
     </rule>
     <rule ref="category/java/design.xml/MutableStaticState" />

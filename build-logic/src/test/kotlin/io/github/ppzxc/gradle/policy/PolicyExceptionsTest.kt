@@ -749,4 +749,112 @@ class PolicyExceptionsTest {
         assertEquals("PMD.X:exclude", config.rule)
         assertEquals("reason", config.approval.reason)
     }
+
+    @Test
+    fun verifierAcceptsMatchingPolicyWithoutApproval() {
+        val registered = ConfigSuppression("config/pmd/all.xml", "PMD.X:exclude")
+        val registry = Registry(
+            emptyList(),
+            emptyList(),
+            emptyList(),
+            emptyList(),
+            policy = listOf(PolicyEntry(registered.path, registered.rule, "policy reason")),
+        )
+        assertEquals(
+            emptyList(),
+            PolicyVerifier.verify(registry, emptySet(), today, sources, configFound = setOf(registered)),
+        )
+        assertEquals(
+            emptyList(),
+            PolicyVerifier.verify(registry, emptySet(), today.plusYears(5), sources, configFound = setOf(registered)),
+        )
+    }
+
+    @Test
+    fun verifierReportsPolicyProblemsAndConfigPolicyDuplicates() {
+        val registered = ConfigSuppression("config/pmd/all.xml", "PMD.X:exclude")
+        val entry = ConfigEntry(registered.path, registered.rule, approval("PMD.X:exclude"))
+        val registry = Registry(
+            emptyList(),
+            emptyList(),
+            emptyList(),
+            emptyList(),
+            config = listOf(entry),
+            policy = listOf(
+                PolicyEntry(registered.path, registered.rule, "reason"),
+                PolicyEntry("config/qodana/qodana.yaml", "Qodana.All:generated", "reason"),
+                PolicyEntry("", "", ""),
+            ),
+        )
+        val text = PolicyVerifier.verify(
+            registry,
+            emptySet(),
+            today,
+            sources,
+            configFound = setOf(registered),
+        ).joinToString("\n")
+        assertTrue("duplicate config and policy" in text, text)
+        assertTrue("orphan policy entry config/qodana/qodana.yaml" in text, text)
+        assertTrue("policy entry : path is required" in text, text)
+        assertTrue("policy entry : rule is required" in text, text)
+        assertTrue("policy entry : reason is required" in text, text)
+    }
+
+    @Test
+    fun verifierRejectsDuplicatePolicyEntriesAndUnknownSuppressions() {
+        val registered = ConfigSuppression("config/pmd/all.xml", "PMD.Y:exclude")
+        val policy = PolicyEntry(registered.path, registered.rule, "reason")
+        val registry = Registry(
+            emptyList(),
+            emptyList(),
+            emptyList(),
+            emptyList(),
+            policy = listOf(policy, policy),
+        )
+        val text = PolicyVerifier.verify(
+            registry,
+            emptySet(),
+            today,
+            sources,
+            configFound = setOf(ConfigSuppression("config/pmd/all.xml", "PMD.Z:exclude")),
+        ).joinToString("\n")
+        assertTrue("duplicate policy entry config/pmd/all.xml PMD.Y:exclude" in text, text)
+        assertTrue("config config/pmd/all.xml PMD.Z:exclude: suppression has no entry" in text, text)
+        assertTrue("orphan policy entry config/pmd/all.xml PMD.Y:exclude" in text, text)
+    }
+
+    @Test
+    fun parserReadsPolicyEntriesWithoutApprovalAttributes() {
+        val file = File.createTempFile("policy", ".xml").apply {
+            writeText(
+                """
+                <policyExceptions>
+                  <policy path="config/pmd/all.xml" rule="PMD.X:exclude">reason</policy>
+                </policyExceptions>
+                """.trimIndent(),
+            )
+        }
+        val registry = PolicyRegistryParser.parse(file)
+        val policy = registry.policy.single()
+        assertEquals("config/pmd/all.xml", policy.path)
+        assertEquals("PMD.X:exclude", policy.rule)
+        assertEquals("reason", policy.reason)
+        assertEquals(emptyList(), registry.problems)
+    }
+
+    @Test
+    fun parserRejectsApprovalAttributesOnPolicyEntries() {
+        val file = File.createTempFile("policy", ".xml").apply {
+            writeText(
+                """
+                <policyExceptions>
+                  <policy path="config/pmd/all.xml" rule="PMD.X:exclude" approvedBy="o" reviewBy="2027-01-01">reason</policy>
+                </policyExceptions>
+                """.trimIndent(),
+            )
+        }
+        val problems = PolicyRegistryParser.parse(file).problems.joinToString("\n")
+        assertTrue("<policy> has unknown attribute 'approvedBy'" in problems, problems)
+        assertTrue("<policy> has unknown attribute 'reviewBy'" in problems, problems)
+    }
 }

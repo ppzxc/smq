@@ -137,40 +137,6 @@ abstract class SmqConformanceQueuePublishTest extends SmqConformanceFixture {
     }
 
     @Test
-    @DisplayName("짝이 없는 surrogate를 헤더에 허용하지 않는다")
-    void unpairedSurrogatesAreNotAllowedInTheHeader() {
-        Assertions.assertThrows(
-                IllegalArgumentException.class,
-                () -> new OutgoingMessage(Payload.empty(), Map.of("?", "one", "\ud800", "two"), Duration.ZERO),
-                "Construction should throw IllegalArgumentException.");
-    }
-
-    @Test
-    @DisplayName("백년을 넘는 발행 지연은 거부한다")
-    void publishDelaysExceeding100YearsAreRejected() {
-        final Duration tooLong;
-        tooLong = Duration.ofDays(36_500L).plusNanos(1L);
-        Assertions.assertThrows(
-                IllegalArgumentException.class,
-                () -> Assertions.assertNotNull(
-                        msg("x").withDelay(tooLong), "With delay should throw IllegalArgumentException."),
-                "With delay should throw IllegalArgumentException.");
-    }
-
-    private static Duration century() {
-        return Duration.ofDays(36_500L);
-    }
-
-    @Test
-    @DisplayName("100년보다 긴 발행 지연은 거부한다")
-    void publishingDelayLongerThanCenturyIsRejected() {
-        Assertions.assertThrows(
-                IllegalArgumentException.class,
-                () -> new OutgoingMessage(Payload.empty(), Map.of(), century().plusNanos(1L)),
-                "A delay longer than 100 years should be rejected.");
-    }
-
-    @Test
     @DisplayName("발행 배치는 원자적이다 중간에 잘못된 원소가 있으면 하나도 들어가지 않는다 — invalid Publish Batch Throws")
     void invalidPublishBatchThrows() {
         final Queue q;

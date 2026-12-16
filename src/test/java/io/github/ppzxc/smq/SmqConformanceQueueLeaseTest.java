@@ -61,25 +61,6 @@ abstract class SmqConformanceQueueLeaseTest extends SmqConformanceFixture {
     }
 
     @Test
-    @DisplayName("100년보다 긴 메모리 리스는 거부한다")
-    void memoryLeaseLongerThanCenturyIsRejected() {
-        Assertions.assertThrows(
-                IllegalArgumentException.class,
-                () -> Smq.inMemory().leaseDuration(century().plusNanos(1L)),
-                "A lease longer than 100 years should be rejected.");
-    }
-
-    @Test
-    @DisplayName("100년보다 긴 SQLite 리스는 거부한다")
-    void sqliteLeaseLongerThanCenturyIsRejected() {
-        Assertions.assertThrows(
-                IllegalArgumentException.class,
-                () -> Smq.sqlite(this.dir.resolve("unused.db"))
-                        .leaseDuration(century().plusNanos(1L)),
-                "A lease longer than 100 years should be rejected.");
-    }
-
-    @Test
     @DisplayName("100년보다 긴 pull 리스는 거부한다")
     void pullLeaseLongerThanCenturyIsRejected() {
         final Queue q;

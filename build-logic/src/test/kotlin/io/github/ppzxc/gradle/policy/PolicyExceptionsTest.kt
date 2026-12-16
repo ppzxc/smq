@@ -6,6 +6,9 @@ import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import net.sourceforge.pmd.PMDConfiguration
+import net.sourceforge.pmd.PmdAnalysis
+import net.sourceforge.pmd.lang.rule.RuleSetLoader
 import org.gradle.testfixtures.ProjectBuilder
 import org.junit.jupiter.api.io.TempDir
 
@@ -748,6 +751,32 @@ class PolicyExceptionsTest {
         assertEquals("config/pmd/should.xml", config.path)
         assertEquals("PMD.X:exclude", config.rule)
         assertEquals("reason", config.approval.reason)
+    }
+
+    @Test
+    fun mustRulesetValidatesSuppressionsForMustRules(@TempDir dir: File) {
+        var root: File? = File(System.getProperty("user.dir")).canonicalFile
+        while (root != null && !File(root, "config/pmd/must.xml").isFile) root = root.parentFile
+        val ruleset = File(requireNotNull(root), "config/pmd/must.xml")
+        val source = File(dir, "Sample.java").apply {
+            writeText(
+                """
+                package p;
+                @SuppressWarnings("PMD.UnusedAssignment")
+                final class Sample {}
+                """.trimIndent(),
+            )
+        }
+        val analysis = PmdAnalysis.create(PMDConfiguration().apply { setIgnoreIncrementalAnalysis(true) })
+        val rules = try {
+            analysis.files().addFile(source.toPath())
+            analysis.addRuleSet(RuleSetLoader().warnDeprecated(false).loadFromResource(ruleset.absolutePath))
+            analysis.performAnalysisAndCollectReport().violations.map { it.rule.name }.toSet()
+        } finally {
+            analysis.close()
+        }
+        assertTrue("UnnecessaryWarningSuppression" in rules, rules.toString())
+        assertTrue("UnusedAssignment" !in rules, rules.toString())
     }
 
     @Test

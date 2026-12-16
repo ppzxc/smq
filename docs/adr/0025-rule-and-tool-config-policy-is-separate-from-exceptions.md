@@ -24,7 +24,7 @@ We chose option "규칙·도구 설정 정책과 승인 예외를 분리한다",
 
 7건의 처리는 다음과 같다.
 
-* PMD SHOULD의 `UnusedAssignment` 전역 `violationSuppressRegex`는 MUST 룰셋에 `UnnecessaryWarningSuppression`을 추가하고 MUST 규칙의 억제 검증을 MUST 태스크로 옮겨 제거했다. SHOULD에서 검증 목적으로 중복 포함했던 MUST 규칙들도 함께 제거했다.
+* PMD SHOULD의 `UnusedAssignment` 전역 `violationSuppressRegex`는 MUST 룰셋에 `UnnecessaryWarningSuppression`을 추가하고 MUST 규칙의 억제 검증을 MUST 태스크로 옮겨 제거했다. SHOULD의 `UnnecessaryWarningSuppression`은 SHOULD 규칙 검증용으로 유지하고, SHOULD에서 MUST 규칙 검증을 위해 중복 포함했던 MUST 규칙들만 제거했다.
 * PMD SHOULD의 `SqliteStorage` 클래스 `CyclomaticComplexity` XPath 예외는 상태 머신의 내부 책임을 `SqliteQueues`, `SqlitePull`, `SqliteSettle`, `SqliteSnapshot`, `MessageHeaders` helper로 나눠 클래스 총 복잡도를 기준 아래로 낮추고 제거했다. 메서드 복잡도 기준과 `classReportLevel`은 유지한다.
 * PMD 전체 진단 룰셋의 `CommentDefaultAccessModifier`·`PrematureDeclaration`·`LoosePackageCoupling`·`CommentRequired` 제외는 프로젝트 주석 정책·block-start 선언 규칙과 충돌하거나 프로젝트 패키지 경계가 없으므로 `all.xml` 제외를 유지하고 `<policy>`로 선언한다.
 * Qodana의 `build-logic/build/generated-sources` 경로 제외는 Qodana의 Gradle import가 스테이징된 사본에서 included build를 컴파일하며 생성 소스를 다시 만들고 Qodana가 그 생성 소스를 소스 루트로 분석하기 때문에 필요하다. 생성 소스는 수기 작성 코드가 아니므로 `qodana.yaml` 제외를 유지하고 승인 예외가 아닌 `<policy>`로 선언한다. 빌드 디렉터리를 스캔 대상 밖으로 옮기는 방법도 시도했지만 Qodana가 Gradle 모델의 소스 루트를 따라가 생성 소스를 계속 분석했다.

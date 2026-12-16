@@ -208,7 +208,7 @@ final class SqlitePull {
         }
     }
 
-    record MoveResult(boolean remain, boolean moved) {}
+    record MoveResult(boolean deadLettersRemain, boolean moved) {}
 
     static MoveResult moveExhausted(
             final Connection c,
@@ -291,6 +291,8 @@ final class SqlitePull {
     }
 
     static PullResult emptyPullResult(final MoveResult moved) {
-        return moved.remain() ? PullResult.emptyDeadLettersRemain(moved.moved()) : PullResult.empty(moved.moved());
+        return moved.deadLettersRemain()
+                ? PullResult.emptyDeadLettersRemain(moved.moved())
+                : PullResult.empty(moved.moved());
     }
 }

@@ -58,7 +58,7 @@ public final class SoakMain {
 
     private SoakMain() {}
 
-    public static void main(final String[] args) throws Exception {
+    static void main(final String[] args) throws Exception {
         if (args.length != 3) {
             throw new IllegalArgumentException("usage: SoakMain <durationSeconds> <reportPath> <dataDir>");
         }
@@ -166,15 +166,15 @@ public final class SoakMain {
             writeReport();
             final boolean pass;
             pass = errors.isEmpty() && violations.isEmpty();
-            OUT.println(String.format(
+            OUT.printf(
                     Locale.ROOT,
-                    "soak pass=%s published=%d acked=%d deadLettered=%d stale=%d integrity=%s",
+                    "soak pass=%s published=%d acked=%d deadLettered=%d stale=%d integrity=%s%n",
                     pass,
                     published.get(),
                     acked.get(),
                     deadLettered,
                     stale.get(),
-                    integrity));
+                    integrity).flush();
             return pass;
         }
 
@@ -506,7 +506,9 @@ public final class SoakMain {
 
     private static void awaitTermination(final ExecutorService executor, final long seconds) {
         try {
-            executor.awaitTermination(seconds, TimeUnit.SECONDS);
+            if (!executor.awaitTermination(seconds, TimeUnit.SECONDS)) {
+                executor.shutdownNow();
+            }
         } catch (InterruptedException error) {
             Thread.currentThread().interrupt();
         }

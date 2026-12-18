@@ -32,7 +32,7 @@ public final class BenchmarkMain {
 
     private BenchmarkMain() {}
 
-    public static void main(final String[] args) throws Exception {
+    static void main(final String[] args) throws Exception {
         if (args.length != 3) {
             throw new IllegalArgumentException("usage: BenchmarkMain <measureSeconds> <reportPath> <dataDir>");
         }
@@ -241,16 +241,16 @@ public final class BenchmarkMain {
 
         private void printSummary() {
             for (final Scenario scenario : scenarios) {
-                OUT.println(String.format(
+                OUT.printf(
                         Locale.ROOT,
-                        "%-34s msgs/s=%12.2f cycles=%d errors=%d p50=%.3fms p99=%.3fms max=%.3fms",
+                        "%-34s msgs/s=%12.2f cycles=%d errors=%d p50=%.3fms p99=%.3fms max=%.3fms%n",
                         scenario.name(),
                         scenario.messagesPerSecond(),
                         scenario.cycles(),
                         scenario.errors(),
                         scenario.p50Ms(),
                         scenario.p99Ms(),
-                        scenario.maxMs()));
+                        scenario.maxMs()).flush();
             }
         }
 
@@ -313,7 +313,7 @@ public final class BenchmarkMain {
         Collections.sort(sorted);
         int index;
         index = (int) Math.ceil(percentile / 100.0 * sorted.size()) - 1;
-        index = Math.max(0, Math.min(sorted.size() - 1, index));
+        index = Math.clamp(index, 0, sorted.size() - 1);
         return sorted.get(index) / 1_000_000.0;
     }
 

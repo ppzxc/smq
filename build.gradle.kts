@@ -37,8 +37,44 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
+val verification = sourceSets.create("verification") {
+    java.srcDir("verification/src/main/java")
+    compileClasspath += sourceSets.main.get().output + configurations.runtimeClasspath.get()
+    runtimeClasspath += sourceSets.main.get().output + configurations.runtimeClasspath.get()
+}
+
 tasks.check {
     dependsOn(gradle.includedBuild("build-logic").task(":test"))
+}
+
+val verificationReports = layout.buildDirectory.dir("reports/verification")
+
+tasks.register<JavaExec>("soak") {
+    group = "verification"
+    description = "Runs the SQLite soak and stress workload outside check."
+    classpath = verification.runtimeClasspath
+    mainClass = "io.github.ppzxc.smq.verification.SoakMain"
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    val report = providers.gradleProperty("soakReport")
+        .orElse(verificationReports.map { it.file("soak.json").asFile.absolutePath })
+    val data = providers.gradleProperty("soakData")
+        .orElse(layout.buildDirectory.dir("verification/soak-data").map { it.asFile.absolutePath })
+    args(providers.gradleProperty("soakSeconds").orElse("60").get(), report.get(), data.get())
+    outputs.upToDateWhen { false }
+}
+
+tasks.register<JavaExec>("benchmark") {
+    group = "verification"
+    description = "Runs the macro performance baseline outside check."
+    classpath = verification.runtimeClasspath
+    mainClass = "io.github.ppzxc.smq.verification.BenchmarkMain"
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    val report = providers.gradleProperty("benchmarkReport")
+        .orElse(verificationReports.map { it.file("benchmark.json").asFile.absolutePath })
+    val data = providers.gradleProperty("benchmarkData")
+        .orElse(layout.buildDirectory.dir("verification/benchmark-data").map { it.asFile.absolutePath })
+    args(providers.gradleProperty("benchmarkSeconds").orElse("2").get(), report.get(), data.get())
+    outputs.upToDateWhen { false }
 }
 
 val consumerApiClasspath = configurations.create("consumerApiClasspath") {

@@ -41,6 +41,26 @@ void main() throws InterruptedException {
 - **SQLite 파일**은 Linux 또는 Windows의 로컬 파일시스템에 두고 JVM 하나에서 한 번만 연다. 이미 열린 파일을 다시 열면 `StorageLockedException`이 발생한다. [ADR 0012](docs/adr/0012-single-jvm-only-enforced-by-lock-file-and-exclusive-mode.md)
 - **내구성** 기본값 `PROCESS_CRASH`는 프로세스가 죽어도 성공한 발행과 정산을 보존한다. 전원 또는 OS 장애까지 견뎌야 하면 fsync를 지키는 저장 장치에서 `.durability(Durability.POWER_LOSS)`를 지정한다. [ADR 0014](docs/adr/0014-default-durability-survives-process-crash.md)
 
+## 큐 선언과 옵션
+
+같은 이름과 같은 옵션으로 큐를 다시 선언하면 아무 일도 일어나지 않는다. 옵션이 다르면 `QueueDeclarationConflictException`이 발생한다. 이미 선언한 큐는 `smq.queue(name)`으로 열고, `smq.delete(name)`으로 삭제한다.
+
+`QueueOptions`에서 최대 전달 횟수, dead letter 큐, 단일 활성 컨슈머를 지정한다.
+
+- `maxDeliveries(limit, deadLetterQueue)`: 한도를 다 쓴 메시지는 다음 꺼내기에서 dead letter 큐로 옮겨진다. 한도를 지정하지 않으면 기본값은 무제한이다. 한도를 지정할 때는 dead letter 큐도 함께 지정해야 한다. [ADR 0001](docs/adr/0001-no-default-delivery-limit.md)
+- `deadLetterQueue(name)`: reject한 메시지를 옮길 큐를 지정한다. 옮겨진 메시지에는 원래 큐와 메시지 id, 이동 사유를 담은 `smq-` 헤더가 붙는다.
+- `singleActiveConsumer(true)`: 한 번에 하나의 청크만 리스한다. 순서가 필요한 소비에 쓴다. 지연 중인 메시지가 있으면 그 뒤의 메시지도 지연이 끝날 때까지 꺼내지 않는다.
+
+메시지는 `OutgoingMessage`에 헤더(`withHeaders`)와 발행 지연(`withDelay`)을 붙일 수 있다. `publish(List<OutgoingMessage>)`는 배치 전체를 한 번에 발행한다.
+
+## 정산과 리스
+
+`queue.pull(max, wait)`은 청크를 리스하고, 기본 리스 길이를 바꾸려면 `queue.pull(max, wait, leaseDuration)`을 쓴다. 청크의 모든 메시지는 하나의 리스를 공유한다.
+
+한 청크 안의 메시지는 같은 정산에서 서로 다른 결과를 받을 수 있다. `chunk.settle().ack(id).nack(retryId, Duration.ofSeconds(5)).reject(badId).build()`처럼 만들고 `queue.settle(settlement)`로 적용한다. 한 번의 정산에 담긴 결과는 함께 반영된다. `queue.settle(...)`은 메시지별 `Outcome`을 돌려주며, 이미 다른 리스로 넘어갔거나 정산된 메시지는 실패가 아니라 `STALE`로 알려 준다.
+
+처리가 길어지면 `queue.extend(chunk, leaseDuration)`으로 리스를 연장한다. 지연 없이 NACK한 메시지는 큐 맨 앞으로 돌아가고, 지연 NACK은 지정한 시각까지 꺼내기를 막는다.
+
 ## 리스너
 
 동기 단건 리스너는 정상 반환 때 ACK하고 예외 때 지정한 지연으로 NACK한다. 청크 리스너는 콜백에서 반환한 `Settlement`만 적용한다. 비동기 단건 리스너는 `CompletionStage` 완료 뒤 정산하고 작업 중 리스를 연장한다.
@@ -51,6 +71,12 @@ try (var listener = queue.listen(ListenerOptions.defaults(), message -> process(
 }
 ```
 
-`ListenerOptions`에서 동시 처리 수, 청크 상한, 재시도 지연, 리스 길이와 결과 관찰자를 지정한다. 처리가 리스보다 오래 걸리면 리스너가 연장하지만, 연장에 실패하거나 다른 컨슈머가 먼저 가져간 메시지는 `STALE`이 될 수 있다.
+`ListenerOptions`에서 동시 처리 수, 청크 상한, 재시도 지연, 리스 길이와 결과 관찰자를 지정한다. 청크 리스너는 `listenChunks`, 비동기 단건 리스너는 `listenAsync`로 시작한다. 처리가 리스보다 오래 걸리면 리스너가 연장하지만, 연장에 실패하거나 다른 컨슈머가 먼저 가져간 메시지는 `STALE`이 될 수 있다.
+
+## 관찰과 스냅샷
+
+`queue.counts()`는 `ready`, `leased`, `delayed` 수를 돌려준다. 시각을 보지 않고 기록된 상태 전환을 따라 센 근사값이므로, 기한이 지난 리스와 끝난 지연은 다음에 꺼낼 때 반영된다. [ADR 0018](docs/adr/0018-counts-is-an-approximation-from-recorded-transitions.md)
+
+SQLite 저장소는 `smq.snapshot(target)`으로 실행 중인 파일의 일관된 사본을 만들 수 있다. 이미 있는 파일은 덮어쓰지 않고, 스냅샷이 끝날 때까지 다른 연산이 기다린다. [ADR 0013](docs/adr/0013-snapshot-via-vacuum-into-under-the-java-lock.md) 인메모리 저장소는 스냅샷을 지원하지 않는다.
 
 소스 검증은 `./gradlew check`로 실행한다. 설계 결정은 [ADR](docs/adr/)에 있다. [MIT 라이선스](LICENSE)

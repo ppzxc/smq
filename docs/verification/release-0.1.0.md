@@ -51,14 +51,14 @@ CRASH_ROUNDS=5 \
 docs/verification/check-release.sh
 ```
 
-결과 파일은 `build/reports/verification` 아래에 생긴다.
+결과 파일은 `build/reports/verification/<실행 ID>` 아래에 생긴다. `run.txt`에 커밋과 실행 설정을 기록한다.
 
 | 결과 파일 | 합격 조건 |
 | --- | --- |
 | `soak.json` | `pass`가 `true`다. `errors`, `violations`, `stale`이 비어 있거나 0이다. `integrity`가 `ok`다. `published`가 `acked`와 `deadLettered`의 합과 같다. 두 큐의 최종 개수가 모두 0이다. `resourceSamples`에서 열린 파일 수, 스레드 수, heap, RSS가 수집 뒤 감소하지 않고 계속 증가하지 않는다. |
 | `benchmark-1.json`부터 `benchmark-3.json`까지 | `errors`가 0이다. 같은 호스트에서 세 번의 중앙값과 범위를 비교한다. 공유 CI 러너의 절대값으로 릴리스 여부를 정하지 않는다. |
 | SIGKILL 검사 | `SqliteSigkillTest`가 5회 모두 통과한다. |
-| 배포 아티팩트 검사 | classpath 소비자와 module-path 소비자가 `CONSUMED hello`를 출력한다. |
+| 배포 아티팩트 검사 | classpath 소비자와 module-path 소비자가 `CONSUMED hello`를 출력한다. `published-artifact.txt`에 실제로 읽은 JAR의 SHA-256을 기록한다. |
 
 ### 전원 장애 검사
 
@@ -86,13 +86,13 @@ docs/verification/check-release.sh
 
 ### 배포 아티팩트
 
-배포 아티팩트 검사는 로컬 Maven 저장소에 배포한 JAR을 임시 Maven 저장소에서 가져온다. classpath 소비자와 module-path 소비자가 그 JAR로 메시지를 발행하고 소비한다.
+배포 아티팩트 검사는 로컬 Maven 저장소에 배포한 JAR을 임시 Maven 저장소에서 가져온다. classpath 소비자와 module-path 소비자가 그 JAR로 메시지를 발행하고 소비한다. 스크립트는 실제로 읽은 JAR의 SHA-256을 출력한다.
 
 ```sh
 docs/verification/check-published-artifact.sh
 ```
 
-이미 올린 RC를 검사하려면 `SMQ_CONSUMER_REPO`와 `SMQ_CONSUMER_VERSION`을 지정한다. `SMQ_CONSUMER_REPO`에는 RC 아티팩트가 있는 저장소만 지정한다.
+이미 올린 RC를 검사하려면 `SMQ_CONSUMER_REPO`와 `SMQ_CONSUMER_VERSION`을 지정한다. 상대 파일 경로는 저장소 루트 기준으로 해석한다. `SMQ_CONSUMER_REPO`에는 RC 아티팩트가 있는 저장소만 지정한다.
 
 ## 공개 전 검증
 
@@ -104,6 +104,6 @@ Maven Central Portal에서 Publish를 누르기 전에 아래 항목을 검증�
 4. soak 결과가 24시간 이상이고 리소스 누수가 없다.
 5. benchmark 결과가 세 번 있고 기준선을 검토했다.
 6. 릴리스 노트에 지원 범위, 알려진 제한, 업그레이드 안내가 있다.
-7. SBOM과 아티팩트 체크섬을 릴리스 증거에 보관했다.
+7. SBOM과 아티팩트 체크섬을 릴리스 증거에 보관했다. `published-artifact.txt`의 SHA-256이 Portal에 올린 후보의 JAR 체크섬과 같다.
 
 공개 뒤 커밋에 태그를 만들고 GitHub Release를 만든다. 릴리스 노트에 증거 파일 경로를 적는다.

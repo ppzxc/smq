@@ -47,7 +47,13 @@ public final class BenchmarkMain {
         dataDir = Path.of(args[2]);
         final Run run;
         run = new Run(measureSeconds, reportPath, dataDir);
-        if (!run.execute()) {
+        final boolean pass;
+        try {
+            pass = run.execute();
+        } finally {
+            run.cleanup();
+        }
+        if (!pass) {
             System.exit(1);
         }
     }
@@ -56,6 +62,7 @@ public final class BenchmarkMain {
         private final int measureSeconds;
         private final Path reportPath;
         private final Path dataDir;
+        private Path runDir;
         private final List<Scenario> scenarios = new ArrayList<>();
         private long errors;
 
@@ -66,15 +73,16 @@ public final class BenchmarkMain {
         }
 
         private boolean execute() throws Exception {
-            recreate(dataDir);
+            Files.createDirectories(dataDir);
+            runDir = Files.createTempDirectory(dataDir, "run-");
             final Path memoryDir;
-            memoryDir = dataDir.resolve("memory");
+            memoryDir = runDir.resolve("memory");
             final Path crashOne;
-            crashOne = dataDir.resolve("process-crash-chunk-1");
+            crashOne = runDir.resolve("process-crash-chunk-1");
             final Path crashHundred;
-            crashHundred = dataDir.resolve("process-crash-chunk-100");
+            crashHundred = runDir.resolve("process-crash-chunk-100");
             final Path powerHundred;
-            powerHundred = dataDir.resolve("power-loss-chunk-100");
+            powerHundred = runDir.resolve("power-loss-chunk-100");
             Files.createDirectories(memoryDir);
             Files.createDirectories(crashOne);
             Files.createDirectories(crashHundred);
@@ -261,19 +269,25 @@ public final class BenchmarkMain {
                 return "unknown";
             }
         }
-    }
 
-    private static void recreate(final Path directory) throws IOException {
-        if (Files.exists(directory)) {
-            try (java.util.stream.Stream<Path> paths = Files.walk(directory)) {
-                final List<Path> ordered;
-                ordered = paths.sorted(java.util.Comparator.reverseOrder()).toList();
-                for (final Path path : ordered) {
-                    Files.delete(path);
-                }
+        private void cleanup() throws IOException {
+            if (runDir != null) {
+                deleteTree(runDir);
             }
         }
-        Files.createDirectories(directory);
+    }
+
+    private static void deleteTree(final Path directory) throws IOException {
+        if (!Files.exists(directory)) {
+            return;
+        }
+        try (java.util.stream.Stream<Path> paths = Files.walk(directory)) {
+            final List<Path> ordered;
+            ordered = paths.sorted(java.util.Comparator.reverseOrder()).toList();
+            for (final Path path : ordered) {
+                Files.delete(path);
+            }
+        }
     }
 
     private static void cycle(final Queue queue, final int chunkSize) throws InterruptedException {

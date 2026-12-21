@@ -8,8 +8,16 @@ soak_seconds=${SOAK_SECONDS:-60}
 benchmark_seconds=${BENCHMARK_SECONDS:-3}
 benchmark_rounds=${BENCHMARK_ROUNDS:-3}
 crash_rounds=${CRASH_ROUNDS:-1}
-report_dir=${REPORT_DIR:-build/reports/verification}
+report_base=${REPORT_DIR:-build/reports/verification}
+report_dir="$report_base/$(date -u +%Y%m%dT%H%M%SZ)-$$"
 mkdir -p "$report_dir"
+{
+  echo "commit=$(git rev-parse HEAD)"
+  echo "soakSeconds=$soak_seconds"
+  echo "benchmarkSeconds=$benchmark_seconds"
+  echo "benchmarkRounds=$benchmark_rounds"
+  echo "crashRounds=$crash_rounds"
+} > "$report_dir/run.txt"
 
 ./gradlew check --no-daemon --console=plain
 
@@ -29,6 +37,6 @@ for ((round = 1; round <= benchmark_rounds; round++)); do
     --no-daemon --console=plain
 done
 
-docs/verification/check-published-artifact.sh
+SMQ_ARTIFACT_REPORT="$report_dir/published-artifact.txt" docs/verification/check-published-artifact.sh
 
 echo "Verification evidence: $report_dir"

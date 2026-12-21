@@ -59,7 +59,7 @@ void main() throws InterruptedException {
 
 한 청크 안의 메시지는 같은 정산에서 서로 다른 결과를 받을 수 있다. `chunk.settle().ack(id).nack(retryId, Duration.ofSeconds(5)).reject(badId).build()`처럼 만들고 `queue.settle(settlement)`로 적용한다. 한 번의 정산에 담긴 결과는 함께 반영된다. `queue.settle(...)`은 메시지별 `Outcome`을 돌려주며, 이미 다른 리스로 넘어갔거나 정산된 메시지는 실패가 아니라 `STALE`로 알려 준다.
 
-처리가 길어지면 `queue.extend(chunk, leaseDuration)`으로 리스를 연장한다. 지연 없이 NACK한 메시지는 큐 맨 앞으로 돌아가고, 지연 NACK은 지정한 시각까지 꺼내기를 막는다.
+처리가 길어지면 `queue.extend(chunk, leaseDuration)`으로 리스를 연장한다. 지연 없이 NACK한 메시지는 바로 다시 꺼낼 수 있다. 지연된 메시지가 있는 동안 다른 메시지를 꺼냈다. 그 메시지를 지연 없이 NACK하면 인메모리 저장소는 맨 앞으로 옮기지 않는다. 따라서 다음 꺼내기가 지연됐던 메시지를 먼저 고를 수 있다. 지연 NACK은 지정한 시각까지 그 메시지를 꺼낼 수 없게 한다. `singleActiveConsumer(true)` 큐에서는 지연이 끝날 때까지 뒤의 메시지도 꺼내지 않는다.
 
 ## 리스너
 

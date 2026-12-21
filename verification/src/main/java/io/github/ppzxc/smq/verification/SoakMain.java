@@ -69,7 +69,13 @@ public final class SoakMain {
         }
         final Run run;
         run = new Run(durationSeconds, Path.of(args[1]), Path.of(args[2]));
-        if (!run.execute()) {
+        final boolean pass;
+        try {
+            pass = run.execute();
+        } finally {
+            run.cleanup();
+        }
+        if (!pass) {
             System.exit(1);
         }
     }
@@ -78,7 +84,8 @@ public final class SoakMain {
         private final int durationSeconds;
         private final Path reportPath;
         private final Path dataDir;
-        private final Path database;
+        private Path runDir;
+        private Path database;
         private final AtomicLong nextSequence = new AtomicLong();
         private final AtomicLong published = new AtomicLong();
         private final AtomicLong acked = new AtomicLong();
@@ -105,11 +112,12 @@ public final class SoakMain {
             this.durationSeconds = durationSeconds;
             this.reportPath = reportPath;
             this.dataDir = dataDir;
-            this.database = dataDir.resolve("smq.db");
         }
 
         private boolean execute() throws Exception {
-            recreate(dataDir);
+            Files.createDirectories(dataDir);
+            runDir = Files.createTempDirectory(dataDir, "run-");
+            database = runDir.resolve("smq.db");
             startNanos = System.nanoTime();
             final ScheduledExecutorService samplers;
             final ScheduledExecutorService snapshotters;
@@ -137,22 +145,22 @@ public final class SoakMain {
                 }
                 Thread.sleep(TimeUnit.SECONDS.toMillis(durationSeconds));
                 running.set(false);
-                shutdown(producers, 10L);
-                shutdown(consumers, 30L);
+                shutdown(producers, 10L, "producers");
+                shutdown(consumers, 30L, "consumers");
                 snapshotters.shutdownNow();
-                awaitTermination(snapshotters, 5L);
+                awaitTermination(snapshotters, 5L, "snapshotters");
                 drain(work);
                 deadLettered = drainDlq(dlq);
                 finalWork = work.counts();
                 finalDlq = dlq.counts();
                 sample();
                 samplers.shutdownNow();
-                awaitTermination(samplers, 5L);
+                awaitTermination(samplers, 5L, "samplers");
             } catch (Throwable error) {
                 fail(error);
                 running.set(false);
-                shutdown(producers, 10L);
-                shutdown(consumers, 30L);
+                shutdown(producers, 10L, "producers");
+                shutdown(consumers, 30L, "consumers");
                 samplers.shutdownNow();
                 snapshotters.shutdownNow();
             } finally {
@@ -334,7 +342,7 @@ public final class SoakMain {
             final long attempt;
             attempt = snapshotAttempts.incrementAndGet();
             final Path target;
-            target = dataDir.resolve("snapshot-" + attempt + ".db");
+            target = runDir.resolve("snapshot-" + attempt + ".db");
             try {
                 smq.snapshot(target);
                 final String result;
@@ -477,40 +485,51 @@ public final class SoakMain {
                 errors.add(String.valueOf(error));
             }
         }
-    }
 
-    private static void recreate(final Path directory) throws IOException {
-        if (Files.exists(directory)) {
-            try (Stream<Path> paths = Files.walk(directory)) {
-                final List<Path> ordered;
-                ordered = paths.sorted(Comparator.reverseOrder()).toList();
-                for (final Path path : ordered) {
-                    Files.delete(path);
+        private void cleanup() throws IOException {
+            if (runDir != null) {
+                deleteTree(runDir);
+            }
+        }
+
+        private void shutdown(final ExecutorService executor, final long seconds, final String name) {
+            executor.shutdown();
+            try {
+                if (!executor.awaitTermination(seconds, TimeUnit.SECONDS)) {
+                    executor.shutdownNow();
+                    if (!executor.awaitTermination(5L, TimeUnit.SECONDS)) {
+                        fail(new IllegalStateException(name + " did not terminate"));
+                    }
                 }
+            } catch (InterruptedException error) {
+                Thread.currentThread().interrupt();
+                executor.shutdownNow();
+                fail(error);
             }
         }
-        Files.createDirectories(directory);
-    }
 
-    private static void shutdown(final ExecutorService executor, final long seconds) {
-        executor.shutdown();
-        try {
-            if (!executor.awaitTermination(seconds, TimeUnit.SECONDS)) {
-                executor.shutdownNow();
+        private void awaitTermination(final ExecutorService executor, final long seconds, final String name) {
+            try {
+                if (!executor.awaitTermination(seconds, TimeUnit.SECONDS)) {
+                    fail(new IllegalStateException(name + " did not terminate"));
+                }
+            } catch (InterruptedException error) {
+                Thread.currentThread().interrupt();
+                fail(error);
             }
-        } catch (InterruptedException error) {
-            Thread.currentThread().interrupt();
-            executor.shutdownNow();
         }
     }
 
-    private static void awaitTermination(final ExecutorService executor, final long seconds) {
-        try {
-            if (!executor.awaitTermination(seconds, TimeUnit.SECONDS)) {
-                executor.shutdownNow();
+    private static void deleteTree(final Path directory) throws IOException {
+        if (!Files.exists(directory)) {
+            return;
+        }
+        try (Stream<Path> paths = Files.walk(directory)) {
+            final List<Path> ordered;
+            ordered = paths.sorted(Comparator.reverseOrder()).toList();
+            for (final Path path : ordered) {
+                Files.delete(path);
             }
-        } catch (InterruptedException error) {
-            Thread.currentThread().interrupt();
         }
     }
 

@@ -1,5 +1,5 @@
 [versions]
-errorprone = "2.53.0"
+errorprone = "2.54.0"
 nullaway = "0.14.4"
 palantir = "2.103.0"
 spotbugs = "4.10.5"

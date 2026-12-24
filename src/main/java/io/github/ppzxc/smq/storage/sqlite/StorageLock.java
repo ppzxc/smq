@@ -63,7 +63,9 @@ final class StorageLock implements AutoCloseable {
     @Override
     public void close() {
         try {
-            lock.release();
+            if (lock.isValid()) {
+                lock.release();
+            }
         } catch (IOException e) {
             LOG.log(System.Logger.Level.WARNING, "failed to release storage lock", e);
         }

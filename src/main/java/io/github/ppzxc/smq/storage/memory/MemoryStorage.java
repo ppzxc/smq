@@ -63,7 +63,8 @@ public final class MemoryStorage implements Storage {
                 final MessageId newId, final String originalQueue, final DeadLetters.Reason reason, final Instant now) {
             final DeadLetters.Origin origin;
             origin = new DeadLetters.Origin(originalQueue, id, message.headers(), deliveryCount);
-            return new Entry(newId, message.withHeaders(DeadLetters.headers(origin, reason, now)), now);
+            return new Entry(
+                    newId, new OutgoingMessage(message.payload(), DeadLetters.headers(origin, reason, now)), now);
         }
     }
 

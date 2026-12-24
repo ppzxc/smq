@@ -32,7 +32,9 @@ class CommentPolicyTest {
         for (final String sourceRoot : List.of("src/main/java", "src/test/java")) {
             final Path root;
             root = Path.of(sourceRoot);
-            if (!Files.exists(root)) continue;
+            if (!Files.exists(root)) {
+                continue;
+            }
             try (Stream<Path> files = Files.walk(root)) {
                 files.filter(path -> path.toString().endsWith(".java"))
                         .filter(path -> !isGenerated(path))
@@ -157,7 +159,9 @@ class CommentPolicyTest {
         final List<String> errors;
         errors = new ArrayList<>();
         for (final var problem : unit.getProblems()) {
-            if (problem.isError()) errors.add(problem.getMessage());
+            if (problem.isError()) {
+                errors.add(problem.getMessage());
+            }
         }
         return errors;
     }
@@ -202,8 +206,12 @@ class CommentPolicyTest {
     private static int firstDeclaration(final CompilationUnit unit) {
         int first;
         first = Integer.MAX_VALUE;
-        if (unit.getPackage() != null) first = Math.min(first, unit.getPackage().getStartPosition());
-        if (unit.getModule() != null) first = Math.min(first, unit.getModule().getStartPosition());
+        if (unit.getPackage() != null) {
+            first = Math.min(first, unit.getPackage().getStartPosition());
+        }
+        if (unit.getModule() != null) {
+            first = Math.min(first, unit.getModule().getStartPosition());
+        }
         for (final Object declaration : unit.imports()) {
             first = Math.min(first, ((ImportDeclaration) declaration).getStartPosition());
         }
@@ -216,7 +224,7 @@ class CommentPolicyTest {
     private static boolean isPackageJavadoc(final Path path, final CompilationUnit unit, final Comment comment) {
         final String normalizedPath;
         normalizedPath = path.toString().replace('\\', '/');
-        return (normalizedPath.equals("package-info.java") || normalizedPath.endsWith("/package-info.java"))
+        return ("package-info.java".equals(normalizedPath) || normalizedPath.endsWith("/package-info.java"))
                 && unit.getPackage() != null
                 && Objects.equals(unit.getPackage().getJavadoc(), comment);
     }

@@ -134,8 +134,8 @@ class StorageArchitectureTest {
                             || name.startsWith("java.sql.")
                             || name.startsWith("org.sqlite."));
             forbidden |= !implementation.isEmpty()
-                    && ((implementation.equals("memory") && name.startsWith(CORE + "storage.sqlite."))
-                            || (implementation.equals("sqlite") && name.startsWith(CORE + "storage.memory.")));
+                    && (("memory".equals(implementation) && name.startsWith(CORE + "storage.sqlite."))
+                            || ("sqlite".equals(implementation) && name.startsWith(CORE + "storage.memory.")));
             if (forbidden) {
                 violations.add(path + ": forbidden dependency " + name
                         + "; core must depend on the storage SPI and implementations must remain independent");

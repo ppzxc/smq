@@ -47,14 +47,17 @@ class LeaseCounterexampleTest {
     }
 
     private static List<Step> shrink(final List<Step> steps) {
-        var result = new ArrayList<>(steps);
-        for (int i = 0; i < result.size(); ) {
+        int i;
+        List<Step> result;
+        i = 0;
+        result = new ArrayList<>(steps);
+        while (i < result.size()) {
             final var candidate = new ArrayList<>(result);
             candidate.remove(i);
-            if (replay(candidate, false) != replay(candidate, true)) {
-                result = candidate;
-            } else {
+            if (replay(candidate, false) == replay(candidate, true)) {
                 i++;
+            } else {
+                result = candidate;
             }
         }
         return List.copyOf(result);

@@ -149,7 +149,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
         return smq;
     }
 
-    private QueueInUseException deleteReferencedDeadQueue(final Smq smq) {
+    private static QueueInUseException deleteReferencedDeadQueue(final Smq smq) {
         try {
             smq.delete("dead");
         } catch (QueueInUseException e) {
@@ -169,12 +169,25 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"b", "c"})
+    @DisplayName("dead letter 큐 연쇄에서 참조 중인 큐는 지울 수 없다")
+    void referencedDeadLetterQueueCannotBeDeleted(final String name) {
+        try (Smq smq = this.open(); ) {
+            smq.declare("c", QueueOptions.defaults());
+            smq.declare("b", QueueOptions.defaults().deadLetterQueue("c"));
+            smq.declare("a", QueueOptions.defaults().deadLetterQueue("b"));
+            Assertions.assertThrows(
+                    QueueInUseException.class, () -> smq.delete(name), "A referenced queue should not be deleted.");
+        }
+    }
+
     @Test
     @DisplayName("QueueInUseException은 SmqException이다")
     void queueInUseExceptionExtendsSmqException() {
         Assertions.assertInstanceOf(
                 SmqException.class,
-                this.deleteReferencedDeadQueue(this.deadLetterReferenceScenario()),
+                deleteReferencedDeadQueue(this.deadLetterReferenceScenario()),
                 "QueueInUseException should be an SmqException.");
     }
 
@@ -183,8 +196,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     void queueInUseExceptionNamesReferencedQueue() {
         Assertions.assertEquals(
                 "dead",
-                this.deleteReferencedDeadQueue(this.deadLetterReferenceScenario())
-                        .queue(),
+                deleteReferencedDeadQueue(this.deadLetterReferenceScenario()).queue(),
                 "The exception should identify the referenced queue.");
     }
 
@@ -193,8 +205,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     void queueInUseExceptionNamesReferencingQueue() {
         Assertions.assertEquals(
                 "orders",
-                this.deleteReferencedDeadQueue(this.deadLetterReferenceScenario())
-                        .referencedBy(),
+                deleteReferencedDeadQueue(this.deadLetterReferenceScenario()).referencedBy(),
                 "The exception should identify the referencing queue.");
     }
 
@@ -202,7 +213,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     @DisplayName("참조된 dead letter 큐는 삭제 거부 뒤에도 존재한다")
     void referencedDeadLetterQueueRemainsAfterRejectedDeletion() {
         try (Smq smq = this.deadLetterReferenceScenario(); ) {
-            this.deleteReferencedDeadQueue(smq);
+            deleteReferencedDeadQueue(smq);
             Assertions.assertEquals("dead", smq.queue("dead").name(), "The referenced queue should remain.");
         }
     }
@@ -217,19 +228,6 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"b", "c"})
-    @DisplayName("dead letter 큐 연쇄에서 참조 중인 큐는 지울 수 없다")
-    void referencedDeadLetterQueueCannotBeDeleted(final String name) {
-        try (Smq smq = this.open(); ) {
-            smq.declare("c", QueueOptions.defaults());
-            smq.declare("b", QueueOptions.defaults().deadLetterQueue("c"));
-            smq.declare("a", QueueOptions.defaults().deadLetterQueue("b"));
-            Assertions.assertThrows(
-                    QueueInUseException.class, () -> smq.delete(name), "A referenced queue should not be deleted.");
-        }
-    }
-
-    @ParameterizedTest
     @ValueSource(strings = {"a", "b", "c"})
     @DisplayName("dead letter 큐 연쇄에서 참조를 제거한 큐는 지울 수 있다")
     void unreferencedDeadLetterQueueCanBeDeleted(final String name) {
@@ -237,10 +235,10 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
             smq.declare("c", QueueOptions.defaults());
             smq.declare("b", QueueOptions.defaults().deadLetterQueue("c"));
             smq.declare("a", QueueOptions.defaults().deadLetterQueue("b"));
-            if (!name.equals("a")) {
+            if (!"a".equals(name)) {
                 smq.delete("a");
             }
-            if (name.equals("c")) {
+            if ("c".equals(name)) {
                 smq.delete("b");
             }
             Assertions.assertTrue(smq.delete(name), "An unreferenced queue should be deleted.");
@@ -263,7 +261,7 @@ abstract class SmqConformanceDeadLetterTest extends SmqConformanceFixture {
                 final Future<Chunk> waiting;
                 final Chunk received;
                 waiting = executor.submit(() -> dead.pull(1, Duration.ofSeconds(5L)));
-                Thread.sleep(1050L);
+                Thread.sleep(Duration.ofMillis(1050L));
                 q.pull(1, Duration.ZERO);
                 received = waiting.get(150L, TimeUnit.MILLISECONDS);
                 Assertions.assertEquals(

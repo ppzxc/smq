@@ -1,6 +1,8 @@
 package io.github.ppzxc.smq;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -11,7 +13,6 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -133,12 +134,12 @@ class SqliteSigkillTest {
             while (counter.count() < lines) {
                 assertTrue(child.isAlive(), "자식이 응답을 쓰기 전에 끝났다");
                 assertTrue(System.nanoTime() - deadline < 0, "자식이 제때 응답을 쓰지 못했다");
-                Thread.sleep(5);
+                Thread.sleep(Duration.ofMillis(5));
             }
             assertTrue(child.isAlive(), "자식이 강제 종료 전에 끝났다");
         } finally {
             child.destroyForcibly();
-            assertTrue(child.waitFor(30, TimeUnit.SECONDS), "The child process should exit before the timeout.");
+            assertTrue(child.waitFor(Duration.ofSeconds(30)), "The child process should exit before the timeout.");
         }
         return counter.count();
     }
@@ -195,7 +196,7 @@ class SqliteSigkillTest {
         }
     }
 
-    private Process startWriter(final Path db, final Path out, final String... modes) throws IOException {
+    private static Process startWriter(final Path db, final Path out, final String... modes) throws IOException {
         final String java;
         final List<String> command;
         java = Path.of(System.getProperty("java.home"), "bin", "java").toString();

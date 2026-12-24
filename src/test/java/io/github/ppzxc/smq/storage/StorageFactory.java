@@ -17,9 +17,9 @@ public interface StorageFactory {
 
     String V1_SAMPLE_RESOURCE = "/schema-samples/schema-v1.db";
 
-    Storage open(Path dir);
-
     StorageFactory MEMORY = dir -> new MemoryStorage();
+
+    Storage open(Path dir);
 
     static StorageFactory sqliteNew(final Durability durability) {
         return dir -> SqliteStorage.open(dir.resolve("smq.db"), durability);

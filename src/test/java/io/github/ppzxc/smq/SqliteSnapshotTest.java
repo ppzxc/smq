@@ -48,11 +48,10 @@ class SqliteSnapshotTest {
     private static String scalar(final Connection c, final String sql) throws SQLException {
         try (Statement s = c.createStatement();
                 ResultSet r = s.executeQuery(sql)) {
-            if (!r.next()) {
-                throw new AssertionError("Expected a query result row");
-            } else {
+            if (r.next()) {
                 return r.getString(1);
             }
+            throw new AssertionError("Expected a query result row");
         }
     }
 
@@ -214,7 +213,7 @@ class SqliteSnapshotTest {
         }
     }
 
-    private Set<String> names(final Path directory) throws IOException {
+    private static Set<String> names(final Path directory) throws IOException {
         try (Stream<Path> entries = Files.list(directory)) {
             return entries.<String>map(e -> requireNonNull(e.getFileName()).toString())
                     .collect(Collectors.toSet());
@@ -233,12 +232,12 @@ class SqliteSnapshotTest {
         try (Smq smq = this.open()) {
             final Throwable assertionValue1;
             smq.declare("orders", QueueOptions.defaults()).publish(msg("a"));
-            evaluate(this.names(this.dir));
+            evaluate(names(this.dir));
             assertionValue1 = captureThrowable(() -> smq.snapshot(target));
             Assertions.assertInstanceOf(
                     SmqStorageException.class, assertionValue1, "Snapshot should throw SmqStorageException.");
             evaluate(Files.readAllBytes(target));
-            evaluate(this.names(this.dir));
+            evaluate(names(this.dir));
         }
     }
 
@@ -254,12 +253,12 @@ class SqliteSnapshotTest {
         try (Smq smq = this.open()) {
             final byte[] assertionValue2Argument2;
             smq.declare("orders", QueueOptions.defaults()).publish(msg("a"));
-            evaluate(this.names(this.dir));
+            evaluate(names(this.dir));
             evaluate(captureThrowable(() -> smq.snapshot(target)));
             assertionValue2Argument2 = Files.readAllBytes(target);
             Assertions.assertArrayEquals(
                     existing, assertionValue2Argument2, "Read all bytes should match the expected value.");
-            evaluate(this.names(this.dir));
+            evaluate(names(this.dir));
         }
     }
 
@@ -276,10 +275,10 @@ class SqliteSnapshotTest {
             final Set<String> before;
             final Set<String> assertionValue3Argument2;
             smq.declare("orders", QueueOptions.defaults()).publish(msg("a"));
-            before = this.names(this.dir);
+            before = names(this.dir);
             evaluate(captureThrowable(() -> smq.snapshot(target)));
             evaluate(Files.readAllBytes(target));
-            assertionValue3Argument2 = this.names(this.dir);
+            assertionValue3Argument2 = names(this.dir);
             Assertions.assertEquals(before, assertionValue3Argument2, "Names should match the expected value.");
         }
     }
@@ -292,7 +291,7 @@ class SqliteSnapshotTest {
         alias = symlink(this.dir.resolveSibling(this.dir.getFileName() + "-alias"), this.dir);
         try (Smq smq = this.open()) {
             smq.declare("orders", QueueOptions.defaults()).publish(msg("a"));
-            evaluate(this.names(this.dir));
+            evaluate(names(this.dir));
             for (final String name : List.of("smq.db", "smq.db-wal", "smq.db.lock")) {
                 final Throwable assertionValue1;
                 assertionValue1 = captureThrowable(() -> smq.snapshot(this.dir.resolve(name)));
@@ -300,7 +299,7 @@ class SqliteSnapshotTest {
                 evaluate(captureThrowable(() -> smq.snapshot(alias.resolve(name))));
             }
             evaluate(captureThrowable(() -> smq.snapshot(this.dir.resolve("./smq.db"))));
-            evaluate(this.names(this.dir));
+            evaluate(names(this.dir));
         } finally {
             Files.delete(alias);
         }
@@ -314,7 +313,7 @@ class SqliteSnapshotTest {
         alias = symlink(this.dir.resolveSibling(this.dir.getFileName() + "-alias"), this.dir);
         try (Smq smq = this.open()) {
             smq.declare("orders", QueueOptions.defaults()).publish(msg("a"));
-            evaluate(this.names(this.dir));
+            evaluate(names(this.dir));
             for (final String name : List.of("smq.db", "smq.db-wal", "smq.db.lock")) {
                 final Throwable assertionValue2;
                 evaluate(captureThrowable(() -> smq.snapshot(this.dir.resolve(name))));
@@ -322,7 +321,7 @@ class SqliteSnapshotTest {
                 Assertions.assertInstanceOf(IllegalArgumentException.class, assertionValue2, name);
             }
             evaluate(captureThrowable(() -> smq.snapshot(this.dir.resolve("./smq.db"))));
-            evaluate(this.names(this.dir));
+            evaluate(names(this.dir));
         } finally {
             Files.delete(alias);
         }
@@ -337,7 +336,7 @@ class SqliteSnapshotTest {
         try (Smq smq = this.open()) {
             final Throwable assertionValue3;
             smq.declare("orders", QueueOptions.defaults()).publish(msg("a"));
-            evaluate(this.names(this.dir));
+            evaluate(names(this.dir));
             for (final String name : List.of("smq.db", "smq.db-wal", "smq.db.lock")) {
                 evaluate(captureThrowable(() -> smq.snapshot(this.dir.resolve(name))));
                 evaluate(captureThrowable(() -> smq.snapshot(alias.resolve(name))));
@@ -345,7 +344,7 @@ class SqliteSnapshotTest {
             assertionValue3 = captureThrowable(() -> smq.snapshot(this.dir.resolve("./smq.db")));
             Assertions.assertInstanceOf(
                     IllegalArgumentException.class, assertionValue3, "Snapshot should throw IllegalArgumentException.");
-            evaluate(this.names(this.dir));
+            evaluate(names(this.dir));
         } finally {
             Files.delete(alias);
         }
@@ -361,13 +360,13 @@ class SqliteSnapshotTest {
             final Set<String> before;
             final Set<String> assertionValue4Argument2;
             smq.declare("orders", QueueOptions.defaults()).publish(msg("a"));
-            before = this.names(this.dir);
+            before = names(this.dir);
             for (final String name : List.of("smq.db", "smq.db-wal", "smq.db.lock")) {
                 evaluate(captureThrowable(() -> smq.snapshot(this.dir.resolve(name))));
                 evaluate(captureThrowable(() -> smq.snapshot(alias.resolve(name))));
             }
             evaluate(captureThrowable(() -> smq.snapshot(this.dir.resolve("./smq.db"))));
-            assertionValue4Argument2 = this.names(this.dir);
+            assertionValue4Argument2 = names(this.dir);
             Assertions.assertEquals(before, assertionValue4Argument2, "Names should match the expected value.");
         } finally {
             Files.delete(alias);
@@ -436,11 +435,11 @@ class SqliteSnapshotTest {
         try (Smq smq = this.open()) {
             final Throwable assertionValue1;
             smq.declare("orders", QueueOptions.defaults()).publish(msg("a"));
-            evaluate(this.names(this.dir));
+            evaluate(names(this.dir));
             assertionValue1 = captureThrowable(() -> smq.snapshot(dangling));
             Assertions.assertInstanceOf(
                     SmqStorageException.class, assertionValue1, "Snapshot should throw SmqStorageException.");
-            evaluate(this.names(this.dir));
+            evaluate(names(this.dir));
             evaluate(this.dir.resolve("nowhere"));
             evaluate(Files.readSymbolicLink(dangling));
         }
@@ -455,9 +454,9 @@ class SqliteSnapshotTest {
             final Set<String> before;
             final Set<String> assertionValue2Argument2;
             smq.declare("orders", QueueOptions.defaults()).publish(msg("a"));
-            before = this.names(this.dir);
+            before = names(this.dir);
             evaluate(captureThrowable(() -> smq.snapshot(dangling)));
-            assertionValue2Argument2 = this.names(this.dir);
+            assertionValue2Argument2 = names(this.dir);
             Assertions.assertEquals(before, assertionValue2Argument2, "Names should match the expected value.");
             evaluate(this.dir.resolve("nowhere"));
             evaluate(Files.readSymbolicLink(dangling));
@@ -473,9 +472,9 @@ class SqliteSnapshotTest {
             final Path assertionValue3Argument1;
             final Path assertionValue3Argument2;
             smq.declare("orders", QueueOptions.defaults()).publish(msg("a"));
-            evaluate(this.names(this.dir));
+            evaluate(names(this.dir));
             evaluate(captureThrowable(() -> smq.snapshot(dangling)));
-            evaluate(this.names(this.dir));
+            evaluate(names(this.dir));
             assertionValue3Argument1 = this.dir.resolve("nowhere");
             assertionValue3Argument2 = Files.readSymbolicLink(dangling);
             Assertions.assertEquals(
@@ -564,12 +563,12 @@ class SqliteSnapshotTest {
             final Throwable assertionValue1;
             smq.declare("orders", QueueOptions.defaults()).publish(msg("a"));
             smq.close();
-            evaluate(this.names(this.dir));
+            evaluate(names(this.dir));
             assertionValue1 = captureThrowable(() -> smq.snapshot(target));
             Assertions.assertInstanceOf(
                     IllegalStateException.class, assertionValue1, "Snapshot should throw IllegalStateException.");
             evaluate(Files.exists(target));
-            evaluate(this.names(this.dir));
+            evaluate(names(this.dir));
         }
     }
 
@@ -583,11 +582,11 @@ class SqliteSnapshotTest {
             final boolean assertionValue2Argument1;
             smq.declare("orders", QueueOptions.defaults()).publish(msg("a"));
             smq.close();
-            evaluate(this.names(this.dir));
+            evaluate(names(this.dir));
             evaluate(captureThrowable(() -> smq.snapshot(target)));
             assertionValue2Argument1 = Files.exists(target);
             Assertions.assertFalse(assertionValue2Argument1, "Target should not exist.");
-            evaluate(this.names(this.dir));
+            evaluate(names(this.dir));
         }
     }
 
@@ -602,10 +601,10 @@ class SqliteSnapshotTest {
             final Set<String> assertionValue3Argument2;
             smq.declare("orders", QueueOptions.defaults()).publish(msg("a"));
             smq.close();
-            before = this.names(this.dir);
+            before = names(this.dir);
             evaluate(captureThrowable(() -> smq.snapshot(target)));
             evaluate(Files.exists(target));
-            assertionValue3Argument2 = this.names(this.dir);
+            assertionValue3Argument2 = names(this.dir);
             Assertions.assertEquals(before, assertionValue3Argument2, "Names should match the expected value.");
         }
     }

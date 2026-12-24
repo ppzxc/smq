@@ -1,6 +1,10 @@
 package io.github.ppzxc.smq;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.ppzxc.smq.testing.InvalidPull;
 import java.time.Duration;
@@ -244,8 +248,7 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
         try (Smq smq = this.openWithClock(clock)) {
             final Queue q;
             q = smq.declare("q", QueueOptions.defaults());
-            assertNotNull(
-                    this.afterLockWait(q, clock, () -> q.publish(msg("published"))), "Message ID should be present.");
+            assertNotNull(afterLockWait(q, clock, () -> q.publish(msg("published"))), "Message ID should be present.");
         }
     }
 
@@ -260,8 +263,7 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
             q = smq.declare("q", QueueOptions.defaults());
             q.publish(msg("leased"));
             chunk = q.pull(1, Duration.ZERO);
-            assertTrue(
-                    this.afterLockWait(q, clock, () -> q.settle(chunk.ackAll())).allOk(), "Outcomes should succeed.");
+            assertTrue(afterLockWait(q, clock, () -> q.settle(chunk.ackAll())).allOk(), "Outcomes should succeed.");
         }
     }
 
@@ -277,7 +279,7 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
             q.publish(msg("leased"));
             chunk = q.pull(1, Duration.ZERO);
             assertTrue(
-                    this.afterLockWait(q, clock, () -> q.extend(chunk, Duration.ofSeconds(60L)))
+                    afterLockWait(q, clock, () -> q.extend(chunk, Duration.ofSeconds(60L)))
                             .outcomes()
                             .allOk(),
                     "Outcomes should succeed.");
@@ -291,7 +293,7 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
         return this.openWith(settings);
     }
 
-    private <T> T afterLockWait(final Queue q, final LockClock clock, final LockWaitOperation<T> operation)
+    private static <T> T afterLockWait(final Queue q, final LockClock clock, final LockWaitOperation<T> operation)
             throws ExecutionException, InterruptedException, TimeoutException {
         final long blockCheckMillis;
         final int readsBefore;
@@ -316,7 +318,7 @@ abstract class SmqConformancePullTest extends SmqConformanceFixture {
                         q.pull(1, Duration.ofMillis(25L)).messages().isEmpty(),
                         "Pull should time out while the lock is held.");
                 assertEquals(readsBefore, clock.reads(), "Reads should match the expected value.");
-                result = executor.submit(() -> operation.run());
+                result = executor.submit(operation::run);
                 assertThrows(
                         TimeoutException.class,
                         () -> result.get(blockCheckMillis, TimeUnit.MILLISECONDS),

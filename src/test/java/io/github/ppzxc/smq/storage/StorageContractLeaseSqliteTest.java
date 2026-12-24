@@ -3,7 +3,8 @@ package io.github.ppzxc.smq.storage;
 import static io.github.ppzxc.smq.CallResults.evaluatePmdArgument;
 import static io.github.ppzxc.smq.TypeCasts.requireType;
 import static java.util.Objects.requireNonNull;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.OutgoingMessage;
@@ -12,9 +13,16 @@ import io.github.ppzxc.smq.QueueOptions;
 import io.github.ppzxc.smq.Uncheck;
 import java.time.Duration;
 import java.time.InstantSource;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.*;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.DisplayName;
@@ -105,8 +113,9 @@ class StorageContractLeaseSqliteTest extends StorageContractLeaseTest {
                 final InterruptedException interrupted;
                 puller.start();
                 deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
-                while (puller.getState() != Thread.State.TIMED_WAITING && System.nanoTime() < deadline)
+                while (puller.getState() != Thread.State.TIMED_WAITING && System.nanoTime() < deadline) {
                     Thread.onSpinWait();
+                }
                 final var assertionValue6Argument2 = puller.getState();
                 evaluatePmdArgument(assertionValue6Argument2);
                 puller.interrupt();
@@ -115,7 +124,7 @@ class StorageContractLeaseSqliteTest extends StorageContractLeaseTest {
                 evaluatePmdArgument(assertionValue5Argument1);
                 final var assertionValue4 = failure.get();
                 interrupted = requireType(assertionValue4, InterruptedException.class);
-                final var assertionValue3Argument1 = java.util.Arrays.stream(
+                final var assertionValue3Argument1 = Arrays.stream(
                                 requireNonNull(interrupted).getStackTrace())
                         .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
                 evaluatePmdArgument(assertionValue3Argument1);

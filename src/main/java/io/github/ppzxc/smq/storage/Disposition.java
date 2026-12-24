@@ -23,11 +23,11 @@ public record Disposition(MessageId id, Kind kind, Duration delay) {
         }
     }
 
-    public @Nullable Instant availableAt(final Instant now) {
-        return delay.isZero() ? null : now.plus(delay);
-    }
-
     public Disposition(final MessageId id, final Kind kind) {
         this(id, kind, Duration.ZERO);
+    }
+
+    public @Nullable Instant availableAt(final Instant now) {
+        return delay.isZero() ? null : now.plus(delay);
     }
 }

@@ -6,9 +6,9 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
@@ -61,10 +61,10 @@ class ReadmeQuickStartTest {
                 .redirectErrorStream(true)
                 .redirectOutput(outputFile.toFile())
                 .start();
-        finished = process.waitFor(30L, TimeUnit.SECONDS);
+        finished = process.waitFor(Duration.ofSeconds(30L));
         if (!finished) {
             process.destroyForcibly();
-            stopped = process.waitFor(5L, TimeUnit.SECONDS);
+            stopped = process.waitFor(Duration.ofSeconds(5L));
             output = readOutput(outputFile);
             problems.add("Quick start must finish promptly" + (stopped ? "" : " and did not stop") + ": " + output);
             return;

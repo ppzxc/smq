@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset xmlns="http://pmd.sourceforge.net/ruleset/2.0.0" name="Test source set exclusions">
+    <description>Rules that only the test source set excludes from all.xml. generatePolicyRuleSets merges them.</description>
+    <rule ref="config/pmd/all.xml">
+        <exclude name="AvoidDuplicateLiterals" />
+        <exclude name="TooManyStaticImports" />
+        <exclude name="UseExplicitTypes" />
+    </rule>
+</ruleset>

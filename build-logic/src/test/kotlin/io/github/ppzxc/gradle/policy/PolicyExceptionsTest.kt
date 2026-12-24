@@ -26,10 +26,16 @@ class PolicyExceptionsTest {
         Approval(rule, reason, by, review)
 
     @Test
-    fun generatedRulesetsExcludeScopedRulesOnlyWhenTheBaseContainsThem(@TempDir dir: File) {
+    fun generatedRulesetExcludesScopedRuleOfItsSourceSet(@TempDir dir: File) =
+        assertScopedExclusion(dir, "category/java/errorprone.xml", true)
+
+    @Test
+    fun generatedRulesetSkipsScopedRuleMissingFromTheBase(@TempDir dir: File) =
+        assertScopedExclusion(dir, "category/java/errorprone.xml/AvoidDecimalLiteralsInBigDecimalConstructor", false)
+
+    private fun assertScopedExclusion(dir: File, ref: String, contained: Boolean) {
         val project = ProjectBuilder.builder().withProjectDir(dir).build()
         val task = project.tasks.register("generateRules", GeneratePolicyRuleSets::class.java).get()
-        val errorProne = "category/java/errorprone.xml"
         val rule = "CloseResource"
         fun base(name: String, ref: String) = File(dir, "$name.xml").apply {
             writeText("""
@@ -46,18 +52,21 @@ class PolicyExceptionsTest {
                 </policyExceptions>
             """.trimIndent())
         })
-        task.must.set(base("must", "$errorProne/AvoidDecimalLiteralsInBigDecimalConstructor"))
-        task.should.set(base("should", "$errorProne/$rule"))
-        task.all.set(base("all", errorProne))
+        task.ruleSet.set(base("rules", ref))
+        task.testRuleSet.set(File(dir, "test-rules.xml").apply {
+            writeText("""<ruleset name="t"><rule ref="rules.xml"><exclude name="EmptyCatchBlock" /></rule></ruleset>""")
+        })
         task.sourceSets.set(listOf("main", "test"))
         val generated = File(dir, "generated")
         task.outputDir.set(generated)
 
         task.generate()
 
-        val exclusion = "<exclude name=\"$rule\""
-        val excluding = generated.listFiles().orEmpty().filter { exclusion in it.readText() }.map { it.name }.toSet()
-        assertEquals(setOf("test-should.xml", "test-all.xml"), excluding)
+        for (excluded in listOf(rule, "EmptyCatchBlock")) {
+            val exclusion = "<exclude name=\"$excluded\""
+            val excluding = generated.listFiles().orEmpty().filter { exclusion in it.readText() }.map { it.name }.toSet()
+            assertEquals(if (contained) setOf("test.xml") else emptySet(), excluding)
+        }
     }
 
     @Test
@@ -341,7 +350,7 @@ class PolicyExceptionsTest {
 
     @Test
     fun configScannerFindsPmdQodanaCompilerAndTrivySuppressions(@TempDir dir: File) {
-        val pmd = File(dir, "should.xml").apply {
+        val pmd = File(dir, "all.xml").apply {
             writeText(
                 """
                 <ruleset>
@@ -388,7 +397,7 @@ class PolicyExceptionsTest {
         }
         val scan = ConfigSuppressionScanner.scan(
             mapOf(
-                "config/pmd/should.xml" to pmd,
+                "config/pmd/all.xml" to pmd,
                 "config/qodana/qodana.yaml" to qodana,
                 "config/errorprone/checks.cfg" to compiler,
                 ".trivyignore.yaml" to trivy,
@@ -398,10 +407,10 @@ class PolicyExceptionsTest {
         assertEquals(
             setOf(
                 ConfigSuppression(
-                    "config/pmd/should.xml",
+                    "config/pmd/all.xml",
                     "PMD.CyclomaticComplexity:violationSuppressXPath:sha256-cdb4ee2aea69cc6a83331bbe96dc2caa9a299d21329efb0336fc02a82e1839a8",
                 ),
-                ConfigSuppression("config/pmd/should.xml", "PMD.CommentRequired:exclude"),
+                ConfigSuppression("config/pmd/all.xml", "PMD.CommentRequired:exclude"),
                 ConfigSuppression("config/qodana/qodana.yaml", "Qodana.All:build-logic/build/generated-sources"),
                 ConfigSuppression("config/errorprone/checks.cfg", "ErrorProne:-XepDisableAllChecks"),
                 ConfigSuppression("config/errorprone/checks.cfg", "ErrorProne.NullAway:OFF"),
@@ -686,14 +695,14 @@ class PolicyExceptionsTest {
         }
         val first = ConfigSuppressionScanner.scan(
             mapOf(
-                "config/pmd/should.xml" to pmd("a"),
+                "config/pmd/all.xml" to pmd("a"),
                 "config/errorprone/checks.cfg" to compiler("a"),
             ),
             today,
         )
         val second = ConfigSuppressionScanner.scan(
             mapOf(
-                "config/pmd/should.xml" to pmd("b"),
+                "config/pmd/all.xml" to pmd("b"),
                 "config/errorprone/checks.cfg" to compiler("b"),
             ),
             today,
@@ -713,7 +722,7 @@ class PolicyExceptionsTest {
 
     @Test
     fun verifierMatchesConfigSuppressionsAgainstRegistry() {
-        val registered = ConfigSuppression("config/pmd/should.xml", "PMD.X:exclude")
+        val registered = ConfigSuppression("config/pmd/all.xml", "PMD.X:exclude")
         val registry = Registry(
             emptyList(),
             emptyList(),
@@ -733,7 +742,7 @@ class PolicyExceptionsTest {
             configFound = setOf(ConfigSuppression("config/qodana/qodana.yaml", "Qodana.All:generated")),
         ).joinToString("\n")
         assertTrue("config config/qodana/qodana.yaml Qodana.All:generated: suppression has no entry" in text, text)
-        assertTrue("orphan config entry config/pmd/should.xml PMD.X:exclude" in text, text)
+        assertTrue("orphan config entry config/pmd/all.xml PMD.X:exclude" in text, text)
     }
 
     @Test
@@ -742,21 +751,21 @@ class PolicyExceptionsTest {
             writeText(
                 """
                 <policyExceptions>
-                  <config path="config/pmd/should.xml" rule="PMD.X:exclude" approvedBy="o" reviewBy="2027-01-01">reason</config>
+                  <config path="config/pmd/all.xml" rule="PMD.X:exclude" approvedBy="o" reviewBy="2027-01-01">reason</config>
                 </policyExceptions>
                 """.trimIndent(),
             )
         }
         val config = PolicyRegistryParser.parse(file).config.single()
-        assertEquals("config/pmd/should.xml", config.path)
+        assertEquals("config/pmd/all.xml", config.path)
         assertEquals("PMD.X:exclude", config.rule)
         assertEquals("reason", config.approval.reason)
     }
 
     @Test
-    fun shouldRulesetValidatesSuppressionsForMustRules(@TempDir dir: File) {
+    fun rulesetReportsUnnecessarySuppressions(@TempDir dir: File) {
         var root: File? = File(System.getProperty("user.dir")).canonicalFile
-        while (root != null && !File(root, "config/pmd/should.xml").isFile) root = root.parentFile
+        while (root != null && !File(root, "config/pmd/all.xml").isFile) root = root.parentFile
         val pmdDir = File(requireNotNull(root), "config/pmd")
         val source = File(dir, "Sample.java").apply {
             writeText(
@@ -777,8 +786,7 @@ class PolicyExceptionsTest {
                 analysis.close()
             }
         }
-        assertEquals(emptySet(), analyze(File(pmdDir, "must.xml")))
-        assertTrue("UnnecessaryWarningSuppression" in analyze(File(pmdDir, "should.xml")))
+        assertTrue("UnnecessaryWarningSuppression" in analyze(File(pmdDir, "all.xml")))
     }
 
     @Test
@@ -857,7 +865,7 @@ class PolicyExceptionsTest {
     @Test
     fun verifierRejectsPolicyEntriesOutsideAllowlist() {
         val policy = listOf(
-            PolicyEntry("config/pmd/should.xml", "PMD.UnusedAssignment:violationSuppressRegex:sha256-1", "reason"),
+            PolicyEntry("config/pmd/all.xml", "PMD.UnusedAssignment:violationSuppressRegex:sha256-1", "reason"),
             PolicyEntry("config/qodana/qodana.yaml", "Qodana.All:src/main/java", "reason"),
             PolicyEntry("config/errorprone/checks.cfg", "ErrorProne.NullAway:OFF", "reason"),
             PolicyEntry(".trivyignore.yaml", "Trivy.vulnerabilities.CVE-1:global", "reason"),

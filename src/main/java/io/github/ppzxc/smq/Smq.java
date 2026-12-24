@@ -70,13 +70,13 @@ public interface Smq extends AutoCloseable {
             return this;
         }
 
+        Durability durability() {
+            return durability;
+        }
+
         public SqliteBuilder autoVacuum(final boolean enabled) {
             this.autoVacuum = enabled;
             return this;
-        }
-
-        Durability durability() {
-            return durability;
         }
 
         public SqliteBuilder lockWaitFloor(final Duration lockWaitFloor) {

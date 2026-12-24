@@ -111,7 +111,7 @@ class StorageContractMemoryTest {
                 Thread.currentThread().interrupt();
             }
         });
-        Thread.sleep(100);
+        Thread.sleep(Duration.ofMillis(100));
         hint.wake();
         assertTrue(woke.await(2, TimeUnit.SECONDS), "The operation should complete before the timeout.");
     }

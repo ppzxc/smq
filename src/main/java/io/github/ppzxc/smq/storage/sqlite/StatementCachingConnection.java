@@ -57,7 +57,7 @@ final class StatementCachingConnection {
             final Connection connection,
             final Map<String, PreparedStatement> cache,
             final Method method,
-            final Object[] args)
+            final Object... args)
             throws SQLException, IllegalAccessException, InvocationTargetException {
         final boolean plain;
         final boolean withKeys;
@@ -92,7 +92,7 @@ final class StatementCachingConnection {
                 PreparedStatement.class.getClassLoader(),
                 new Class<?>[] {PreparedStatement.class},
                 (proxy, method, args) -> {
-                    if (method.getName().equals("close")) {
+                    if ("close".equals(method.getName())) {
                         return null;
                     }
                     try {
@@ -116,7 +116,7 @@ final class StatementCachingConnection {
         cache.clear();
     }
 
-    private static Object invokeTarget(final Object target, final Method method, final Object[] args)
+    private static Object invokeTarget(final Object target, final Method method, final Object... args)
             throws IllegalAccessException, InvocationTargetException {
         return method.invoke(target, args);
     }

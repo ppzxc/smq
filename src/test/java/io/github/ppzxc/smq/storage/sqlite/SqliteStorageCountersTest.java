@@ -6,6 +6,7 @@ import static io.github.ppzxc.smq.CallResults.evaluatePmdArgument;
 import static java.util.Objects.requireNonNull;
 
 import io.github.ppzxc.smq.Durability;
+import io.github.ppzxc.smq.Message;
 import io.github.ppzxc.smq.MessageId;
 import io.github.ppzxc.smq.OutgoingMessage;
 import io.github.ppzxc.smq.Payload;
@@ -281,7 +282,7 @@ class SqliteStorageCountersTest {
             current = held.get(random.nextInt(held.size()));
             s.extend(
                     requireNonNull(current.token()),
-                    current.messages().stream().map(m -> m.id()).toList(),
+                    current.messages().stream().map(Message::id).toList(),
                     LEASE,
                     InstantSource.fixed(now));
         }

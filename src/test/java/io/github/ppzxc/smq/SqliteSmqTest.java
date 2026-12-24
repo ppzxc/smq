@@ -18,6 +18,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
@@ -1248,7 +1249,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
             detail = "round " + round + " pullers=" + describe(chunks) + " counts=" + counts;
             delivered = chunks.stream().flatMap(c -> c.messages().stream()).toList();
             ids = delivered.stream().map(Message::id).toList();
-            check(failures, ids.size() == new java.util.HashSet<>(ids).size(), "이중 리스 " + detail);
+            check(failures, ids.size() == new HashSet<>(ids).size(), "이중 리스 " + detail);
             check(failures, delivered.stream().allMatch(m -> m.deliveryCount() == 1), "전달 횟수가 1이 아니다 " + detail);
             check(failures, ids.size() == counts.leased(), "리스 중 수가 꺼낸 수와 다르다 " + detail);
             check(failures, 6L == counts.ready() + counts.leased(), "메시지 유실 " + detail);
@@ -1269,7 +1270,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
                         "남은 메시지의 전달 횟수가 1이 아니다 " + detail);
                 all = new ArrayList<>(ids);
                 rest.messages().forEach(m -> all.add(m.id()));
-                check(failures, 6 == new java.util.HashSet<>(all).size(), "남은 메시지가 앞서 꺼낸 것과 겹친다 " + detail);
+                check(failures, 6 == new HashSet<>(all).size(), "남은 메시지가 앞서 꺼낸 것과 겹친다 " + detail);
             }
         }
         return new ConcurrentPullResult(roundsWithEmptyChunk, List.copyOf(failures));
@@ -1321,13 +1322,13 @@ class SqliteSmqTest extends SmqConformanceFixture {
 
     static void runConcurrently(final List<ThrowingRunnable> tasks) throws InterruptedException {
         final CountDownLatch start;
-        final List<FutureTask<Void>> running;
+        final List<FutureTask<@Nullable Void>> running;
         final List<Thread> threads;
         start = new CountDownLatch(1);
         running = new ArrayList<>();
         threads = new ArrayList<>();
         for (final ThrowingRunnable task : tasks) {
-            final FutureTask<Void> future;
+            final FutureTask<@Nullable Void> future;
             future = new FutureTask<>(() -> {
                 start.await();
                 task.run();
@@ -1341,7 +1342,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
             t.join(30_000L);
             Assertions.assertFalse(t.isAlive(), "Thread should not be alive.");
         }
-        for (final FutureTask<Void> future : running) {
+        for (final FutureTask<@Nullable Void> future : running) {
             try {
                 future.get();
             } catch (ExecutionException expected) {

@@ -56,9 +56,7 @@ class TransactionExecutorEdgeTest {
 
     @AfterEach
     void tearDown() throws SQLException {
-        if (this.connection != null) {
-            this.connection.close();
-        }
+        this.connection.close();
     }
 
     @Test
@@ -83,7 +81,7 @@ class TransactionExecutorEdgeTest {
     @Test
     void closeReleasesLockForOtherThreads() throws InterruptedException, TimeoutException {
         final TransactionExecutor ex;
-        final @Nullable Throwable cause;
+        final Throwable cause;
         ex = new TransactionExecutor(this.connection);
         ex.close();
         try (ExecutorService threads = Executors.newSingleThreadExecutor()) {
@@ -426,7 +424,7 @@ class TransactionExecutorEdgeTest {
         return invoke(m, st, args);
     }
 
-    private static boolean matchesSql(final Method m, final @Nullable Object[] args, final String fragment) {
+    private static boolean matchesSql(final Method m, final @Nullable Object @Nullable [] args, final String fragment) {
         return ("executeQuery".equals(m.getName()) || "execute".equals(m.getName()))
                 && args != null
                 && args.length > 0
@@ -450,8 +448,8 @@ class TransactionExecutorEdgeTest {
         });
     }
 
-    private static @Nullable Object invoke(final Method method, final Object target, final @Nullable Object[] args)
-            throws SQLException {
+    private static @Nullable Object invoke(
+            final Method method, final Object target, final @Nullable Object @Nullable ... args) throws SQLException {
         try {
             return method.invoke(target, args);
         } catch (IllegalAccessException e) {

@@ -77,7 +77,7 @@ class ModuleDescriptorTest {
     void jspecifyIsStaticAndTransitive() throws IOException, URISyntaxException {
         final ModuleDescriptor.Requires jspecify;
         jspecify = descriptor().requires().stream()
-                .filter(r -> r.name().equals("org.jspecify"))
+                .filter(r -> "org.jspecify".equals(r.name()))
                 .findFirst()
                 .orElseThrow();
         assertEquals(
@@ -92,7 +92,7 @@ class ModuleDescriptorTest {
         final Set<ModuleDescriptor.Requires> runtimeRequires;
         runtimeRequires = descriptor().requires().stream()
                 .filter(r -> !r.modifiers().contains(ModuleDescriptor.Requires.Modifier.MANDATED))
-                .filter(r -> !r.name().equals("org.jspecify"))
+                .filter(r -> !"org.jspecify".equals(r.name()))
                 .collect(Collectors.toSet());
         assertTrue(
                 runtimeRequires.stream()

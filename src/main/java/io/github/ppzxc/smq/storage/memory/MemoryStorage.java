@@ -37,6 +37,13 @@ import org.jspecify.annotations.Nullable;
 
 public final class MemoryStorage implements Storage {
 
+    private final ReentrantLock lock = new ReentrantLock();
+    private final ConditionChangeHint hint = new ConditionChangeHint();
+    private final Map<String, NavigableMap<Long, Entry>> queues = new HashMap<>();
+    private final Map<String, QueueOptions> optionsByQueue = new LinkedHashMap<>();
+    private long nextMessageId = 1;
+    private long nextLeaseToken = 1;
+
     private static final class Entry {
         final MessageId id;
         final OutgoingMessage message;
@@ -67,13 +74,6 @@ public final class MemoryStorage implements Storage {
                     newId, new OutgoingMessage(message.payload(), DeadLetters.headers(origin, reason, now)), now);
         }
     }
-
-    private final ReentrantLock lock = new ReentrantLock();
-    private final ConditionChangeHint hint = new ConditionChangeHint();
-    private final Map<String, NavigableMap<Long, Entry>> queues = new HashMap<>();
-    private final Map<String, QueueOptions> optionsByQueue = new LinkedHashMap<>();
-    private long nextMessageId = 1;
-    private long nextLeaseToken = 1;
 
     @Override
     public void declare(final String queue, final QueueOptions options) {
@@ -241,6 +241,26 @@ public final class MemoryStorage implements Storage {
         }
     }
 
+    @Override
+    public PullResult pull(
+            final String queue, final int max, final Duration lease, final InstantSource clock, final Duration wait)
+            throws InterruptedException {
+        long nanos;
+        try {
+            nanos = wait.toNanos();
+        } catch (ArithmeticException e) {
+            nanos = Long.MAX_VALUE;
+        }
+        if (!lock.tryLock(nanos, TimeUnit.NANOSECONDS)) {
+            return PullResult.empty();
+        }
+        try {
+            return pull(queue, max, lease, clock);
+        } finally {
+            lock.unlock();
+        }
+    }
+
     private static final class Selection {
         private static boolean selectEntries(
                 final Map<Long, Entry> entries,
@@ -319,26 +339,6 @@ public final class MemoryStorage implements Storage {
             nextMessageId++;
             moved = e.deadLettered(new MessageId(id), queue, DeadLetters.Reason.MAX_DELIVERIES, now);
             dlq.put(moved.id.value(), moved);
-        }
-    }
-
-    @Override
-    public PullResult pull(
-            final String queue, final int max, final Duration lease, final InstantSource clock, final Duration wait)
-            throws InterruptedException {
-        long nanos;
-        try {
-            nanos = wait.toNanos();
-        } catch (ArithmeticException e) {
-            nanos = Long.MAX_VALUE;
-        }
-        if (!lock.tryLock(nanos, TimeUnit.NANOSECONDS)) {
-            return PullResult.empty();
-        }
-        try {
-            return pull(queue, max, lease, clock);
-        } finally {
-            lock.unlock();
         }
     }
 

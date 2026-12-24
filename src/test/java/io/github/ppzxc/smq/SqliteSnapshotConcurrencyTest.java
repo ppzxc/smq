@@ -55,7 +55,7 @@ class SqliteSnapshotConcurrencyTest {
         }
     }
 
-    private Set<String> names(final Path directory) throws IOException {
+    private static Set<String> names(final Path directory) throws IOException {
         try (Stream<Path> entries = Files.list(directory)) {
             return entries.<String>map(e -> requireNonNull(e.getFileName()).toString())
                     .collect(Collectors.toSet());
@@ -210,7 +210,7 @@ class SqliteSnapshotConcurrencyTest {
         final AtomicInteger published;
         final AtomicBoolean stop;
         final AtomicReference<Throwable> failure;
-        @Nullable Throwable roundFailure;
+        Throwable roundFailure;
         String integrity;
         boolean lowerOk;
         String lowerMessage;
@@ -281,8 +281,8 @@ class SqliteSnapshotConcurrencyTest {
         final AtomicReference<Throwable> failure;
         final boolean observed;
         final boolean stillAlive;
-        final @Nullable String integrity;
-        final @Nullable String snapshotRows;
+        final String integrity;
+        final String snapshotRows;
         rows = 4000;
         big = new byte[16_384];
         target = this.dir.resolve("snap.db");
@@ -313,7 +313,7 @@ class SqliteSnapshotConcurrencyTest {
                 failure.get(),
                 integrity,
                 snapshotRows,
-                withoutWal(this.names(this.dir)),
+                withoutWal(names(this.dir)),
                 Files.exists(target));
     }
 

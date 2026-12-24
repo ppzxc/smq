@@ -181,6 +181,7 @@ final class TransactionExecutor {
             if (rollbackFailure != null) {
                 failure = primary;
                 primary.addSuppressed(rollbackFailure);
+                clearFailureIfNoTransactionIsOpen();
             }
             Captured.rethrowFailure(primary);
         }
@@ -372,6 +373,17 @@ final class TransactionExecutor {
         try (Statement s = connection.createStatement()) {
             s.execute("ROLLBACK");
         }
+    }
+
+    private void clearFailureIfNoTransactionIsOpen() {
+        Captured.of(() -> {
+            try (Statement s = connection.createStatement()) {
+                s.execute("BEGIN");
+            }
+            rollback();
+            failure = null;
+            return Boolean.TRUE;
+        });
     }
 
     private void checkFailure() {

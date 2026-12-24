@@ -70,13 +70,21 @@ final class StatementCachingConnection {
         }
         key = (plain ? "" : args[1] + ":") + args[0];
         statement = cache.get(key);
-        if (statement == null) {
+        if (statement == null || !reusable(statement)) {
             statement = (PreparedStatement) invokeTarget(connection, method, args);
             cache.put(key, statement);
-        } else {
-            statement.clearParameters();
         }
         return retained(statement);
+    }
+
+    private static boolean reusable(final PreparedStatement statement) throws SQLException {
+        try {
+            statement.clearParameters();
+            return true;
+        } catch (SQLException e) {
+            statement.close();
+            return false;
+        }
     }
 
     private static PreparedStatement retained(final PreparedStatement statement) {

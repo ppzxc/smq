@@ -1,8 +1,48 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <policyExceptions>
+    <policy path="config/pmd/all.xml" rule="PMD.AtLeastOneConstructor:exclude">Contradicts UnnecessaryConstructor.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.AvoidFieldNameMatchingMethodName:exclude">Accessors and factories share the name of the field they serve.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.AvoidInstantiatingObjectsInLoops:exclude">Each message needs its own objects.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.AvoidLiteralsInIfCondition:exclude">A literal used once is clearer inline than behind a constant.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.AvoidSynchronizedStatement:exclude">Java 25 does not pin virtual threads in synchronized blocks.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.AvoidUsingVolatile:exclude">Volatile publishes a single field without a lock.</policy>
     <policy path="config/pmd/all.xml" rule="PMD.CommentDefaultAccessModifier:exclude">Conflicts with the project comment policy.</policy>
-    <policy path="config/pmd/all.xml" rule="PMD.PrematureDeclaration:exclude">Conflicts with the adopted block-start declaration rule.</policy>
-    <policy path="config/pmd/all.xml" rule="PMD.LoosePackageCoupling:exclude">Requires a project-specific package list.</policy>
     <policy path="config/pmd/all.xml" rule="PMD.CommentRequired:exclude">Conflicts with the project comment policy.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.ControlFlowInTest:exclude">Concurrency, property and conformance tests need loops and branches.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.CouplingBetweenObjects:exclude">Class size is limited by CyclomaticComplexity.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.DataClass:exclude">Immutable value types expose accessors only.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.DoNotUseThreads:exclude">Applies to Java EE containers only.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.ExcessiveImports:exclude">Class size is limited by CyclomaticComplexity.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.GodClass:exclude">Class size is limited by CyclomaticComplexity.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.LawOfDemeter:exclude">Reports nested class fields, JDK fluent calls and record accessors.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.LongVariable:exclude">Descriptive names are preferred over a length limit.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.LoosePackageCoupling:exclude">Requires a project-specific package list.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.NullAssignment:exclude">NullAway checks nullable state.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.OnlyOneReturn:exclude">Guard clauses keep nesting low.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.PrematureDeclaration:exclude">Conflicts with the adopted block-start declaration rule.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.ShortClassName:exclude">Short names are clear in small scopes, and the public type Smq is short by design.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.ShortMethodName:exclude">Factory methods named of are a Java convention.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.ShortVariable:exclude">Short names are clear in small scopes.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.TooManyMethods:exclude">Storage and queue types need one method per operation. Class size is limited by CyclomaticComplexity.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.UncommentedEmptyConstructor:exclude">Conflicts with the project comment policy.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.UncommentedEmptyMethodBody:exclude">Conflicts with the project comment policy.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.UseConcurrentHashMap:exclude">Reports every Map, including maps guarded by a lock.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.UseProperClassLoader:exclude">Applies to Java EE containers only.</policy>
+    <policy path="config/pmd/all.xml" rule="PMD.VariableDeclarationUsageDistance:exclude">Conflicts with the adopted block-start declaration rule.</policy>
+    <policy path="config/pmd/test.xml" rule="PMD.AvoidDuplicateLiterals:exclude">Repeated queue names and messages keep each test readable on its own.</policy>
+    <policy path="config/pmd/test.xml" rule="PMD.TooManyStaticImports:exclude">Tests import assertions and fixtures statically.</policy>
+    <policy path="config/pmd/test.xml" rule="PMD.UseExplicitTypes:exclude">Local variable type inference is allowed in tests.</policy>
+    <policy path="config/errorprone/checks.cfg" rule="ErrorProne.AddNullMarkedToClass:OFF">Packages carry @NullMarked.</policy>
+    <policy path="config/errorprone/checks.cfg" rule="ErrorProne.BooleanParameter:OFF">Conflicts with the project comment policy.</policy>
+    <policy path="config/errorprone/checks.cfg" rule="ErrorProne.CanIgnoreReturnValueSuggester:OFF">Would add an Error Prone annotation dependency to the library.</policy>
+    <policy path="config/errorprone/checks.cfg" rule="ErrorProne.ImmutableMemberCollection:OFF">Requires Guava immutable collections.</policy>
+    <policy path="config/errorprone/checks.cfg" rule="ErrorProne.InitializeInline:OFF">Conflicts with the adopted block-start declaration rule.</policy>
+    <policy path="config/errorprone/checks.cfg" rule="ErrorProne.Java8ApiChecker:OFF">The library targets Java 25.</policy>
+    <policy path="config/errorprone/checks.cfg" rule="ErrorProne.MissingJavadoc:OFF">Conflicts with the project comment policy.</policy>
+    <policy path="config/errorprone/checks.cfg" rule="ErrorProne.UnnecessaryFinal:OFF">Contradicts PMD LocalVariableCouldBeFinal and MethodArgumentCouldBeFinal.</policy>
+    <policy path="config/errorprone/checks.cfg" rule="ErrorProne.Var:OFF">Contradicts PMD LocalVariableCouldBeFinal and MethodArgumentCouldBeFinal.</policy>
+    <policy path="config/errorprone/checks.cfg" rule="ErrorProne.VarWithPrimitive:OFF">Conflicts with the adopted block-start declaration rule.</policy>
+    <policy path="config/errorprone/checks.cfg" rule="ErrorProne.YodaCondition:OFF">Contradicts PMD LiteralsFirstInComparisons.</policy>
+    <policy path="config/errorprone/test.cfg" rule="ErrorProne.SystemOut:OFF">Child process mains report through standard output.</policy>
     <policy path="config/qodana/qodana.yaml" rule="Qodana.All:build-logic/build/generated-sources">Generated Kotlin DSL sources from the Gradle import are not hand-written code.</policy>
 </policyExceptions>

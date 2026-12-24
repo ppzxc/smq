@@ -1,4 +1,3 @@
-import io.github.ppzxc.gradle.PmdTier
 import io.github.ppzxc.gradle.policy.GeneratePolicyRuleSets
 import io.github.ppzxc.gradle.policy.SPOTBUGS_FILTER
 import io.github.ppzxc.gradle.policy.SPOTBUGS_TEST_FILTER
@@ -14,24 +13,24 @@ check(project == rootProject) {
 }
 
 val registryFile = rootProject.layout.projectDirectory.file("config/policy/policy-exceptions.xml")
+val pmdRuleSet = rootProject.layout.projectDirectory.file("config/pmd/all.xml")
 
 val generate = tasks.register<GeneratePolicyRuleSets>("generatePolicyRuleSets") {
     group = "verification"
     description = "Generates per-source-set PMD rulesets from the scoped policy exceptions."
     registry = registryFile
-    must = rootProject.layout.projectDirectory.file(PmdTier.MUST.baseRuleSetPath)
-    should = rootProject.layout.projectDirectory.file(PmdTier.SHOULD.baseRuleSetPath)
-    all = rootProject.layout.projectDirectory.file(PmdTier.ALL.baseRuleSetPath)
+    ruleSet = pmdRuleSet
+    testRuleSet = rootProject.layout.projectDirectory.file("config/pmd/test.xml")
     sourceSets = provider { project.sourceSets.names.toList() }
     outputDir = layout.buildDirectory.dir("policy-exceptions/pmd")
 }
 
 afterEvaluate {
     for (sourceSet in sourceSets.names) {
-        for (tier in PmdTier.entries) {
-            val task = tasks.withType<Pmd>().matching { it.name == tier.taskName(sourceSet) }
-            val generated = generate.flatMap { it.outputDir.file(tier.generatedRuleSetFileName(sourceSet)) }
-            task.configureEach { ruleSetFiles = files(generated) }
+        val generated = generate.flatMap { it.outputDir.file("$sourceSet.xml") }
+        tasks.named<Pmd>("pmd${sourceSet.replaceFirstChar(Char::uppercase)}") {
+            ruleSetFiles = files(generated)
+            inputs.file(pmdRuleSet).withPropertyName("pmdRuleSet").withPathSensitivity(PathSensitivity.NONE)
         }
     }
 }

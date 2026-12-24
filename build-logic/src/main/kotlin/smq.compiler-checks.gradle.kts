@@ -18,19 +18,21 @@ fun compilerFlags(path: String) =
     }
 
 val errorProneFlags = compilerFlags("config/errorprone/checks.cfg")
+val errorProneTestFlags = compilerFlags("config/errorprone/test.cfg")
 val nullAwayFlags = compilerFlags("config/nullaway/options.cfg")
 
 tasks.withType<JavaCompile>().configureEach {
     val isMainCompilation = name == "compileJava"
     options.encoding = "UTF-8"
     options.release = 25
-    options.compilerArgs.addAll(listOf("-Xlint:unchecked", "-Xlint:rawtypes", "-Werror"))
+    options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror"))
+    if (!isMainCompilation) {
+        options.compilerArgs.add("-Xlint:-try")
+    }
 
     options.errorprone {
-        if (providers.gradleProperty("extendedErrorProne").isPresent) {
-            allDisabledChecksAsWarnings = true
-            errorproneArgs.add("-XepAllSuggestionsAsWarnings")
-        }
+        allDisabledChecksAsWarnings = true
+        errorproneArgs.add("-XepAllSuggestionsAsWarnings")
         errorproneArgs.addAll(errorProneFlags)
         errorproneArgs.addAll(nullAwayFlags)
         if (isMainCompilation) {
@@ -38,7 +40,7 @@ tasks.withType<JavaCompile>().configureEach {
             check("InterruptedExceptionSwallowed", CheckSeverity.ERROR)
         } else {
             option("NullAway:HandleTestAssertionLibraries", true)
-            warn("UnicodeInCode")
+            errorproneArgs.addAll(errorProneTestFlags)
         }
     }
 }

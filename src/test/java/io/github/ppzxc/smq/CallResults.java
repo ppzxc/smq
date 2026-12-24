@@ -12,7 +12,7 @@ public final class CallResults {
         return Assertions.assertThrows(Throwable.class, action);
     }
 
-    public static void evaluate(@Nullable final Object ignored) {}
+    public static void evaluate(final @Nullable Object ignored) {}
 
-    public static void evaluatePmdArgument(@Nullable final Object ignored) {}
+    public static void evaluatePmdArgument(final @Nullable Object ignored) {}
 }

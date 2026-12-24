@@ -117,7 +117,7 @@ final class SqliteJdbcProxies {
             throws SQLException {
         final Object result;
         result = invokeTarget(real, method, args);
-        if (!method.getName().equals("createStatement")) {
+        if (!"createStatement".equals(method.getName())) {
             return result;
         }
         return countingImmediateBeginsStatement(requireType(Objects.requireNonNull(result), Statement.class), begins);
@@ -132,8 +132,8 @@ final class SqliteJdbcProxies {
         });
     }
 
-    private static boolean isBeginImmediateExecute(final Method method, final @Nullable Object @Nullable [] args) {
-        return method.getName().equals("execute")
+    private static boolean isBeginImmediateExecute(final Method method, final @Nullable Object @Nullable ... args) {
+        return "execute".equals(method.getName())
                 && args != null
                 && args.length > 0
                 && "BEGIN IMMEDIATE".equals(args[0]);
@@ -151,8 +151,8 @@ final class SqliteJdbcProxies {
         return result;
     }
 
-    private static boolean isPromoteAvailableStatement(final Method method, final @Nullable Object @Nullable [] args) {
-        return method.getName().equals("prepareStatement")
+    private static boolean isPromoteAvailableStatement(final Method method, final @Nullable Object @Nullable ... args) {
+        return "prepareStatement".equals(method.getName())
                 && args != null
                 && args.length > 0
                 && "UPDATE message SET available_at = NULL WHERE queue_id = ? AND available_at <= ?".equals(args[0]);
@@ -168,11 +168,11 @@ final class SqliteJdbcProxies {
             final @Nullable Object @Nullable [] args,
             final long promoted)
             throws SQLException {
-        if (method.getName().equals("executeLargeUpdate")) {
+        if ("executeLargeUpdate".equals(method.getName())) {
             statement.executeLargeUpdate();
             return promoted;
         }
-        if (method.getName().equals("executeUpdate")) {
+        if ("executeUpdate".equals(method.getName())) {
             statement.executeUpdate();
             return (int) promoted;
         }
@@ -180,7 +180,7 @@ final class SqliteJdbcProxies {
     }
 
     private static @Nullable Object invokeTarget(
-            final Object target, final Method method, final @Nullable Object @Nullable [] args) throws SQLException {
+            final Object target, final Method method, final @Nullable Object @Nullable ... args) throws SQLException {
         try {
             return method.invoke(target, args);
         } catch (IllegalAccessException e) {

@@ -13,9 +13,9 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -81,6 +81,7 @@ class ProcessOutputTest {
         private boolean locked;
 
         ObservationInputStream(final Path db, final RecordingOutputStream out) {
+            super();
             this.db = db;
             this.out = out;
         }
@@ -143,7 +144,7 @@ class ProcessOutputTest {
                 stdout = new String(out.readAllBytes(), StandardCharsets.UTF_8);
                 stderr = new String(err.readAllBytes(), StandardCharsets.UTF_8);
             }
-            exited = process.waitFor(30L, TimeUnit.SECONDS);
+            exited = process.waitFor(Duration.ofSeconds(30L));
             if (!exited) {
                 throw new AssertionError("SchemaSampleGenerator process timed out.");
             }

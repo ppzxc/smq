@@ -62,7 +62,7 @@ class SqliteStorageTest {
     @TempDir
     Path dir;
 
-    private String pragma(final Connection c, final String name) throws SQLException {
+    private static String pragma(final Connection c, final String name) throws SQLException {
         return queryPragma(c, Objects.requireNonNull(PRAGMAS.get(name), () -> "Unsupported pragma: " + name));
     }
 
@@ -112,8 +112,7 @@ class SqliteStorageTest {
         fresh = this.dir.resolve("fresh.db");
         SqliteStorage.open(fresh, Durability.PROCESS_CRASH).close();
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + fresh)) {
-            Assertions.assertEquals(
-                    "1", this.pragma(c, "auto_vacuum"), "The new database should use FULL auto vacuum.");
+            Assertions.assertEquals("1", pragma(c, "auto_vacuum"), "The new database should use FULL auto vacuum.");
         }
     }
 
@@ -133,7 +132,7 @@ class SqliteStorageTest {
         SqliteStorage.open(existing, Durability.PROCESS_CRASH).close();
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + existing)) {
             Assertions.assertEquals(
-                    "0", this.pragma(c, "auto_vacuum"), "The existing database should retain NONE auto vacuum.");
+                    "0", pragma(c, "auto_vacuum"), "The existing database should retain NONE auto vacuum.");
         }
     }
 
@@ -352,7 +351,7 @@ class SqliteStorageTest {
                 Durability.POWER_LOSS,
                 Deadline.DEFAULT_LOCK_WAIT_FLOOR,
                 (p, d) -> proxyOf(Connection.class, (proxy, method, args) -> {
-                    if (method.getName().equals("close")) {
+                    if ("close".equals(method.getName())) {
                         return null;
                     } else {
                         throw failure;
@@ -373,7 +372,7 @@ class SqliteStorageTest {
                 Durability.POWER_LOSS,
                 Deadline.DEFAULT_LOCK_WAIT_FLOOR,
                 (p, d) -> proxyOf(Connection.class, (proxy, method, args) -> {
-                    if (method.getName().equals("close")) {
+                    if ("close".equals(method.getName())) {
                         return null;
                     } else {
                         throw failure;
@@ -443,7 +442,7 @@ class SqliteStorageTest {
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db)) {
             Assertions.assertEquals(
                     String.valueOf(1_397_575_985),
-                    this.pragma(c, "application_id"),
+                    pragma(c, "application_id"),
                     "Pragma should match the expected value.");
         }
     }
@@ -455,7 +454,7 @@ class SqliteStorageTest {
         db = this.dir.resolve("smq.db");
         SqliteStorage.open(db, Durability.POWER_LOSS).close();
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db)) {
-            Assertions.assertEquals("2", this.pragma(c, "user_version"), "Pragma should match the expected value.");
+            Assertions.assertEquals("2", pragma(c, "user_version"), "Pragma should match the expected value.");
         }
     }
 
@@ -466,7 +465,7 @@ class SqliteStorageTest {
         db = this.dir.resolve("smq.db");
         SqliteStorage.open(db, Durability.POWER_LOSS).close();
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db)) {
-            Assertions.assertEquals("wal", this.pragma(c, "journal_mode"), "Pragma should match the expected value.");
+            Assertions.assertEquals("wal", pragma(c, "journal_mode"), "Pragma should match the expected value.");
         }
     }
 
@@ -504,7 +503,7 @@ class SqliteStorageTest {
         try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.POWER_LOSS)) {
             Assertions.assertEquals(
                     "wal",
-                    s.inTransaction(c -> this.pragma(c, "journal_mode")),
+                    s.inTransaction(c -> pragma(c, "journal_mode")),
                     "In transaction should match the expected value.");
         }
     }
@@ -515,7 +514,7 @@ class SqliteStorageTest {
         try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.POWER_LOSS)) {
             Assertions.assertEquals(
                     "2",
-                    s.inTransaction(c -> this.pragma(c, "synchronous")),
+                    s.inTransaction(c -> pragma(c, "synchronous")),
                     "In transaction should match the expected value.");
         }
     }
@@ -582,9 +581,7 @@ class SqliteStorageTest {
         db = this.copyV2SampleAfterIndexRollback();
         try (SqliteStorage storage = SqliteStorage.open(db, Durability.POWER_LOSS)) {
             Assertions.assertEquals(
-                    "2",
-                    storage.inTransaction(c -> this.pragma(c, "user_version")),
-                    "The schema version should remain 2.");
+                    "2", storage.inTransaction(c -> pragma(c, "user_version")), "The schema version should remain 2.");
         }
     }
 
@@ -594,93 +591,85 @@ class SqliteStorageTest {
         pullBindings = List.of(1L, 3, Long.MAX_VALUE, 10);
         readyBindings = List.of("q", "q", 0L, "q", 0L, "q");
         return Stream.of(
-                Arguments.of(new Object[] {
-                    (SqlPreparedQuery)
-                            c -> c.prepareStatement(
-                                    "EXPLAIN QUERY PLAN "
-                                            + "SELECT id FROM message WHERE queue_id = ? AND lease_deadline IS NULL AND available_at IS NULL AND delivery_count < ? AND id <= ? ORDER BY id LIMIT ?"),
-                    pullBindings,
-                    "message_stored_ready",
-                    "(queue_id=? AND id<?)",
-                    false
-                }),
-                Arguments.of(new Object[] {
-                    (SqlPreparedQuery)
-                            c -> c.prepareStatement(
-                                    "EXPLAIN QUERY PLAN "
-                                            + "SELECT lease_token IS NOT NULL FROM message WHERE queue_id = ? AND lease_deadline IS NULL AND available_at IS NULL AND delivery_count < ? AND id <= ? ORDER BY id LIMIT ?"),
-                    pullBindings,
-                    "message_stored_ready",
-                    "(queue_id=? AND id<?)",
-                    false
-                }),
-                Arguments.of(new Object[] {
-                    (SqlPreparedQuery)
-                            c -> c.prepareStatement(
-                                    "EXPLAIN QUERY PLAN "
-                                            + "SELECT id, payload, headers, delivery_count, lease_token IS NOT NULL FROM message WHERE queue_id = ? AND lease_deadline IS NULL AND available_at IS NULL AND delivery_count > 0 AND delivery_count >= ? ORDER BY delivery_count, id LIMIT ?"),
-                    List.of(1L, 3, 10),
-                    "message_redelivered_ready",
-                    "(queue_id=? AND delivery_count>?)",
-                    false
-                }),
-                Arguments.of(new Object[] {
-                    (SqlPreparedQuery)
-                            c -> c.prepareStatement(
-                                    "EXPLAIN QUERY PLAN "
-                                            + "SELECT MIN(id) FROM message INDEXED BY message_delayed_id WHERE queue_id = ? AND available_at IS NOT NULL"),
-                    List.of(1L),
-                    "message_delayed_id",
-                    "(queue_id=?)",
-                    false
-                }),
-                Arguments.of(new Object[] {
-                    (SqlPreparedQuery)
-                            c -> c.prepareStatement(
-                                    "EXPLAIN QUERY PLAN "
-                                            + "SELECT 1 FROM message INDEXED BY message_lease_deadline WHERE queue_id = ? AND lease_deadline > ? LIMIT 1"),
-                    List.of(1L, 0L),
-                    "message_lease_deadline",
-                    "(queue_id=? AND lease_deadline>?)",
-                    true
-                }),
-                Arguments.of(new Object[] {
-                    (SqlPreparedQuery) c -> c.prepareStatement("EXPLAIN QUERY PLAN "
-                            + "UPDATE message SET lease_deadline = NULL WHERE queue_id = ? AND lease_deadline <= ?"),
-                    List.of(1L, 0L),
-                    "message_lease_deadline",
-                    "(queue_id=? AND lease_deadline<?)",
-                    false
-                }),
-                Arguments.of(new Object[] {
-                    (SqlPreparedQuery) c -> c.prepareStatement("EXPLAIN QUERY PLAN "
-                            + "UPDATE message SET available_at = NULL WHERE queue_id = ? AND available_at <= ?"),
-                    List.of(1L, 0L),
-                    "message_available_at",
-                    "(queue_id=? AND available_at<?)",
-                    false
-                }),
-                Arguments.of(new Object[] {
-                    (SqlPreparedQuery) c -> c.prepareStatement("EXPLAIN QUERY PLAN " + SqliteStorage.ANY_READY),
-                    readyBindings,
-                    "message_stored_ready",
-                    "(queue_id=?)",
-                    false
-                }),
-                Arguments.of(new Object[] {
-                    (SqlPreparedQuery) c -> c.prepareStatement("EXPLAIN QUERY PLAN " + SqliteStorage.ANY_READY),
-                    readyBindings,
-                    "message_lease_deadline",
-                    "(queue_id=? AND lease_deadline<?)",
-                    false
-                }),
-                Arguments.of(new Object[] {
-                    (SqlPreparedQuery) c -> c.prepareStatement("EXPLAIN QUERY PLAN " + SqliteStorage.ANY_READY),
-                    readyBindings,
-                    "message_available_at",
-                    "(queue_id=? AND available_at<?)",
-                    false
-                }));
+                Arguments.of(
+                        (SqlPreparedQuery)
+                                c -> c.prepareStatement(
+                                        "EXPLAIN QUERY PLAN "
+                                                + "SELECT id FROM message WHERE queue_id = ? AND lease_deadline IS NULL AND available_at IS NULL AND delivery_count < ? AND id <= ? ORDER BY id LIMIT ?"),
+                        pullBindings,
+                        "message_stored_ready",
+                        "(queue_id=? AND id<?)",
+                        false),
+                Arguments.of(
+                        (SqlPreparedQuery)
+                                c -> c.prepareStatement(
+                                        "EXPLAIN QUERY PLAN "
+                                                + "SELECT lease_token IS NOT NULL FROM message WHERE queue_id = ? AND lease_deadline IS NULL AND available_at IS NULL AND delivery_count < ? AND id <= ? ORDER BY id LIMIT ?"),
+                        pullBindings,
+                        "message_stored_ready",
+                        "(queue_id=? AND id<?)",
+                        false),
+                Arguments.of(
+                        (SqlPreparedQuery)
+                                c -> c.prepareStatement(
+                                        "EXPLAIN QUERY PLAN "
+                                                + "SELECT id, payload, headers, delivery_count, lease_token IS NOT NULL FROM message WHERE queue_id = ? AND lease_deadline IS NULL AND available_at IS NULL AND delivery_count > 0 AND delivery_count >= ? ORDER BY delivery_count, id LIMIT ?"),
+                        List.of(1L, 3, 10),
+                        "message_redelivered_ready",
+                        "(queue_id=? AND delivery_count>?)",
+                        false),
+                Arguments.of(
+                        (SqlPreparedQuery)
+                                c -> c.prepareStatement(
+                                        "EXPLAIN QUERY PLAN "
+                                                + "SELECT MIN(id) FROM message INDEXED BY message_delayed_id WHERE queue_id = ? AND available_at IS NOT NULL"),
+                        List.of(1L),
+                        "message_delayed_id",
+                        "(queue_id=?)",
+                        false),
+                Arguments.of(
+                        (SqlPreparedQuery)
+                                c -> c.prepareStatement(
+                                        "EXPLAIN QUERY PLAN "
+                                                + "SELECT 1 FROM message INDEXED BY message_lease_deadline WHERE queue_id = ? AND lease_deadline > ? LIMIT 1"),
+                        List.of(1L, 0L),
+                        "message_lease_deadline",
+                        "(queue_id=? AND lease_deadline>?)",
+                        true),
+                Arguments.of(
+                        (SqlPreparedQuery)
+                                c -> c.prepareStatement(
+                                        "EXPLAIN QUERY PLAN "
+                                                + "UPDATE message SET lease_deadline = NULL WHERE queue_id = ? AND lease_deadline <= ?"),
+                        List.of(1L, 0L),
+                        "message_lease_deadline",
+                        "(queue_id=? AND lease_deadline<?)",
+                        false),
+                Arguments.of(
+                        (SqlPreparedQuery) c -> c.prepareStatement("EXPLAIN QUERY PLAN "
+                                + "UPDATE message SET available_at = NULL WHERE queue_id = ? AND available_at <= ?"),
+                        List.of(1L, 0L),
+                        "message_available_at",
+                        "(queue_id=? AND available_at<?)",
+                        false),
+                Arguments.of(
+                        (SqlPreparedQuery) c -> c.prepareStatement("EXPLAIN QUERY PLAN " + SqliteStorage.ANY_READY),
+                        readyBindings,
+                        "message_stored_ready",
+                        "(queue_id=?)",
+                        false),
+                Arguments.of(
+                        (SqlPreparedQuery) c -> c.prepareStatement("EXPLAIN QUERY PLAN " + SqliteStorage.ANY_READY),
+                        readyBindings,
+                        "message_lease_deadline",
+                        "(queue_id=? AND lease_deadline<?)",
+                        false),
+                Arguments.of(
+                        (SqlPreparedQuery) c -> c.prepareStatement("EXPLAIN QUERY PLAN " + SqliteStorage.ANY_READY),
+                        readyBindings,
+                        "message_available_at",
+                        "(queue_id=? AND available_at<?)",
+                        false));
     }
 
     @ParameterizedTest
@@ -855,7 +844,7 @@ class SqliteStorageTest {
                         try {
                             final Object result;
                             result = m.invoke(real, a);
-                            if (m.getName().equals("prepareStatement")
+                            if ("prepareStatement".equals(m.getName())
                                     && a != null
                                     && "SELECT id FROM queue WHERE name = ?".equals(a[0])) {
                                 prepared.add(requireType(result, PreparedStatement.class));
@@ -892,7 +881,7 @@ class SqliteStorageTest {
                         try {
                             final Object result;
                             result = m.invoke(real, a);
-                            if (m.getName().equals("prepareStatement")
+                            if ("prepareStatement".equals(m.getName())
                                     && a != null
                                     && "SELECT id FROM queue WHERE name = ?".equals(a[0])) {
                                 prepared.add(requireType(result, PreparedStatement.class));
@@ -929,7 +918,7 @@ class SqliteStorageTest {
                         try {
                             final Object result;
                             result = m.invoke(real, a);
-                            if (m.getName().equals("prepareStatement")
+                            if ("prepareStatement".equals(m.getName())
                                     && a != null
                                     && "SELECT id FROM queue WHERE name = ?".equals(a[0])) {
                                 prepared.add(requireType(result, PreparedStatement.class));
@@ -1003,7 +992,7 @@ class SqliteStorageTest {
         try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.POWER_LOSS)) {
             Assertions.assertEquals(
                     "2",
-                    s.inTransaction(c -> this.pragma(c, "synchronous")),
+                    s.inTransaction(c -> pragma(c, "synchronous")),
                     "In transaction should match the expected value.");
         }
     }
@@ -1014,7 +1003,7 @@ class SqliteStorageTest {
         try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.PROCESS_CRASH)) {
             Assertions.assertEquals(
                     "wal",
-                    s.inTransaction(c -> this.pragma(c, "journal_mode")),
+                    s.inTransaction(c -> pragma(c, "journal_mode")),
                     "In transaction should match the expected value.");
         }
     }
@@ -1025,7 +1014,7 @@ class SqliteStorageTest {
         try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.PROCESS_CRASH)) {
             Assertions.assertEquals(
                     "1",
-                    s.inTransaction(c -> this.pragma(c, "synchronous")),
+                    s.inTransaction(c -> pragma(c, "synchronous")),
                     "In transaction should match the expected value.");
         }
     }
@@ -1042,15 +1031,15 @@ class SqliteStorageTest {
         try (SqliteStorage s = SqliteStorage.open(db, durability)) {
             final String assertionValue1Argument2;
             s.declare("q", QueueOptions.defaults());
-            assertionValue1Argument2 = s.inTransaction(c -> this.pragma(c, "journal_mode"));
+            assertionValue1Argument2 = s.inTransaction(c -> pragma(c, "journal_mode"));
             Assertions.assertEquals("wal", assertionValue1Argument2, "In transaction should match the expected value.");
         }
         try (SqliteStorage s = SqliteStorage.open(db, durability)) {
             s.publish("q", List.of(message()), InstantSource.fixed(Instant.EPOCH));
             evaluate(Files.exists(shm));
             evaluate(durability == Durability.POWER_LOSS ? "2" : "1");
-            evaluate(s.inTransaction(c -> this.pragma(c, "synchronous")));
-            evaluate(s.inTransaction(c -> this.pragma(c, "locking_mode")));
+            evaluate(s.inTransaction(c -> pragma(c, "synchronous")));
+            evaluate(s.inTransaction(c -> pragma(c, "locking_mode")));
         }
     }
 
@@ -1065,7 +1054,7 @@ class SqliteStorageTest {
         shm = Path.of(db + "-shm");
         try (SqliteStorage s = SqliteStorage.open(db, durability)) {
             s.declare("q", QueueOptions.defaults());
-            evaluate(s.inTransaction(c -> this.pragma(c, "journal_mode")));
+            evaluate(s.inTransaction(c -> pragma(c, "journal_mode")));
         }
         try (SqliteStorage s = SqliteStorage.open(db, durability)) {
             final boolean assertionValue2Argument1;
@@ -1073,8 +1062,8 @@ class SqliteStorageTest {
             assertionValue2Argument1 = Files.exists(shm);
             Assertions.assertFalse(assertionValue2Argument1, "다시 열어도 -shm이 생기면 안 된다");
             evaluate(durability == Durability.POWER_LOSS ? "2" : "1");
-            evaluate(s.inTransaction(c -> this.pragma(c, "synchronous")));
-            evaluate(s.inTransaction(c -> this.pragma(c, "locking_mode")));
+            evaluate(s.inTransaction(c -> pragma(c, "synchronous")));
+            evaluate(s.inTransaction(c -> pragma(c, "locking_mode")));
         }
     }
 
@@ -1089,7 +1078,7 @@ class SqliteStorageTest {
         shm = Path.of(db + "-shm");
         try (SqliteStorage s = SqliteStorage.open(db, durability)) {
             s.declare("q", QueueOptions.defaults());
-            evaluate(s.inTransaction(c -> this.pragma(c, "journal_mode")));
+            evaluate(s.inTransaction(c -> pragma(c, "journal_mode")));
         }
         try (SqliteStorage s = SqliteStorage.open(db, durability)) {
             final String expected;
@@ -1097,10 +1086,10 @@ class SqliteStorageTest {
             s.publish("q", List.of(message()), InstantSource.fixed(Instant.EPOCH));
             evaluate(Files.exists(shm));
             expected = durability == Durability.POWER_LOSS ? "2" : "1";
-            assertionValue3Argument2 = s.inTransaction(c -> this.pragma(c, "synchronous"));
+            assertionValue3Argument2 = s.inTransaction(c -> pragma(c, "synchronous"));
             Assertions.assertEquals(
                     expected, assertionValue3Argument2, "In transaction should match the expected value.");
-            evaluate(s.inTransaction(c -> this.pragma(c, "locking_mode")));
+            evaluate(s.inTransaction(c -> pragma(c, "locking_mode")));
         }
     }
 
@@ -1115,15 +1104,15 @@ class SqliteStorageTest {
         shm = Path.of(db + "-shm");
         try (SqliteStorage s = SqliteStorage.open(db, durability)) {
             s.declare("q", QueueOptions.defaults());
-            evaluate(s.inTransaction(c -> this.pragma(c, "journal_mode")));
+            evaluate(s.inTransaction(c -> pragma(c, "journal_mode")));
         }
         try (SqliteStorage s = SqliteStorage.open(db, durability)) {
             final String assertionValue4Argument2;
             s.publish("q", List.of(message()), InstantSource.fixed(Instant.EPOCH));
             evaluate(Files.exists(shm));
             evaluate(durability == Durability.POWER_LOSS ? "2" : "1");
-            evaluate(s.inTransaction(c -> this.pragma(c, "synchronous")));
-            assertionValue4Argument2 = s.inTransaction(c -> this.pragma(c, "locking_mode"));
+            evaluate(s.inTransaction(c -> pragma(c, "synchronous")));
+            assertionValue4Argument2 = s.inTransaction(c -> pragma(c, "locking_mode"));
             Assertions.assertEquals(
                     "exclusive", assertionValue4Argument2, "In transaction should match the expected value.");
         }

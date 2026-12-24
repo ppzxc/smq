@@ -104,7 +104,7 @@ public final class SigkillWriterMain {
     }
 
     private static void awaitKill() throws InterruptedException {
-        Thread.sleep(Duration.ofHours(1L).toMillis());
+        Thread.sleep(Duration.ofHours(1L));
     }
 
     static void writeReady(final OutputStream out) throws IOException {

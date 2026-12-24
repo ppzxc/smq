@@ -19,16 +19,6 @@ final class TransactionExecutor {
 
     private static final int SQLITE_BUSY = 5;
 
-    @FunctionalInterface
-    interface TxBody<T> {
-        T apply(Connection connection) throws SQLException;
-    }
-
-    @FunctionalInterface
-    interface SqlAction<T> {
-        T run(Connection connection) throws SQLException;
-    }
-
     static final int CHECKPOINT_CHECK_EVERY_COMMITS = 8;
 
     static final int CHECKPOINT_FAILURE_LOG_EVERY = 64;
@@ -37,11 +27,15 @@ final class TransactionExecutor {
 
     static final long WAL_FILE_KEEP_BYTES = 12L * 1024 * 1024;
 
-    static void configureWal(final Statement s) throws SQLException {
-        s.execute("PRAGMA wal_autocheckpoint = 0");
-        s.execute("PRAGMA journal_size_limit = " + WAL_FILE_KEEP_BYTES);
-        s.execute("PRAGMA journal_mode = WAL");
-    }
+    private static final String OPERATION_FAILED = "sqlite operation failed";
+    private static final String CHECKPOINT_INCOMPLETE =
+            "sqlite checkpoint did not complete after commit; the next check will retry";
+    private static final String WAL_LOCATE_FAILED =
+            "sqlite WAL file could not be located, so the checkpoint check was skipped; the next check will retry";
+    private static final String WAL_SIZE_UNREADABLE =
+            "sqlite WAL size could not be read, so the checkpoint check was skipped; the next check will retry";
+    private static final String CHECKPOINT_UNEXPECTED =
+            "sqlite checkpoint check failed unexpectedly after commit (not rate-limited); the next check will retry";
 
     private static final Path NO_WAL = Path.of("");
 
@@ -61,6 +55,22 @@ final class TransactionExecutor {
 
     private final ReentrantLock lock = new ReentrantLock();
     private @Nullable Throwable failure;
+
+    @FunctionalInterface
+    interface TxBody<T> {
+        T apply(Connection connection) throws SQLException;
+    }
+
+    @FunctionalInterface
+    interface SqlAction<T> {
+        T run(Connection connection) throws SQLException;
+    }
+
+    static void configureWal(final Statement s) throws SQLException {
+        s.execute("PRAGMA wal_autocheckpoint = 0");
+        s.execute("PRAGMA journal_size_limit = " + WAL_FILE_KEEP_BYTES);
+        s.execute("PRAGMA journal_mode = WAL");
+    }
 
     @FunctionalInterface
     interface WalSizeReader {
@@ -105,7 +115,7 @@ final class TransactionExecutor {
                 return probe.apply(c);
             });
         } catch (SQLException e) {
-            throw new SmqStorageException("sqlite operation failed", e);
+            throw new SmqStorageException(OPERATION_FAILED, e);
         }
     }
 
@@ -116,7 +126,7 @@ final class TransactionExecutor {
                 return probe.apply(c);
             });
         } catch (SQLException e) {
-            throw new SmqStorageException("sqlite operation failed", e);
+            throw new SmqStorageException(OPERATION_FAILED, e);
         }
     }
 
@@ -137,7 +147,7 @@ final class TransactionExecutor {
         try {
             return withLockInterruptibly(deadline, _ -> runOnce(body, afterCommit));
         } catch (SQLException e) {
-            throw new SmqStorageException("sqlite operation failed", e);
+            throw new SmqStorageException(OPERATION_FAILED, e);
         }
     }
 
@@ -330,15 +340,6 @@ final class TransactionExecutor {
                 });
     }
 
-    private static final String CHECKPOINT_INCOMPLETE =
-            "sqlite checkpoint did not complete after commit; the next check will retry";
-    private static final String WAL_LOCATE_FAILED =
-            "sqlite WAL file could not be located, so the checkpoint check was skipped; the next check will retry";
-    private static final String WAL_SIZE_UNREADABLE =
-            "sqlite WAL size could not be read, so the checkpoint check was skipped; the next check will retry";
-    private static final String CHECKPOINT_UNEXPECTED =
-            "sqlite checkpoint check failed unexpectedly after commit (not rate-limited); the next check will retry";
-
     private void checkpointFailed(final String what, final @Nullable Throwable cause) {
         final long failures;
         final String message;
@@ -403,14 +404,12 @@ final class TransactionExecutor {
                 return action.run(c);
             });
         } catch (SQLException e) {
-            throw new SmqStorageException("sqlite operation failed", e);
+            throw new SmqStorageException(OPERATION_FAILED, e);
         }
     }
 
     private <T> T withLock(final Deadline deadline, final SqlAction<T> action) throws SQLException {
-        if (!deadline.bounded()) {
-            lock.lock();
-        } else {
+        if (deadline.bounded()) {
             try {
                 if (!lock.tryLock(deadline.lockWaitNanos(), TimeUnit.NANOSECONDS)) {
                     throw new Deadline.Expired();
@@ -418,6 +417,8 @@ final class TransactionExecutor {
             } catch (InterruptedException e) {
                 throw new Deadline.Interrupted(e);
             }
+        } else {
+            lock.lock();
         }
         try {
             return action.run(connection);
@@ -428,10 +429,12 @@ final class TransactionExecutor {
 
     private <T> T withLockInterruptibly(final Deadline deadline, final SqlAction<T> action)
             throws SQLException, InterruptedException {
-        if (!deadline.bounded()) {
+        if (deadline.bounded()) {
+            if (!lock.tryLock(deadline.lockWaitNanos(), TimeUnit.NANOSECONDS)) {
+                throw new Deadline.Expired();
+            }
+        } else {
             lock.lock();
-        } else if (!lock.tryLock(deadline.lockWaitNanos(), TimeUnit.NANOSECONDS)) {
-            throw new Deadline.Expired();
         }
         try {
             return action.run(connection);

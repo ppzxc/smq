@@ -47,6 +47,10 @@ tasks.check {
     dependsOn(gradle.includedBuild("build-logic").task(":test"))
 }
 
+dependencies {
+    "verificationCompileOnly"(libs.jspecify)
+}
+
 val verificationReports = layout.buildDirectory.dir("reports/verification")
 
 tasks.register<JavaExec>("soak") {

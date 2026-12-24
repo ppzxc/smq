@@ -23,17 +23,16 @@ final class PullWaiter {
     private final LongSupplier nanoTime;
     private final Map<String, QueueSignal> queues = new HashMap<>();
 
+    private final AtomicBoolean closed = new AtomicBoolean();
+
     private static final class QueueSignal {
         private final ChangeHint hint;
+        private int users;
 
         private QueueSignal(final ChangeHint hint) {
             this.hint = hint;
         }
-
-        private int users;
     }
-
-    private final AtomicBoolean closed = new AtomicBoolean();
 
     static PullWaiter forStorage(final @Nullable ChangeHint hint, final boolean scoped) {
         return new PullWaiter(

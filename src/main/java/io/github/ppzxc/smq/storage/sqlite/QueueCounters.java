@@ -7,9 +7,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import org.jspecify.annotations.Nullable;
 
 final class QueueCounters {
+
+    private final ConcurrentMap<String, Slot> byName = new ConcurrentHashMap<>();
+
+    private final Map<Long, Slot> byId = new HashMap<>();
 
     private static final class Slot {
         volatile QueueCounts value;
@@ -18,10 +23,6 @@ final class QueueCounters {
             this.value = value;
         }
     }
-
-    private final ConcurrentHashMap<String, Slot> byName = new ConcurrentHashMap<>();
-
-    private final Map<Long, Slot> byId = new HashMap<>();
 
     void register(final String name, final long queueId, final QueueCounts initial) {
         final Slot slot;

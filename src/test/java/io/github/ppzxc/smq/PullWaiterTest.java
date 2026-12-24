@@ -310,7 +310,7 @@ class PullWaiterTest {
                 waiter.close();
             }
         };
-        result = waiter.await(Duration.ofSeconds(30), () -> Attempt.empty(), () -> "empty");
+        result = waiter.await(Duration.ofSeconds(30), Attempt::empty, () -> "empty");
         assertEquals("empty", result, "Result should match the expected value.");
     }
 
@@ -328,7 +328,7 @@ class PullWaiterTest {
                 waiter.close();
             }
         };
-        waiter.await(Duration.ofSeconds(30), () -> Attempt.empty(), () -> "empty");
+        waiter.await(Duration.ofSeconds(30), Attempt::empty, () -> "empty");
         assertEquals(List.of(), hint.awaits, "Awaits should match the expected value.");
     }
 

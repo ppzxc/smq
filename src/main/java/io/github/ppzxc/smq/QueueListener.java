@@ -54,7 +54,7 @@ public final class QueueListener implements AutoCloseable {
         return listener;
     }
 
-    static QueueListener start(final Queue queue, final ListenerOptions options, final ChunkHandler handler) {
+    static QueueListener startChunks(final Queue queue, final ListenerOptions options, final ChunkHandler handler) {
         final QueueListener listener;
         Objects.requireNonNull(handler, "handler");
         listener = new QueueListener(queue, Objects.requireNonNull(options, "options"));
@@ -62,7 +62,8 @@ public final class QueueListener implements AutoCloseable {
         return listener;
     }
 
-    static QueueListener start(final Queue queue, final ListenerOptions options, final AsyncMessageHandler handler) {
+    static QueueListener startAsync(
+            final Queue queue, final ListenerOptions options, final AsyncMessageHandler handler) {
         final QueueListener listener;
         Objects.requireNonNull(handler, "handler");
         listener = new QueueListener(queue, Objects.requireNonNull(options, "options"));

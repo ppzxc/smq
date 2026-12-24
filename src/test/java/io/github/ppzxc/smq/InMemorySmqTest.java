@@ -22,8 +22,7 @@ class InMemorySmqTest extends SmqConformanceFixture {
     void inMemoryBuildersLackDurability() {
 
         assertFalse(
-                Arrays.stream(Smq.Builder.class.getMethods())
-                        .anyMatch(m -> m.getName().equals("durability")),
+                Arrays.stream(Smq.Builder.class.getMethods()).anyMatch(m -> "durability".equals(m.getName())),
                 "The memory builder should not expose durability.");
     }
 

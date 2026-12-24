@@ -2,6 +2,7 @@ package io.github.ppzxc.smq;
 
 import java.util.Arrays;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 public final class Payload {
 
@@ -30,7 +31,7 @@ public final class Payload {
     }
 
     @Override
-    public boolean equals(final Object obj) {
+    public boolean equals(final @Nullable Object obj) {
         return obj instanceof Payload other && Arrays.equals(bytes, other.bytes);
     }
 

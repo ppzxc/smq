@@ -1152,12 +1152,12 @@ class TransactionExecutorTest {
                 final Object result;
                 final Statement st;
                 result = invoke(method, memory, args);
-                if (!method.getName().equals("createStatement")) {
+                if (!"createStatement".equals(method.getName())) {
                     return result;
                 }
                 st = requireType(result, Statement.class);
                 return proxyOf(Statement.class, (p, m, a) -> {
-                    if (m.getName().equals("executeQuery") && ((String) a[0]).contains("database_list")) {
+                    if ("executeQuery".equals(m.getName()) && ((String) a[0]).contains("database_list")) {
                         lookups.incrementAndGet();
                     }
                     return invoke(m, st, a);
@@ -1220,12 +1220,12 @@ class TransactionExecutorTest {
             final Object result;
             final Statement st;
             result = invoke(method, real, args);
-            if (!method.getName().equals("createStatement")) {
+            if (!"createStatement".equals(method.getName())) {
                 return result;
             }
             st = requireType(result, Statement.class);
             return proxyOf(Statement.class, (p, m, a) -> {
-                if ((m.getName().equals("executeQuery") || m.getName().equals("execute"))
+                if (("executeQuery".equals(m.getName()) || "execute".equals(m.getName()))
                         && a != null
                         && a.length > 0
                         && a[0] instanceof String
@@ -1241,7 +1241,7 @@ class TransactionExecutorTest {
         });
     }
 
-    private static Object invoke(final Method method, final Object target, final Object[] args) throws SQLException {
+    private static Object invoke(final Method method, final Object target, final Object... args) throws SQLException {
         try {
             return method.invoke(target, args);
         } catch (IllegalAccessException e) {

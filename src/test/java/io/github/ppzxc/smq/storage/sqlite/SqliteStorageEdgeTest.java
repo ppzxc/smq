@@ -56,7 +56,7 @@ final class SqliteStorageEdgeTest {
                         this.dir.resolve("negative-floor.db"),
                         Durability.PROCESS_CRASH,
                         Duration.ofMillis(-1),
-                        (path, durability) -> SqliteStorage.connect(path, durability)),
+                        SqliteStorage::connect),
                 "Open should throw IllegalArgumentException for negative lockWaitFloor.");
     }
 

@@ -9,7 +9,7 @@ import java.io.InputStreamReader;
 import java.lang.ProcessBuilder.Redirect;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import java.util.concurrent.TimeUnit;
+import java.time.Duration;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,7 +29,7 @@ class SqliteCrossProcessLockTest {
         final Path db;
         final Process child;
         db = this.dir.resolve("smq.db");
-        child = this.startHolder(db);
+        child = startHolder(db);
         try {
             final Throwable assertionValue1;
             assertionValue1 = captureThrowable(() -> Smq.sqlite(db).open());
@@ -37,10 +37,10 @@ class SqliteCrossProcessLockTest {
                     StorageLockedException.class, assertionValue1, "Open should throw StorageLockedException.");
         } finally {
             child.destroyForcibly();
-            evaluate(child.waitFor(30L, TimeUnit.SECONDS));
+            evaluate(child.waitFor(Duration.ofSeconds(30L)));
         }
         try (Smq reopenedResource = Smq.sqlite(db).open()) {
-            evaluate(reopenedResource != null);
+            evaluate(reopenedResource);
         }
     }
 
@@ -52,17 +52,17 @@ class SqliteCrossProcessLockTest {
         final Path db;
         final Process child;
         db = this.dir.resolve("smq.db");
-        child = this.startHolder(db);
+        child = startHolder(db);
         try {
             evaluate(captureThrowable(() -> Smq.sqlite(db).open()));
         } finally {
             final boolean assertionValue2Argument1;
             child.destroyForcibly();
-            assertionValue2Argument1 = child.waitFor(30L, TimeUnit.SECONDS);
+            assertionValue2Argument1 = child.waitFor(Duration.ofSeconds(30L));
             Assertions.assertTrue(assertionValue2Argument1, "The child process should exit before the timeout.");
         }
         try (Smq reopenedResource = Smq.sqlite(db).open()) {
-            evaluate(reopenedResource != null);
+            evaluate(reopenedResource);
         }
     }
 
@@ -74,19 +74,19 @@ class SqliteCrossProcessLockTest {
         final Path db;
         final Process child;
         db = this.dir.resolve("smq.db");
-        child = this.startHolder(db);
+        child = startHolder(db);
         try {
             evaluate(captureThrowable(() -> Smq.sqlite(db).open()));
         } finally {
             child.destroyForcibly();
-            evaluate(child.waitFor(30L, TimeUnit.SECONDS));
+            evaluate(child.waitFor(Duration.ofSeconds(30L)));
         }
         try (Smq reopened = Smq.sqlite(db).open()) {
             Assertions.assertNotNull(reopened, "Reopened should be present.");
         }
     }
 
-    private Process startHolder(final Path db) throws IOException {
+    private static Process startHolder(final Path db) throws IOException {
         final String java;
         final Process p;
         java = Path.of(System.getProperty("java.home"), "bin", "java").toString();

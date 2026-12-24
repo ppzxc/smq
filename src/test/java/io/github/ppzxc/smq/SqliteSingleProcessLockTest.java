@@ -123,7 +123,7 @@ class SqliteSingleProcessLockTest {
         }
         evaluate(Files.exists(Path.of(db + ".lock")));
         try (Smq secondResource = Smq.sqlite(db).open()) {
-            evaluate(secondResource != null);
+            evaluate(secondResource);
         }
     }
 
@@ -134,12 +134,12 @@ class SqliteSingleProcessLockTest {
         final boolean assertionValue2Argument1;
         db = this.dir.resolve("smq.db");
         try (Smq firstResource = Smq.sqlite(db).open()) {
-            evaluate(firstResource != null);
+            evaluate(firstResource);
         }
         assertionValue2Argument1 = Files.exists(Path.of(db + ".lock"));
         Assertions.assertTrue(assertionValue2Argument1, "Of should exist.");
         try (Smq secondResource = Smq.sqlite(db).open()) {
-            evaluate(secondResource != null);
+            evaluate(secondResource);
         }
     }
 
@@ -149,7 +149,7 @@ class SqliteSingleProcessLockTest {
         final Path db;
         db = this.dir.resolve("smq.db");
         try (Smq firstResource = Smq.sqlite(db).open()) {
-            evaluate(firstResource != null);
+            evaluate(firstResource);
         }
         evaluate(Files.exists(Path.of(db + ".lock")));
         try (Smq second = Smq.sqlite(db).open()) {
@@ -186,7 +186,7 @@ class SqliteSingleProcessLockTest {
         final Path db;
         db = this.dir.resolve("smq.db");
         try (Smq smqResource = Smq.sqlite(db).open()) {
-            evaluate(smqResource != null);
+            evaluate(smqResource);
         }
         try (Connection external = DriverManager.getConnection("jdbc:sqlite:" + db);
                 Statement s = external.createStatement()) {
@@ -210,7 +210,7 @@ class SqliteSingleProcessLockTest {
         final Path db;
         db = this.dir.resolve("smq.db");
         try (Smq smqResource = Smq.sqlite(db).open()) {
-            evaluate(smqResource != null);
+            evaluate(smqResource);
         }
         try (Connection external = DriverManager.getConnection("jdbc:sqlite:" + db);
                 Statement s = external.createStatement()) {
@@ -323,7 +323,7 @@ class SqliteSingleProcessLockTest {
         final Path foreign;
         newer = this.dir.resolve("newer.db");
         try (Smq smqResource = Smq.sqlite(newer).open()) {
-            evaluate(smqResource != null);
+            evaluate(smqResource);
         }
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + newer);
                 Statement s = c.createStatement()) {

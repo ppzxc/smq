@@ -10,6 +10,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Types;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -17,10 +18,10 @@ import org.jspecify.annotations.Nullable;
 
 final class SqliteQueues {
 
-    private SqliteQueues() {}
-
     static final String SELECT_ACTIVE_LEASE = "SELECT 1 FROM message INDEXED BY message_lease_deadline"
             + " WHERE queue_id = ? AND lease_deadline > ? LIMIT 1";
+
+    private SqliteQueues() {}
 
     static void declare(final Connection c, final String queue, final QueueOptions options, final QueueCounters.Tx tx)
             throws SQLException {
@@ -50,12 +51,12 @@ final class SqliteQueues {
             if (options.maxDeliveries().isPresent()) {
                 ps.setInt(2, options.maxDeliveries().getAsInt());
             } else {
-                ps.setNull(2, java.sql.Types.INTEGER);
+                ps.setNull(2, Types.INTEGER);
             }
             if (dlqId != null) {
                 ps.setLong(3, dlqId);
             } else {
-                ps.setNull(3, java.sql.Types.INTEGER);
+                ps.setNull(3, Types.INTEGER);
             }
             ps.setInt(4, options.singleActiveConsumer() ? 1 : 0);
             ps.executeUpdate();

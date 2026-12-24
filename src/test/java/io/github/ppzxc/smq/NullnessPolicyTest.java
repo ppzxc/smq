@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.InstantSource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -71,7 +72,7 @@ class NullnessPolicyTest {
         for (final Path pkg : packages) {
             final Path info;
             info = pkg.resolve("package-info.java");
-            if (!Files.isRegularFile(info)) {
+            if (Files.notExists(info)) {
                 problems.add(pkg + " has no package-info.java");
             } else if (!isNullMarked(info)) {
                 problems.add(info + " is not @NullMarked");
@@ -147,7 +148,7 @@ class NullnessPolicyTest {
                 problems,
                 "Smq.inMemory().clock(null)",
                 NullPointerException.class,
-                () -> Smq.inMemory().clock(nullOf(java.time.InstantSource.class)));
+                () -> Smq.inMemory().clock(nullOf(InstantSource.class)));
         expectNull(
                 problems,
                 "Smq.inMemory().leaseDuration(null)",

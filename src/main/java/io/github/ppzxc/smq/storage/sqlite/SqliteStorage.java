@@ -24,6 +24,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Types;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
@@ -113,11 +114,6 @@ public final class SqliteStorage implements Storage {
         return open(path, durability, lockWaitFloor, SqliteStorage::connect, autoVacuum);
     }
 
-    @FunctionalInterface
-    interface Connector {
-        Connection connect(Path path, Durability durability) throws SQLException;
-    }
-
     static SqliteStorage open(
             final Path path, final Durability durability, final Duration lockWaitFloor, final Connector connector) {
         return open(path, durability, lockWaitFloor, connector, true);
@@ -169,10 +165,15 @@ public final class SqliteStorage implements Storage {
         }
     }
 
+    @FunctionalInterface
+    interface Connector {
+        Connection connect(Path path, Durability durability) throws SQLException;
+    }
+
     private static void rethrowSuppressed(final Throwable failure) {
         for (final Throwable suppressed : failure.getSuppressed()) {
             if (suppressed instanceof RuntimeException || suppressed instanceof Error) {
-                final ForkJoinTask<Void> task;
+                final ForkJoinTask<@Nullable Void> task;
                 task = new RethrowTask();
                 task.completeExceptionally(suppressed);
                 task.join();
@@ -180,7 +181,7 @@ public final class SqliteStorage implements Storage {
         }
     }
 
-    private static final class RethrowTask extends ForkJoinTask<Void> {
+    private static final class RethrowTask extends ForkJoinTask<@Nullable Void> {
 
         @Serial
         private static final long serialVersionUID = 1L;
@@ -191,10 +192,10 @@ public final class SqliteStorage implements Storage {
         }
 
         @Override
-        public void setRawResult(final Void value) {}
+        protected void setRawResult(final @Nullable Void value) {}
 
         @Override
-        public Void getRawResult() {
+        public @Nullable Void getRawResult() {
             return null;
         }
     }
@@ -399,17 +400,6 @@ public final class SqliteStorage implements Storage {
         }
     }
 
-    @Override
-    public boolean supportsQueueWakeups() {
-        return true;
-    }
-
-    @Override
-    public Optional<Instant> nextReadyAt(final String queue, final InstantSource clock, final Duration wait)
-            throws InterruptedException {
-        return SqlitePull.nextReadyAt(executor, queue, clock, wait);
-    }
-
     private PullResult pull(
             final String queue,
             final int max,
@@ -421,6 +411,17 @@ public final class SqliteStorage implements Storage {
             return PullResult.empty();
         }
         return inCountingTransaction(pullBody(queue, max, lease, clock, destinations), waitDeadline);
+    }
+
+    @Override
+    public boolean supportsQueueWakeups() {
+        return true;
+    }
+
+    @Override
+    public Optional<Instant> nextReadyAt(final String queue, final InstantSource clock, final Duration wait)
+            throws InterruptedException {
+        return SqlitePull.nextReadyAt(executor, queue, clock, wait);
     }
 
     private PullResult pullInterruptibly(
@@ -437,7 +438,7 @@ public final class SqliteStorage implements Storage {
         return inCountingTransactionInterruptibly(pullBody(queue, max, lease, clock, destinations), waitDeadline);
     }
 
-    private CountingBody<PullResult> pullBody(
+    private static CountingBody<PullResult> pullBody(
             final String queue,
             final int max,
             final Duration lease,
@@ -555,12 +556,12 @@ public final class SqliteStorage implements Storage {
 
         private final T resource;
         private final Consumer<T> closer;
-        private boolean owned;
+        private boolean held;
 
         Owned(final T resource, final Consumer<T> closer) {
             this.resource = resource;
             this.closer = closer;
-            this.owned = true;
+            this.held = true;
         }
 
         T get() {
@@ -568,13 +569,13 @@ public final class SqliteStorage implements Storage {
         }
 
         T release() {
-            this.owned = false;
+            this.held = false;
             return this.resource;
         }
 
         @Override
         public void close() {
-            if (this.owned) {
+            if (this.held) {
                 this.closer.accept(this.resource);
             }
         }
@@ -593,7 +594,7 @@ public final class SqliteStorage implements Storage {
     static void setInstantOrNull(final PreparedStatement ps, final int index, final @Nullable Instant t)
             throws SQLException {
         if (t == null) {
-            ps.setNull(index, java.sql.Types.INTEGER);
+            ps.setNull(index, Types.INTEGER);
         } else {
             ps.setLong(index, toNanos(t));
         }

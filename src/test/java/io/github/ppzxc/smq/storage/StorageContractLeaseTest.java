@@ -13,6 +13,8 @@ import io.github.ppzxc.smq.QueueCounts;
 import io.github.ppzxc.smq.QueueOptions;
 import io.github.ppzxc.smq.Uncheck;
 import io.github.ppzxc.smq.storage.Disposition.Kind;
+import io.github.ppzxc.smq.storage.testing.LeaseReferenceModel;
+import io.github.ppzxc.smq.storage.testing.LeaseReferenceModel.ExpectedPull;
 import java.lang.Thread.State;
 import java.nio.ByteBuffer;
 import java.nio.file.Path;
@@ -307,18 +309,18 @@ abstract class StorageContractLeaseTest {
     @Test
     @DisplayName("가상 시계 명령열은 독립 리스 모델과 만료 정각에도 일치한다 — check 1")
     void theVirtualClockCommandQueueAlsoMatchesTheIndependentLeaseModelAndTheExactExpirationTimeCheck1() {
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel model;
+        final LeaseReferenceModel model;
         final List<MessageId> published;
         final PullResult oldLease;
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel.ExpectedPull expectedOld;
+        final ExpectedPull expectedOld;
         final List<MessageId> assertionValue1Argument1;
         final List<MessageId> assertionValue1Argument2;
         final Instant oldDeadline;
         final Instant atDeadline;
         final PullResult redelivery;
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel.ExpectedPull expectedRedelivery;
+        final ExpectedPull expectedRedelivery;
         this.storage.declare("q", QueueOptions.defaults());
-        model = new io.github.ppzxc.smq.storage.testing.LeaseReferenceModel();
+        model = new LeaseReferenceModel();
         published = this.storage.publish("q", List.of(message(1), message(2)), InstantSource.fixed(T0));
         model.publish(published);
         oldLease = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
@@ -348,18 +350,18 @@ abstract class StorageContractLeaseTest {
     @Test
     @DisplayName("가상 시계 명령열은 독립 리스 모델과 만료 정각에도 일치한다 — check 2")
     void theVirtualClockCommandQueueAlsoMatchesTheIndependentLeaseModelAndTheExactExpirationTimeCheck2() {
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel model;
+        final LeaseReferenceModel model;
         final List<MessageId> published;
         final PullResult oldLease;
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel.ExpectedPull expectedOld;
+        final ExpectedPull expectedOld;
         final Instant oldDeadline;
         final QueueCounts assertionValue2Argument1;
         final QueueCounts assertionValue2Argument2;
         final Instant atDeadline;
         final PullResult redelivery;
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel.ExpectedPull expectedRedelivery;
+        final ExpectedPull expectedRedelivery;
         this.storage.declare("q", QueueOptions.defaults());
-        model = new io.github.ppzxc.smq.storage.testing.LeaseReferenceModel();
+        model = new LeaseReferenceModel();
         published = this.storage.publish("q", List.of(message(1), message(2)), InstantSource.fixed(T0));
         model.publish(published);
         oldLease = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
@@ -389,18 +391,18 @@ abstract class StorageContractLeaseTest {
     @Test
     @DisplayName("가상 시계 명령열은 독립 리스 모델과 만료 정각에도 일치한다 — check 3")
     void theVirtualClockCommandQueueAlsoMatchesTheIndependentLeaseModelAndTheExactExpirationTimeCheck3() {
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel model;
+        final LeaseReferenceModel model;
         final List<MessageId> published;
         final PullResult oldLease;
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel.ExpectedPull expectedOld;
+        final ExpectedPull expectedOld;
         final Instant oldDeadline;
         final Instant atDeadline;
         final PullResult redelivery;
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel.ExpectedPull expectedRedelivery;
+        final ExpectedPull expectedRedelivery;
         final List<MessageId> assertionValue3Argument1;
         final List<MessageId> assertionValue3Argument2;
         this.storage.declare("q", QueueOptions.defaults());
-        model = new io.github.ppzxc.smq.storage.testing.LeaseReferenceModel();
+        model = new LeaseReferenceModel();
         published = this.storage.publish("q", List.of(message(1), message(2)), InstantSource.fixed(T0));
         model.publish(published);
         oldLease = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
@@ -431,18 +433,18 @@ abstract class StorageContractLeaseTest {
     @Test
     @DisplayName("가상 시계 명령열은 독립 리스 모델과 만료 정각에도 일치한다 — check 4")
     void theVirtualClockCommandQueueAlsoMatchesTheIndependentLeaseModelAndTheExactExpirationTimeCheck4() {
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel model;
+        final LeaseReferenceModel model;
         final List<MessageId> published;
         final PullResult oldLease;
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel.ExpectedPull expectedOld;
+        final ExpectedPull expectedOld;
         final Instant oldDeadline;
         final Instant atDeadline;
         final PullResult redelivery;
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel.ExpectedPull expectedRedelivery;
+        final ExpectedPull expectedRedelivery;
         final QueueCounts assertionValue4Argument1;
         final QueueCounts assertionValue4Argument2;
         this.storage.declare("q", QueueOptions.defaults());
-        model = new io.github.ppzxc.smq.storage.testing.LeaseReferenceModel();
+        model = new LeaseReferenceModel();
         published = this.storage.publish("q", List.of(message(1), message(2)), InstantSource.fixed(T0));
         model.publish(published);
         oldLease = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
@@ -472,17 +474,17 @@ abstract class StorageContractLeaseTest {
     @Test
     @DisplayName("가상 시계 명령열은 독립 리스 모델과 만료 정각에도 일치한다 — check 5")
     void theVirtualClockCommandQueueAlsoMatchesTheIndependentLeaseModelAndTheExactExpirationTimeCheck5() {
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel model;
+        final LeaseReferenceModel model;
         final List<MessageId> published;
         final PullResult oldLease;
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel.ExpectedPull expectedOld;
+        final ExpectedPull expectedOld;
         final Instant oldDeadline;
         final Instant atDeadline;
         final PullResult redelivery;
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel.ExpectedPull expectedRedelivery;
+        final ExpectedPull expectedRedelivery;
         final Outcome assertionValue5Argument2;
         this.storage.declare("q", QueueOptions.defaults());
-        model = new io.github.ppzxc.smq.storage.testing.LeaseReferenceModel();
+        model = new LeaseReferenceModel();
         published = this.storage.publish("q", List.of(message(1), message(2)), InstantSource.fixed(T0));
         model.publish(published);
         oldLease = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
@@ -509,18 +511,18 @@ abstract class StorageContractLeaseTest {
     @Test
     @DisplayName("가상 시계 명령열은 독립 리스 모델과 만료 정각에도 일치한다 — check 6")
     void theVirtualClockCommandQueueAlsoMatchesTheIndependentLeaseModelAndTheExactExpirationTimeCheck6() {
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel model;
+        final LeaseReferenceModel model;
         final List<MessageId> published;
         final PullResult oldLease;
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel.ExpectedPull expectedOld;
+        final ExpectedPull expectedOld;
         final Instant oldDeadline;
         final Instant atDeadline;
         final PullResult redelivery;
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel.ExpectedPull expectedRedelivery;
+        final ExpectedPull expectedRedelivery;
         final List<Result> stale;
         final Outcome assertionValue6Argument2;
         this.storage.declare("q", QueueOptions.defaults());
-        model = new io.github.ppzxc.smq.storage.testing.LeaseReferenceModel();
+        model = new LeaseReferenceModel();
         published = this.storage.publish("q", List.of(message(1), message(2)), InstantSource.fixed(T0));
         model.publish(published);
         oldLease = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
@@ -548,17 +550,17 @@ abstract class StorageContractLeaseTest {
     @Test
     @DisplayName("가상 시계 명령열은 독립 리스 모델과 만료 정각에도 일치한다 — check 7")
     void theVirtualClockCommandQueueAlsoMatchesTheIndependentLeaseModelAndTheExactExpirationTimeCheck7() {
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel model;
+        final LeaseReferenceModel model;
         final List<MessageId> published;
         final PullResult oldLease;
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel.ExpectedPull expectedOld;
+        final ExpectedPull expectedOld;
         final Instant oldDeadline;
         final Instant atDeadline;
         final PullResult redelivery;
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel.ExpectedPull expectedRedelivery;
+        final ExpectedPull expectedRedelivery;
         final Outcome assertionValue7Argument2;
         this.storage.declare("q", QueueOptions.defaults());
-        model = new io.github.ppzxc.smq.storage.testing.LeaseReferenceModel();
+        model = new LeaseReferenceModel();
         published = this.storage.publish("q", List.of(message(1), message(2)), InstantSource.fixed(T0));
         model.publish(published);
         oldLease = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
@@ -585,18 +587,18 @@ abstract class StorageContractLeaseTest {
     @Test
     @DisplayName("가상 시계 명령열은 독립 리스 모델과 만료 정각에도 일치한다 — check 8")
     void theVirtualClockCommandQueueAlsoMatchesTheIndependentLeaseModelAndTheExactExpirationTimeCheck8() {
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel model;
+        final LeaseReferenceModel model;
         final List<MessageId> published;
         final PullResult oldLease;
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel.ExpectedPull expectedOld;
+        final ExpectedPull expectedOld;
         final Instant oldDeadline;
         final Instant atDeadline;
         final PullResult redelivery;
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel.ExpectedPull expectedRedelivery;
+        final ExpectedPull expectedRedelivery;
         final List<Result> current;
         final Outcome assertionValue8Argument2;
         this.storage.declare("q", QueueOptions.defaults());
-        model = new io.github.ppzxc.smq.storage.testing.LeaseReferenceModel();
+        model = new LeaseReferenceModel();
         published = this.storage.publish("q", List.of(message(1), message(2)), InstantSource.fixed(T0));
         model.publish(published);
         oldLease = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
@@ -624,18 +626,18 @@ abstract class StorageContractLeaseTest {
     @Test
     @DisplayName("가상 시계 명령열은 독립 리스 모델과 만료 정각에도 일치한다 — check 9")
     void theVirtualClockCommandQueueAlsoMatchesTheIndependentLeaseModelAndTheExactExpirationTimeCheck9() {
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel model;
+        final LeaseReferenceModel model;
         final List<MessageId> published;
         final PullResult oldLease;
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel.ExpectedPull expectedOld;
+        final ExpectedPull expectedOld;
         final Instant oldDeadline;
         final Instant atDeadline;
         final PullResult redelivery;
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel.ExpectedPull expectedRedelivery;
+        final ExpectedPull expectedRedelivery;
         final QueueCounts assertionValue9Argument1;
         final QueueCounts assertionValue9Argument2;
         this.storage.declare("q", QueueOptions.defaults());
-        model = new io.github.ppzxc.smq.storage.testing.LeaseReferenceModel();
+        model = new LeaseReferenceModel();
         published = this.storage.publish("q", List.of(message(1), message(2)), InstantSource.fixed(T0));
         model.publish(published);
         oldLease = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
@@ -665,19 +667,19 @@ abstract class StorageContractLeaseTest {
     @Test
     @DisplayName("가상 시계 명령열은 독립 리스 모델과 만료 정각에도 일치한다 — check 10")
     void theVirtualClockCommandQueueAlsoMatchesTheIndependentLeaseModelAndTheExactExpirationTimeCheck10() {
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel model;
+        final LeaseReferenceModel model;
         final List<MessageId> published;
         final PullResult oldLease;
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel.ExpectedPull expectedOld;
+        final ExpectedPull expectedOld;
         final Instant oldDeadline;
         final Instant atDeadline;
         final PullResult redelivery;
-        final io.github.ppzxc.smq.storage.testing.LeaseReferenceModel.ExpectedPull expectedRedelivery;
+        final ExpectedPull expectedRedelivery;
         final PullResult finalPull;
         final List<MessageId> assertionValue10Argument1;
         final List<MessageId> assertionValue10Argument2;
         this.storage.declare("q", QueueOptions.defaults());
-        model = new io.github.ppzxc.smq.storage.testing.LeaseReferenceModel();
+        model = new LeaseReferenceModel();
         published = this.storage.publish("q", List.of(message(1), message(2)), InstantSource.fixed(T0));
         model.publish(published);
         oldLease = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));

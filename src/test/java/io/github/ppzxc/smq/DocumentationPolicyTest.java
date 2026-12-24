@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -158,7 +159,7 @@ class DocumentationPolicyTest {
                 "docs/agents/triage-labels.md")) {
             final Path file;
             file = ROOT.resolve(path);
-            if (!Files.isRegularFile(file)) {
+            if (Files.notExists(file)) {
                 problems.add(path + " must remain");
             } else if (Files.size(file) == 0) {
                 problems.add(path + " must not be empty");
@@ -263,7 +264,7 @@ class DocumentationPolicyTest {
     private static void validateDate(final Path file, final String date, final List<String> problems) {
         try {
             LocalDate.parse(date);
-        } catch (final java.time.format.DateTimeParseException e) {
+        } catch (final DateTimeParseException e) {
             problems.add(file + " has invalid date");
         }
     }
@@ -289,7 +290,7 @@ class DocumentationPolicyTest {
     }
 
     private static String headingPrefix(final String section) {
-        return section.equals("Consequences") || section.equals("Confirmation") ? "### " : "## ";
+        return "Consequences".equals(section) || "Confirmation".equals(section) ? "### " : "## ";
     }
 
     private static void validateSupersession(final Path file, final String status, final List<String> problems)
@@ -332,7 +333,7 @@ class DocumentationPolicyTest {
                 if (!MADR_H2.contains(heading)) {
                     problems.add(file + " has non-MADR H2 " + heading);
                 }
-                prosAndCons = heading.equals("Pros and Cons of the Options");
+                prosAndCons = "Pros and Cons of the Options".equals(heading);
             } else if (line.startsWith("### ") && !prosAndCons) {
                 final String heading;
                 heading = line.substring(4).trim();

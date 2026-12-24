@@ -278,14 +278,14 @@ class OutgoingMessagePropertiesTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"key", "value"})
-    void toStringDescribesTheContent(final String header) {
+    void stringFormDescribesTheContent(final String header) {
         final OutgoingMessage message;
         message = delayedMessage();
         assertTrue(message.toString().contains(header), "String should contain the headers.");
     }
 
     @Test
-    void toStringContainsThePayloadSize() {
+    void stringFormContainsThePayloadSize() {
         final OutgoingMessage message;
         message = delayedMessage();
         assertTrue(message.toString().contains("Payload[size=1]"), "String should contain the payload size.");

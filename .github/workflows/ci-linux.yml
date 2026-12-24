@@ -21,6 +21,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - uses: actions/setup-java@v6
         with:
@@ -38,12 +40,12 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          baseline_version=$(.github/scripts/api-baseline-version.sh)
           tasks=(check)
           if ! .github/scripts/api-break-approved.sh; then
-            tasks+=(apiCompatibility)
+            baseline_jar=$(.github/scripts/api-baseline-jar.sh)
+            tasks+=(apiCompatibility -PapiBaselineJar="$baseline_jar")
           fi
-          ./gradlew "${tasks[@]}" -PapiBaselineVersion="$baseline_version" --continue --no-daemon --stacktrace
+          ./gradlew "${tasks[@]}" --continue --no-daemon --stacktrace
 
       - name: 공개 API 호환성 리포트 업로드
         if: failure()

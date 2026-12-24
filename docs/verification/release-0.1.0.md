@@ -22,7 +22,7 @@ PR마다 아래 명령을 실행한다.
 ./gradlew check
 ```
 
-Linux CI는 최신 GitHub Release 태그를 기준으로 `apiCompatibility`를 추가 실행한다. 공개 API를 깨뜨리는 변경에는 [ADR 0023](../adr/0023-public-api-breaking-changes-require-approval.md)의 `api-break-approved` 라벨이 필요하다. Windows CI는 로컬 NTFS에서 `./gradlew check`를 실행한다.
+Linux CI는 변경 직전의 `main`을 기준으로, 릴리스 워크플로는 최신 GitHub Release를 기준으로 `apiCompatibility`를 실행한다. 공개 API를 깨뜨리는 변경에는 [ADR 0023](../adr/0023-public-api-breaking-changes-require-approval.md)의 `api-break-approved` 라벨이 필요하다. Windows CI는 로컬 NTFS에서 `./gradlew check`를 실행한다.
 
 PR 검사에 soak, benchmark, 전체 변이 테스트를 넣지 않는다.
 

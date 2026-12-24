@@ -249,11 +249,15 @@ public final class QueueListener implements AutoCloseable {
                 .join();
     }
 
+    public void stop() {
+        stopping.set(true);
+    }
+
     @Override
     public void close() {
         boolean interrupted;
         interrupted = false;
-        stopping.set(true);
+        stop();
         if (insideListener.isBound()) {
             return;
         }

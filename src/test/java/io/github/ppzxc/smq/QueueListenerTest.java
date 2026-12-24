@@ -757,6 +757,38 @@ class QueueListenerTest {
     }
 
     @Test
+    void stopFromAsyncStageEndsListenerAfterSettlement() {
+        final Queue queue;
+        final CompletableFuture<QueueListener> self;
+        final CompletableFuture<Void> work;
+        final CompletableFuture<Void> stage;
+        final CountDownLatch started;
+        final QueueListener listener;
+        try (Smq smq = Smq.inMemory().open()) {
+            queue = smq.declare("q", QueueOptions.defaults());
+            self = new CompletableFuture<>();
+            work = new CompletableFuture<>();
+            stage = work.thenRun(() -> self.join().stop());
+            started = new CountDownLatch(1);
+            queue.publish(List.of(OutgoingMessage.of(new byte[] {1}), OutgoingMessage.of(new byte[] {2})));
+            listener = queue.listenAsync(ListenerOptions.defaults(), message -> {
+                started.countDown();
+                return stage;
+            });
+            try (listener) {
+                self.complete(listener);
+                await(started);
+                work.complete(null);
+                listener.close();
+            }
+            assertEquals(
+                    List.of(1L, 0L),
+                    List.of(queue.counts().ready(), queue.counts().leased()),
+                    "stop from the stage must settle the running message and take no more");
+        }
+    }
+
+    @Test
     void outsideCloseAfterHandlerCloseWaitsForInFlightWork() {
         final Queue queue;
         final CompletableFuture<QueueListener> self;

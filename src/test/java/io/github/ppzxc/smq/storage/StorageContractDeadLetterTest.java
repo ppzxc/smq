@@ -36,6 +36,8 @@ abstract class StorageContractDeadLetterTest {
 
     static final Duration LEASE = Duration.ofSeconds(10L);
 
+    static final Duration DELAY = Duration.ofSeconds(5L);
+
     @TempDir
     Path dir;
 
@@ -443,6 +445,42 @@ abstract class StorageContractDeadLetterTest {
     }
 
     @Test
+    @DisplayName("지연 발행한 메시지를 거절하면 데드레터 큐에서 바로 꺼낼 수 있다")
+    void rejectedDelayedMessageCanBePulledFromTheDeadLetterQueueRightAway() {
+        final Instant rejectedAt;
+        final PullResult leased;
+        rejectedAt = T0.plus(DELAY);
+        leased = this.leaseDelayedMessage();
+        this.storage.settle(
+                requireNonNull(leased.token()),
+                List.of(new Disposition(leased.messages().getFirst().id(), Kind.REJECT)),
+                InstantSource.fixed(rejectedAt));
+        Assertions.assertEquals(
+                1,
+                this.storage
+                        .pull("dead", 1, LEASE, InstantSource.fixed(rejectedAt))
+                        .messages()
+                        .size(),
+                "A rejected message should not wait for its publish delay again.");
+    }
+
+    @Test
+    @DisplayName("지연 발행한 메시지가 전달 횟수를 넘기면 데드레터 큐에서 바로 꺼낼 수 있다")
+    void exhaustedDelayedMessageCanBePulledFromTheDeadLetterQueueRightAway() {
+        final Instant movedAt;
+        movedAt = T0.plus(DELAY).plus(LEASE);
+        this.leaseDelayedMessage();
+        this.storage.pull("q", 1, LEASE, InstantSource.fixed(movedAt));
+        Assertions.assertEquals(
+                1,
+                this.storage
+                        .pull("dead", 1, LEASE, InstantSource.fixed(movedAt))
+                        .messages()
+                        .size(),
+                "An exhausted message should not wait for its publish delay again.");
+    }
+
+    @Test
     @DisplayName("정산 안에 dead letter 큐 없는 reject가 있으면 정산 전체가 반영되지 않는다 — check 1")
     void ifThereIsARejectWithoutADeadLetterQueueInTheSettlementTheEntireSettlementIsNotReflectedCheck1() {
         final PullResult pulled;
@@ -515,6 +553,13 @@ abstract class StorageContractDeadLetterTest {
                 .messages()
                 .size();
         Assertions.assertEquals(2, assertionValue3Argument2, "Size should match the expected value.");
+    }
+
+    private PullResult leaseDelayedMessage() {
+        this.storage.declare("dead", QueueOptions.defaults());
+        this.storage.declare("q", QueueOptions.defaults().maxDeliveries(1, "dead"));
+        this.storage.publish("q", List.of(message(1).withDelay(DELAY)), InstantSource.fixed(T0));
+        return this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0.plus(DELAY)));
     }
 
     private List<Byte> payloadsOf(final String queue) {

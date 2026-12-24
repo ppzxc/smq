@@ -32,7 +32,7 @@ public final class BenchmarkMain {
 
     private BenchmarkMain() {}
 
-    public static void main(final String[] args) throws IOException, InterruptedException {
+    static void main(final String[] args) throws IOException, InterruptedException {
         final int measureSeconds;
         final Path reportPath;
         final Path dataDir;

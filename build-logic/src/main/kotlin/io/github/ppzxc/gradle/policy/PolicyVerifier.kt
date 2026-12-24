@@ -56,6 +56,7 @@ object PolicyVerifier {
             "VarWithPrimitive",
             "YodaCondition",
         ).forEach { add("config/errorprone/checks.cfg" to "ErrorProne.$it:OFF") }
+        add("config/errorprone/test.cfg" to "ErrorProne.SystemExitOutsideMain:OFF")
         add("config/errorprone/test.cfg" to "ErrorProne.SystemOut:OFF")
         add("config/qodana/qodana.yaml" to "Qodana.All:build-logic/build/generated-sources")
     }

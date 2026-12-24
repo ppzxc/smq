@@ -42,6 +42,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 
 public final class SoakMain {
 
@@ -57,7 +58,7 @@ public final class SoakMain {
 
     private SoakMain() {}
 
-    public static void main(final String[] args) throws IOException {
+    static void main(final String[] args) throws IOException {
         final int durationSeconds;
         final Path reportPath;
         final Path dataDir;
@@ -104,7 +105,7 @@ public final class SoakMain {
         private final AtomicLong snapshotAttempts = new AtomicLong();
         private final AtomicLong snapshotCount = new AtomicLong();
         private final AtomicBoolean running = new AtomicBoolean(true);
-        private final AtomicReference<Throwable> failure = new AtomicReference<>();
+        private final AtomicReference<@Nullable Throwable> failure = new AtomicReference<>();
         private final List<String> errors = new CopyOnWriteArrayList<>();
         private final List<String> violations = new CopyOnWriteArrayList<>();
         private final List<ResourceSample> samples = new CopyOnWriteArrayList<>();

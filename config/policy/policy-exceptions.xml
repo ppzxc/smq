@@ -43,6 +43,7 @@
     <policy path="config/errorprone/checks.cfg" rule="ErrorProne.Var:OFF">Contradicts PMD LocalVariableCouldBeFinal and MethodArgumentCouldBeFinal.</policy>
     <policy path="config/errorprone/checks.cfg" rule="ErrorProne.VarWithPrimitive:OFF">Conflicts with the adopted block-start declaration rule.</policy>
     <policy path="config/errorprone/checks.cfg" rule="ErrorProne.YodaCondition:OFF">Contradicts PMD LiteralsFirstInComparisons.</policy>
+    <policy path="config/errorprone/test.cfg" rule="ErrorProne.SystemExitOutsideMain:OFF">Rejects Java 25 main methods without public. PMD DoNotTerminateVM covers the same calls.</policy>
     <policy path="config/errorprone/test.cfg" rule="ErrorProne.SystemOut:OFF">Child process mains report through standard output.</policy>
     <policy path="config/qodana/qodana.yaml" rule="Qodana.All:build-logic/build/generated-sources">Generated Kotlin DSL sources from the Gradle import are not hand-written code.</policy>
 </policyExceptions>

@@ -35,6 +35,6 @@ We chose option "연결별 준비한 문장 캐시", because 의미론과 쓰기
 
 ## More Information
 
-난수 토큰은 유일성 보장을 약화시키고, 확인 생략·조회 병합은 이득이 작았다. 새 API·그룹 커밋류는 범위를 벗어났다.
+난수 토큰은 유일성 보장을 약화시키고, 확인 생략·조회 병합은 이득이 작았다. 새 API·그룹 커밋류는 범위를 벗어났다. 그룹 커밋은 나중에 [ADR-0028](0028-concurrent-operations-share-one-commit.md)이 들였다.
 
 [ADR-0012](0012-single-jvm-only-enforced-by-lock-file-and-exclusive-mode.md) 이후 4프로세스 측정은 제거됐고 문장 캐시 결정은 유지된다.

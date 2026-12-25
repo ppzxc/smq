@@ -51,18 +51,6 @@ class TransactionExecutorReadTest {
     }
 
     @Test
-    @DisplayName("확실히 비어 있으면 없다고 답한다")
-    void ifItIsDefinitelyEmptyAnswerNone() {
-        Assertions.assertFalse(this.executor.anyOrUncertain(c -> false), "The read should report no match.");
-    }
-
-    @Test
-    @DisplayName("읽기가 있다고 하면 있다고 답한다")
-    void ifThereIsAReadOperationItRespondsWithYes() {
-        Assertions.assertTrue(this.executor.anyOrUncertain(c -> true), "The read should report a match.");
-    }
-
-    @Test
     @DisplayName("실패한 읽기 뒤 다른 스레드에서 연산할 수 있다 — check 1")
     void afterAFailedReadOperationsCanBePerformedInAnotherThreadCheck1()
             throws ExecutionException, InterruptedException, TimeoutException {
@@ -126,12 +114,12 @@ class TransactionExecutorReadTest {
         final int[] calls;
         final Throwable assertionValue1;
         calls = new int[] {0};
-        assertionValue1 = captureThrowable(() -> this.executor.anyOrUncertain(c -> {
+        assertionValue1 = captureThrowable(() -> this.executor.read(c -> {
             calls[0]++;
             throw new SQLException("boom", null, errorCode);
         }));
         Assertions.assertInstanceOf(
-                SmqStorageException.class, assertionValue1, "Any or uncertain should throw SmqStorageException.");
+                SmqStorageException.class, assertionValue1, "Read should throw SmqStorageException.");
     }
 
     @ParameterizedTest
@@ -141,7 +129,7 @@ class TransactionExecutorReadTest {
         final int[] calls;
         final int assertionValue2Argument2;
         calls = new int[] {0};
-        evaluate(captureThrowable(() -> this.executor.anyOrUncertain(c -> {
+        evaluate(captureThrowable(() -> this.executor.read(c -> {
             calls[0]++;
             throw new SQLException("boom", null, errorCode);
         })));

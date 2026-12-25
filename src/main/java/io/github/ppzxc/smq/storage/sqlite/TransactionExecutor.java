@@ -1,6 +1,5 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
-import io.github.ppzxc.smq.SmqStorageException;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -8,9 +7,9 @@ import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.locks.ReentrantLock;
 import org.jspecify.annotations.Nullable;
 
 final class TransactionExecutor {
@@ -27,7 +26,7 @@ final class TransactionExecutor {
 
     static final long WAL_FILE_KEEP_BYTES = 12L * 1024 * 1024;
 
-    private static final String OPERATION_FAILED = "sqlite operation failed";
+    private static final String HOOK_FAILED = "after-commit hook failed; in-memory state may lag the database";
     private static final String CHECKPOINT_INCOMPLETE =
             "sqlite checkpoint did not complete after commit; the next check will retry";
     private static final String WAL_LOCATE_FAILED =
@@ -53,17 +52,12 @@ final class TransactionExecutor {
 
     private final WalSizeReader walSizeReader;
 
-    private final ReentrantLock lock = new ReentrantLock();
-    private @Nullable Throwable failure;
+    private final OperationLanes lanes = new OperationLanes(this::runGroup);
+    private final GroupTransaction transaction;
 
     @FunctionalInterface
     interface TxBody<T> {
         T apply(Connection connection) throws SQLException;
-    }
-
-    @FunctionalInterface
-    interface SqlAction<T> {
-        T run(Connection connection) throws SQLException;
     }
 
     static void configureWal(final Statement s) throws SQLException {
@@ -84,50 +78,19 @@ final class TransactionExecutor {
     TransactionExecutor(final Connection connection, final WalSizeReader walSizeReader) {
         this.connection = connection;
         this.walSizeReader = walSizeReader;
+        this.transaction = new GroupTransaction(connection, lanes);
     }
 
-    @FunctionalInterface
-    interface ReadProbe {
-
-        boolean apply(Connection connection) throws SQLException;
+    <T> T read(final TxBody<T> body) {
+        return read(body, Deadline.NONE);
     }
 
-    boolean anyOrUncertain(final ReadProbe probe) {
-        return anyOrUncertain(probe, Deadline.NONE);
+    <T> T read(final TxBody<T> body, final Deadline deadline) {
+        return submit(readOperation(body, deadline));
     }
 
-    boolean anyOrUncertain(final ReadProbe probe, final Deadline deadline) {
-        return read(probe::apply, deadline);
-    }
-
-    boolean anyOrUncertainInterruptibly(final ReadProbe probe, final Deadline deadline) throws InterruptedException {
-        return readInterruptibly(probe::apply, deadline);
-    }
-
-    <T> T read(final TxBody<T> probe) {
-        return read(probe, Deadline.NONE);
-    }
-
-    <T> T read(final TxBody<T> probe, final Deadline deadline) {
-        try {
-            return withLock(deadline, c -> {
-                checkFailure();
-                return probe.apply(c);
-            });
-        } catch (SQLException e) {
-            throw new SmqStorageException(OPERATION_FAILED, e);
-        }
-    }
-
-    <T> T readInterruptibly(final TxBody<T> probe, final Deadline deadline) throws InterruptedException {
-        try {
-            return withLockInterruptibly(deadline, c -> {
-                checkFailure();
-                return probe.apply(c);
-            });
-        } catch (SQLException e) {
-            throw new SmqStorageException(OPERATION_FAILED, e);
-        }
+    <T> T readInterruptibly(final TxBody<T> body, final Deadline deadline) throws InterruptedException {
+        return submitInterruptibly(readOperation(body, deadline));
     }
 
     <T> T execute(final TxBody<T> body) {
@@ -139,112 +102,131 @@ final class TransactionExecutor {
     }
 
     <T> T execute(final TxBody<T> body, final Deadline deadline, final Runnable afterCommit) {
-        return runLocked(_ -> runOnce(body, afterCommit), deadline);
+        return submit(new Operation<>(Operation.Kind.WRITE, body, afterCommit, deadline));
     }
 
     <T> T executeInterruptibly(final TxBody<T> body, final Deadline deadline, final Runnable afterCommit)
             throws InterruptedException {
-        try {
-            return withLockInterruptibly(deadline, _ -> runOnce(body, afterCommit));
-        } catch (SQLException e) {
-            throw new SmqStorageException(OPERATION_FAILED, e);
-        }
+        return submitInterruptibly(new Operation<>(Operation.Kind.WRITE, body, afterCommit, deadline));
+    }
+
+    <T> T executePublish(final TxBody<T> body, final Runnable afterCommit) {
+        return submit(new Operation<>(Operation.Kind.PUBLISH, body, afterCommit, Deadline.NONE));
+    }
+
+    <T> T executeOutsideTransaction(final TxBody<T> body) {
+        return submit(new Operation<>(Operation.Kind.ALONE, unlessUnusable(body), () -> {}, Deadline.NONE));
     }
 
     void close() {
-        lock.lock();
+        submit(new Operation<>(
+                Operation.Kind.ALONE,
+                c -> {
+                    try {
+                        c.close();
+                    } catch (SQLException e) {
+                        LOG.log(System.Logger.Level.WARNING, "failed to close SQLite connection", e);
+                    }
+                    return Boolean.TRUE;
+                },
+                () -> {},
+                Deadline.NONE));
+    }
+
+    private <T> Operation<T> readOperation(final TxBody<T> body, final Deadline deadline) {
+        return new Operation<>(Operation.Kind.READ, unlessUnusable(body), () -> {}, deadline);
+    }
+
+    private <T> TxBody<T> unlessUnusable(final TxBody<T> body) {
+        return c -> {
+            transaction.requireUsable();
+            return body.apply(c);
+        };
+    }
+
+    private <T> T submit(final Operation<T> operation) {
         try {
-            connection.close();
-        } catch (SQLException e) {
-            LOG.log(System.Logger.Level.WARNING, "failed to close SQLite connection", e);
-        } finally {
-            lock.unlock();
+            return submitInterruptibly(operation);
+        } catch (InterruptedException e) {
+            throw new Deadline.Interrupted(e);
         }
     }
 
-    private <T> T runOnce(final TxBody<T> body, final Runnable afterCommit) throws SQLException {
-        final Captured<T> attempt;
-        final Throwable primary;
-        final Captured<Boolean> hook;
-        final Throwable hookFailure;
-        try (Statement s = connection.createStatement()) {
-            s.execute("BEGIN IMMEDIATE");
+    private <T> T submitInterruptibly(final Operation<T> operation) throws InterruptedException {
+        if (!lanes.runningOnCurrentThread()) {
+            return lanes.submit(operation);
         }
-
-        attempt = Captured.of(() -> {
-            final T result;
-            result = body.apply(connection);
-            try (Statement s = connection.createStatement()) {
-                s.execute("COMMIT");
-            }
-            return result;
-        });
-        primary = attempt.failure();
-        if (primary != null) {
-            final Captured<Boolean> rollback;
-            final Throwable rollbackFailure;
-            rollback = Captured.of(() -> {
-                rollback();
-                return Boolean.TRUE;
-            });
-            rollbackFailure = rollback.failure();
-            if (rollbackFailure != null) {
-                failure = primary;
-                primary.addSuppressed(rollbackFailure);
-                clearFailureIfNoTransactionIsOpen();
-            }
-            Captured.rethrowFailure(primary);
+        if (operation.kind() == Operation.Kind.READ) {
+            operation.run(connection);
+        } else {
+            operation.fail(new SQLException("only reads can run inside another operation"));
         }
+        return operation.result();
+    }
 
-        hook = Captured.of(() -> {
-            afterCommit.run();
-            return Boolean.TRUE;
-        });
-        hookFailure = hook.failure();
-        if (hookFailure != null) {
-            if (hookFailure instanceof RuntimeException) {
-                LOG.log(
-                        System.Logger.Level.ERROR,
-                        "after-commit hook failed; in-memory state may lag the database",
-                        hookFailure);
+    private void runGroup(final Operation<?> leader) {
+        final List<Operation<?>> group;
+        final boolean transactional;
+        boolean succeeded;
+        group = new ArrayList<>();
+        succeeded = false;
+        if (!lanes.claimFirst(group, leader)) {
+            return;
+        }
+        transactional = group.getFirst().kind().startsTransaction();
+        try {
+            if (transactional) {
+                succeeded = transaction.run(group);
             } else {
-                Captured.rethrowUnchecked(hookFailure);
+                group.getFirst().run(connection);
+                succeeded = true;
+            }
+            if (succeeded) {
+                group.forEach(TransactionExecutor::runAfterCommit);
+            }
+        } finally {
+            for (final Operation<?> operation : group) {
+                operation.complete(succeeded);
             }
         }
-        checkpointIfWalIsLarge();
-        return Objects.requireNonNull(attempt.value());
+        if (transactional && succeeded) {
+            checkpointIfWalIsLarge();
+        }
+    }
+
+    private static void runAfterCommit(final Operation<?> operation) {
+        final Throwable hookFailure;
+        if (operation.failure() != null) {
+            return;
+        }
+        hookFailure = Captured.failureOf(operation.afterCommit()::run);
+        if (hookFailure instanceof RuntimeException) {
+            logWithoutThrowing(hookFailure, () -> LOG.log(System.Logger.Level.ERROR, HOOK_FAILED, hookFailure));
+        } else if (hookFailure != null) {
+            operation.fail(hookFailure);
+        }
     }
 
     private void checkpointIfWalIsLarge() {
-        final Captured<Boolean> checkpoint;
         final Throwable checkpointFailure;
         commits++;
         if (commits % CHECKPOINT_CHECK_EVERY_COMMITS != 0) {
             return;
         }
-        checkpoint = Captured.of(() -> {
-            checkWalSizeAndRewind();
-            return Boolean.TRUE;
-        });
-        checkpointFailure = checkpoint.failure();
+        checkpointFailure = Captured.failureOf(this::checkWalSizeAndRewind);
         if (checkpointFailure != null) {
             walSizeAtRestart = 0;
-            logCheckpointFailure(
+            logWithoutThrowing(
                     checkpointFailure,
                     () -> LOG.log(System.Logger.Level.WARNING, CHECKPOINT_UNEXPECTED, checkpointFailure));
         }
     }
 
-    static void logCheckpointFailure(final Throwable failure, final Runnable log) {
-        final Captured<Boolean> logging;
+    static void logWithoutThrowing(final Throwable failure, final Runnable log) {
         final Throwable loggingFailure;
-        logging = Captured.of(() -> {
-            log.run();
-            return Boolean.TRUE;
-        });
-        loggingFailure = logging.failure();
-        if (loggingFailure != null && Captured.differentFailures(loggingFailure, failure)) {
-            failure.addSuppressed(loggingFailure);
+        loggingFailure = Captured.failureOf(log::run);
+        if (loggingFailure != null) {
+            Captured.suppress(failure, loggingFailure);
         }
     }
 
@@ -368,79 +350,6 @@ final class TransactionExecutor {
             }
         }
         return NO_WAL;
-    }
-
-    private void rollback() throws SQLException {
-        try (Statement s = connection.createStatement()) {
-            s.execute("ROLLBACK");
-        }
-    }
-
-    private void clearFailureIfNoTransactionIsOpen() {
-        Captured.of(() -> {
-            try (Statement s = connection.createStatement()) {
-                s.execute("BEGIN");
-            }
-            rollback();
-            failure = null;
-            return Boolean.TRUE;
-        });
-    }
-
-    private void checkFailure() {
-        if (failure != null) {
-            throw new SmqStorageException("sqlite executor is unusable after rollback failure", failure);
-        }
-    }
-
-    <T> T executeOutsideTransaction(final SqlAction<T> action) {
-        return runLocked(action, Deadline.NONE);
-    }
-
-    private <T> T runLocked(final SqlAction<T> action, final Deadline deadline) {
-        try {
-            return withLock(deadline, c -> {
-                checkFailure();
-                return action.run(c);
-            });
-        } catch (SQLException e) {
-            throw new SmqStorageException(OPERATION_FAILED, e);
-        }
-    }
-
-    private <T> T withLock(final Deadline deadline, final SqlAction<T> action) throws SQLException {
-        if (deadline.bounded()) {
-            try {
-                if (!lock.tryLock(deadline.lockWaitNanos(), TimeUnit.NANOSECONDS)) {
-                    throw new Deadline.Expired();
-                }
-            } catch (InterruptedException e) {
-                throw new Deadline.Interrupted(e);
-            }
-        } else {
-            lock.lock();
-        }
-        try {
-            return action.run(connection);
-        } finally {
-            lock.unlock();
-        }
-    }
-
-    private <T> T withLockInterruptibly(final Deadline deadline, final SqlAction<T> action)
-            throws SQLException, InterruptedException {
-        if (deadline.bounded()) {
-            if (!lock.tryLock(deadline.lockWaitNanos(), TimeUnit.NANOSECONDS)) {
-                throw new Deadline.Expired();
-            }
-        } else {
-            lock.lock();
-        }
-        try {
-            return action.run(connection);
-        } finally {
-            lock.unlock();
-        }
     }
 
     static boolean isBusy(final SQLException e) {

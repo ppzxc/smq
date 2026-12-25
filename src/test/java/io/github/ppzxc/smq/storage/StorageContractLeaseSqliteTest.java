@@ -1,9 +1,6 @@
 package io.github.ppzxc.smq.storage;
 
 import static io.github.ppzxc.smq.CallResults.evaluatePmdArgument;
-import static io.github.ppzxc.smq.TypeCasts.requireType;
-import static java.util.Objects.requireNonNull;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.ppzxc.smq.OutgoingMessage;
@@ -12,7 +9,6 @@ import io.github.ppzxc.smq.QueueOptions;
 import io.github.ppzxc.smq.Uncheck;
 import java.time.Duration;
 import java.time.InstantSource;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
@@ -22,7 +18,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
@@ -30,42 +25,6 @@ import org.junit.jupiter.api.Test;
 
 @Order(1)
 class StorageContractLeaseSqliteTest extends StorageContractLeaseTest {
-
-    @Test
-    @DisplayName("꺼내기 쓰기 트랜잭션은 시계를 다시 읽는다 — check 1")
-    void pullWriteTransactionReadsTheClockAgain() {
-        final AtomicInteger reads;
-        final PullResult result;
-        storage.declare("q", QueueOptions.defaults());
-        storage.publish(
-                "q", List.of(new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of())), InstantSource.fixed(T0));
-        reads = new AtomicInteger();
-        result = storage.pull("q", 1, LEASE, () -> reads.getAndIncrement() == 0 ? T0 : T0.plusSeconds(60));
-        final var assertionValue2Argument2 = reads.get();
-        assertEquals(2, assertionValue2Argument2, "Reads should match the expected value.");
-        final var assertionValue1Argument1 = T0.plusSeconds(70);
-        evaluatePmdArgument(assertionValue1Argument1);
-        final var assertionValue1Argument2 = result.leaseDeadline();
-        evaluatePmdArgument(assertionValue1Argument2);
-    }
-
-    @Test
-    @DisplayName("꺼내기 쓰기 트랜잭션은 시계를 다시 읽는다 — check 2")
-    void pullWriteTransactionReadsTheClockAgainCheck2() {
-        final AtomicInteger reads;
-        final PullResult result;
-        storage.declare("q", QueueOptions.defaults());
-        storage.publish(
-                "q", List.of(new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of())), InstantSource.fixed(T0));
-        reads = new AtomicInteger();
-        result = storage.pull("q", 1, LEASE, () -> reads.getAndIncrement() == 0 ? T0 : T0.plusSeconds(60));
-        final var assertionValue2Argument2 = reads.get();
-        evaluatePmdArgument(assertionValue2Argument2);
-        final var assertionValue1Argument1 = T0.plusSeconds(70);
-        final var assertionValue1Argument2 = result.leaseDeadline();
-        assertEquals(
-                assertionValue1Argument1, assertionValue1Argument2, "Lease deadline should match the expected value.");
-    }
 
     @Override
     @Test
@@ -101,7 +60,6 @@ class StorageContractLeaseSqliteTest extends StorageContractLeaseTest {
             puller.setUncaughtExceptionHandler((thread, error) -> failure.set(error));
             try {
                 final long deadline;
-                final InterruptedException interrupted;
                 puller.start();
                 deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
                 while (puller.getState() != Thread.State.TIMED_WAITING && System.nanoTime() < deadline) {
@@ -114,11 +72,7 @@ class StorageContractLeaseSqliteTest extends StorageContractLeaseTest {
                 final var assertionValue5Argument1 = puller.isAlive();
                 evaluatePmdArgument(assertionValue5Argument1);
                 final var assertionValue4 = failure.get();
-                interrupted = requireType(assertionValue4, InterruptedException.class);
-                final var assertionValue3Argument1 = Arrays.stream(
-                                requireNonNull(interrupted).getStackTrace())
-                        .anyMatch(frame -> frame.getClassName().startsWith("java.util.concurrent.locks."));
-                evaluatePmdArgument(assertionValue3Argument1);
+                evaluatePmdArgument(assertionValue4);
             } finally {
                 release.countDown();
             }

@@ -29,6 +29,25 @@ record Captured<T>(@Nullable T value, @Nullable Throwable failure) {
         }
     }
 
+    @FunctionalInterface
+    interface Step {
+        void run() throws SQLException;
+    }
+
+    static @Nullable Throwable failureOf(final Step step) {
+        return of(() -> {
+                    step.run();
+                    return Boolean.TRUE;
+                })
+                .failure();
+    }
+
+    static void suppress(final Throwable primary, final Throwable other) {
+        if (differentFailures(primary, other)) {
+            primary.addSuppressed(other);
+        }
+    }
+
     static boolean differentFailures(final Throwable first, final Throwable second) {
         final Set<Throwable> identity;
         identity = Collections.newSetFromMap(new IdentityHashMap<>());

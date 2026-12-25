@@ -5,7 +5,16 @@ description: Model-check the SQLite storage's lease protocol (pull, promotion, s
 
 # Verify the SQLite lease protocol
 
-`docs/verification/tla/SqliteLease.tla` models `SqliteStorage`'s stored state (ADR-0019) and its counters (ADR-0018). TLC explores every order of publish, pull, ACK, NACK, reject, extend and clock ticks within small bounds. Each step is one write transaction. Transactions are atomic because smq uses one JVM, one connection and one write lock (ADR-0012).
+`docs/verification/tla/SqliteLease.tla` models `SqliteStorage`'s stored state (ADR-0019) and its counters (ADR-0018). TLC explores every order of publish, pull, ACK, NACK, reject, extend and clock ticks within small bounds. Each step is one storage operation.
+
+Operations that wait at the same time share one SQLite transaction and one commit (ADR-0028). A step is still atomic, so the model has no commit step:
+
+- One thread at a time runs operations, one after another, on one connection (ADR-0012). A shared transaction is therefore a sequence of steps, in an order that TLC already explores.
+- An operation that fails is rolled back to its savepoint, and its counter changes are dropped. The first operation has no savepoint, so its failure rolls back the transaction while it is still alone. In both cases the step never happened.
+- If the shared transaction rolls back, none of its steps happened. No caller got a result or a lease token from it, so a later pull can use the same `lease_seq` value.
+- Callers see results and counter changes only after COMMIT.
+
+`GroupTransaction` and `TransactionExecutor` provide this isolation. `TransactionExecutorGroupTest` checks it, not TLC. If a change there breaks one of these four points, the model no longer describes the code.
 
 ## What it guarantees
 
@@ -27,11 +36,12 @@ The config files hold the bounds.
 - `SqliteLeaseSac.cfg`: 3 messages, clock 0..3, lease 1, delays {0, 1}, chunk size {1, 2}, `maxDeliveries` 2, move cap 1, up to 3 lease tokens. A run takes about 1–2 min.
 - `SqliteLeaseShared.cfg`: the same, with 2 messages and no single active consumer. A run takes about 20 s. With 3 messages the run takes more than 8 minutes.
 - The model has one source queue with a dead letter queue. The dead letter queue is never pulled.
-- Each settle covers one disposition. The code settles a whole list in one transaction. Splitting the list only adds interleavings, so invariants still hold, but a counterexample may not be reachable in the code. If TLC reports one, check it against the real transaction.
+- Each settle covers one disposition. The code settles a whole list in one operation. Splitting the list only adds interleavings, so invariants still hold, but a counterexample may not be reachable in the code. If TLC reports one, check it against the real operation.
 
 The model does not cover:
 
-- the `anyReady` pre-check and `nextReadyAt`
+- `nextReadyAt`
+- which operations share a commit
 - `PullWaiter` and its wake-ups
 - `MemoryStorage`
 - crash durability
@@ -52,7 +62,7 @@ Last confirmed in sync at commit **9297a74**.
 | `SqliteStorage.SELECT_EXHAUSTED`, `SqlitePull.moveExhausted`, `DeadLetters.MAX_MOVES_PER_PULL` | `Exhausted`, `Moving`, `MoveCap`, the `mv`/`moved`/`c1` part of `Pull` |
 | `SqliteStorage.SELECT_DELAY_BARRIER`, `SqlitePull.delayBarrier` | `Barrier` |
 | `STORED_READY`, `PULLABLE_FROM_WHERE`, `SELECT_PULLABLE`, `SqlitePull.countPullable`, `leaseMessages`, `nextLeaseToken` | `StoredReady`, `Pullable`, the `picked`/`tok` part of `Pull` |
-| `SqliteStorage.pull` (transaction body) | `Pull` |
+| `SqliteStorage.pull` (operation body) | `Pull` |
 | `SqliteSettle.settleAck` | `Ack` |
 | `SqliteSettle.settleNack` | `Nack` |
 | `SqliteSettle.reject` | `Reject` |
@@ -89,11 +99,11 @@ The script downloads `tla2tools.jar` v1.7.4 once to `~/.cache/smq-tla/` and chec
 
 TLC checks the model, not the Java. A Java edit is invisible to TLC until you make the same edit in the model.
 
-1. Make the same change in `SqliteLease.tla` as the operator from the table. Copy the SQL `WHERE` clause literally. Use `Gt`/`Le` for comparisons so that NULL stays FALSE. Apply counter deltas in the same action, as the code does inside the transaction.
+1. Make the same change in `SqliteLease.tla` as the operator from the table. Copy the SQL `WHERE` clause literally. Use `Gt`/`Le` for comparisons so that NULL stays FALSE. Apply counter deltas in the same action, as the code does inside the operation.
 2. Run `docs/verification/tla/check.sh`.
 3. If it passes, update the sync commit above once the change is committed.
 4. If it fails, read the trace with the pstack `/statechart` skill. It shows the violation as the shortest path in plain words. Decide which case you have:
-   - **Real bug.** The trace maps step by step to real calls, such as `pull(max=2)`, a clock tick, `extend(T1, id 2)`. Each step uses one transaction's semantics. Report it in code terms. Do not weaken the invariant.
+   - **Real bug.** The trace maps step by step to real calls, such as `pull(max=2)`, a clock tick, `extend(T1, id 2)`. Each step is one operation. Report it in code terms. Do not weaken the invariant.
    - **Modeling error.** A step does something the Java cannot do. Examples: NULL compared as a value, counter deltas applied outside the step, or a settle split that cannot happen. Fix the model, and cite the code line.
    - **Intended behavior change.** The promise itself changed, for example in a new ADR. Change the invariant with the user's approval and update the table above.
 

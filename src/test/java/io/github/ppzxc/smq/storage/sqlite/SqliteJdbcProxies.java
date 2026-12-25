@@ -33,7 +33,11 @@ final class SqliteJdbcProxies {
         try (SqliteStorage s = SqliteStorage.open(
                 dir.resolve("read.db"),
                 Deadline.DEFAULT_LOCK_WAIT_FLOOR,
-                path -> countingImmediateBeginsConnection(path, begins))) {
+                path -> intercepting(SqliteStorage.connect(path), sql -> {
+                    if ("BEGIN IMMEDIATE".equals(sql)) {
+                        begins.incrementAndGet();
+                    }
+                }))) {
             final int before;
             s.declare("q", QueueOptions.defaults());
             before = begins.get();
@@ -44,31 +48,6 @@ final class SqliteJdbcProxies {
                     s.options("missing").isEmpty(),
                     before,
                     begins.get());
-        }
-    }
-
-    static SingleActiveLeaseCheckResult exerciseSingleActiveLeasePullWithoutWriteTransaction(final Path dir) {
-        final AtomicInteger begins;
-        begins = new AtomicInteger();
-        try (SqliteStorage s = SqliteStorage.open(
-                dir.resolve("single-active-pull.db"),
-                Deadline.DEFAULT_LOCK_WAIT_FLOOR,
-                path -> countingImmediateBeginsConnection(path, begins))) {
-            final OutgoingMessage message;
-            final int firstPullSize;
-            final int beforeBlockedPull;
-            final boolean secondPullEmpty;
-            s.declare("q", QueueOptions.defaults().singleActiveConsumer(true));
-            message = new OutgoingMessage(Payload.copyOf(new byte[0]), Map.of());
-            s.publish("q", List.of(message, message), InstantSource.fixed(Instant.EPOCH));
-            firstPullSize = s.pull("q", 1, Duration.ofSeconds(30L), InstantSource.fixed(Instant.EPOCH))
-                    .messages()
-                    .size();
-            beforeBlockedPull = begins.get();
-            secondPullEmpty = s.pull("q", 1, Duration.ofSeconds(30L), InstantSource.fixed(Instant.EPOCH))
-                    .messages()
-                    .isEmpty();
-            return new SingleActiveLeaseCheckResult(firstPullSize, secondPullEmpty, beforeBlockedPull, begins.get());
         }
     }
 
@@ -87,13 +66,36 @@ final class SqliteJdbcProxies {
         }
     }
 
-    private static Connection countingImmediateBeginsConnection(final Path path, final AtomicInteger begins)
-            throws SQLException {
-        return countingImmediateBeginsConnection(SqliteStorage.connect(path), begins);
+    static Connection intercepting(final Connection real, final SqlHook hook) {
+        return proxyOf(Connection.class, (p, m, a) -> {
+            final Object result;
+            result = invokeTarget(real, m, a);
+            return switch (m.getName()) {
+                case "createStatement" -> interceptingStatement(Statement.class, result, hook, "");
+                case "prepareStatement" ->
+                    interceptingStatement(
+                            PreparedStatement.class,
+                            result,
+                            hook,
+                            requireType(Objects.requireNonNull(a)[0], String.class));
+                default -> result;
+            };
+        });
     }
 
-    private static Connection countingImmediateBeginsConnection(final Connection real, final AtomicInteger begins) {
-        return proxyOf(Connection.class, (p, m, a) -> interceptCreateStatement(real, m, a, begins));
+    private static <T> T interceptingStatement(
+            final Class<T> type, final @Nullable Object statement, final SqlHook hook, final String prepared) {
+        return proxyOf(type, (p, m, a) -> {
+            if (m.getName().startsWith("execute")) {
+                hook.before(a == null || a.length == 0 ? prepared : requireType(a[0], String.class));
+            }
+            return invokeTarget(Objects.requireNonNull(statement), m, a);
+        });
+    }
+
+    @FunctionalInterface
+    interface SqlHook {
+        void before(String sql) throws SQLException;
     }
 
     private static Connection promotedCountConnection(final Path path, final long promoted) throws SQLException {
@@ -102,36 +104,6 @@ final class SqliteJdbcProxies {
 
     private static Connection promotedCountConnection(final Connection real, final long promoted) {
         return proxyOf(Connection.class, (p, m, a) -> interceptPromoteStatement(real, m, a, promoted));
-    }
-
-    private static @Nullable Object interceptCreateStatement(
-            final Connection real,
-            final Method method,
-            final @Nullable Object @Nullable [] args,
-            final AtomicInteger begins)
-            throws SQLException {
-        final Object result;
-        result = invokeTarget(real, method, args);
-        if (!"createStatement".equals(method.getName())) {
-            return result;
-        }
-        return countingImmediateBeginsStatement(requireType(Objects.requireNonNull(result), Statement.class), begins);
-    }
-
-    private static Statement countingImmediateBeginsStatement(final Statement st, final AtomicInteger begins) {
-        return proxyOf(Statement.class, (p, m, a) -> {
-            if (isBeginImmediateExecute(m, a)) {
-                begins.incrementAndGet();
-            }
-            return invokeTarget(st, m, a);
-        });
-    }
-
-    private static boolean isBeginImmediateExecute(final Method method, final @Nullable Object @Nullable ... args) {
-        return "execute".equals(method.getName())
-                && args != null
-                && args.length > 0
-                && "BEGIN IMMEDIATE".equals(args[0]);
     }
 
     private static @Nullable Object interceptPromoteStatement(
@@ -205,7 +177,4 @@ final class SqliteJdbcProxies {
             boolean optionsMissingEmpty,
             int beginsBefore,
             int beginsAfter) {}
-
-    record SingleActiveLeaseCheckResult(
-            int firstPullSize, boolean secondPullEmpty, int beginsBeforeBlockedPull, int beginsAfterBlockedPull) {}
 }

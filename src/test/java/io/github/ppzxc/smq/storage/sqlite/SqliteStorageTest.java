@@ -16,7 +16,6 @@ import io.github.ppzxc.smq.storage.Disposition;
 import io.github.ppzxc.smq.storage.Disposition.Kind;
 import io.github.ppzxc.smq.storage.PullResult;
 import io.github.ppzxc.smq.storage.sqlite.SqliteJdbcProxies.QueueLookupCheckResult;
-import io.github.ppzxc.smq.storage.sqlite.SqliteJdbcProxies.SingleActiveLeaseCheckResult;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.InvocationTargetException;
@@ -32,6 +31,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +46,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class SqliteStorageTest {
 
@@ -571,9 +572,7 @@ class SqliteStorageTest {
 
     private static Stream<Arguments> pullQueryPlans() {
         final List<Object> pullBindings;
-        final List<Object> readyBindings;
         pullBindings = List.of(1L, 3, Long.MAX_VALUE, 10);
-        readyBindings = List.of("q", "q", 0L, "q", 0L, "q");
         return Stream.of(
                 Arguments.of(
                         (SqlPreparedQuery)
@@ -633,24 +632,6 @@ class SqliteStorageTest {
                         (SqlPreparedQuery) c -> c.prepareStatement("EXPLAIN QUERY PLAN "
                                 + "UPDATE message SET available_at = NULL WHERE queue_id = ? AND available_at <= ?"),
                         List.of(1L, 0L),
-                        "message_available_at",
-                        "(queue_id=? AND available_at<?)",
-                        false),
-                Arguments.of(
-                        (SqlPreparedQuery) c -> c.prepareStatement("EXPLAIN QUERY PLAN " + SqliteStorage.ANY_READY),
-                        readyBindings,
-                        "message_stored_ready",
-                        "(queue_id=?)",
-                        false),
-                Arguments.of(
-                        (SqlPreparedQuery) c -> c.prepareStatement("EXPLAIN QUERY PLAN " + SqliteStorage.ANY_READY),
-                        readyBindings,
-                        "message_lease_deadline",
-                        "(queue_id=? AND lease_deadline<?)",
-                        false),
-                Arguments.of(
-                        (SqlPreparedQuery) c -> c.prepareStatement("EXPLAIN QUERY PLAN " + SqliteStorage.ANY_READY),
-                        readyBindings,
                         "message_available_at",
                         "(queue_id=? AND available_at<?)",
                         false));
@@ -746,6 +727,38 @@ class SqliteStorageTest {
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @DisplayName("돌려줄 메시지가 없는 꺼내기는 WAL을 늘리지 않는다")
+    void pullWithoutADeliverableMessageDoesNotGrowTheWal(final boolean singleActiveConsumer) throws IOException {
+        final InstantSource clock;
+        final long before;
+        final List<Integer> pulled;
+        clock = InstantSource.fixed(Instant.EPOCH);
+        pulled = new ArrayList<>();
+        try (SqliteStorage storage = SqliteStorage.open(this.dir.resolve("smq.db"))) {
+            storage.declare("q", QueueOptions.defaults().singleActiveConsumer(singleActiveConsumer));
+            if (singleActiveConsumer) {
+                final OutgoingMessage message;
+                message = new OutgoingMessage(Payload.copyOf(new byte[0]), Map.of());
+                storage.publish("q", List.of(message, message), clock);
+                storage.pull("q", 1, Duration.ofSeconds(30L), clock);
+            }
+            before = Files.size(this.dir.resolve("smq.db-wal"));
+            for (int i = 0; i < 20; i++) {
+                pulled.add(storage.pull("q", 1, Duration.ofSeconds(30L), clock)
+                        .messages()
+                        .size());
+            }
+            Assertions.assertEquals(
+                    new EmptyPulls(before, Collections.nCopies(20, 0)),
+                    new EmptyPulls(Files.size(this.dir.resolve("smq.db-wal")), pulled),
+                    "Empty pulls should write no WAL frame.");
+        }
+    }
+
+    private record EmptyPulls(long walBytes, List<Integer> pulled) {}
+
     @Test
     @DisplayName("큐 존재와 옵션 조회는 쓰기 트랜잭션을 열지 않는다 — check 1")
     void checkingTheExistenceOfAQueueAndQueryingOptionsDoesNotOpenAWriteTransaction() {
@@ -784,33 +797,6 @@ class SqliteStorageTest {
         final QueueLookupCheckResult result;
         result = SqliteJdbcProxies.exerciseQueueLookupWithoutWriteTransaction(this.dir);
         Assertions.assertEquals(result.beginsBefore(), result.beginsAfter(), "Begins should match the expected value.");
-    }
-
-    @Test
-    @DisplayName("단일 활성 큐의 활성 리스가 있으면 준비 메시지가 있어도 쓰기 트랜잭션을 열지 않는다 — check 1")
-    void ifThereIsAnActiveLeaseInASingleActiveQueueAWriteTransactionIsNotOpenedEvenIfThereIsAPrepareMessage() {
-        final SingleActiveLeaseCheckResult result;
-        result = SqliteJdbcProxies.exerciseSingleActiveLeasePullWithoutWriteTransaction(this.dir);
-        Assertions.assertEquals(1, result.firstPullSize(), "Size should match the expected value.");
-    }
-
-    @Test
-    @DisplayName("단일 활성 큐의 활성 리스가 있으면 준비 메시지가 있어도 쓰기 트랜잭션을 열지 않는다 — check 2")
-    void ifThereIsAnActiveLeaseInASingleActiveQueueAWriteTransactionIsNotOpenedEvenIfThereIsAPrepareMessageCheck2() {
-        final SingleActiveLeaseCheckResult result;
-        result = SqliteJdbcProxies.exerciseSingleActiveLeasePullWithoutWriteTransaction(this.dir);
-        Assertions.assertTrue(result.secondPullEmpty(), "Messages should be empty.");
-    }
-
-    @Test
-    @DisplayName("단일 활성 큐의 활성 리스가 있으면 준비 메시지가 있어도 쓰기 트랜잭션을 열지 않는다 — check 3")
-    void ifThereIsAnActiveLeaseInASingleActiveQueueAWriteTransactionIsNotOpenedEvenIfThereIsAPrepareMessageCheck3() {
-        final SingleActiveLeaseCheckResult result;
-        result = SqliteJdbcProxies.exerciseSingleActiveLeasePullWithoutWriteTransaction(this.dir);
-        Assertions.assertEquals(
-                result.beginsBeforeBlockedPull(),
-                result.beginsAfterBlockedPull(),
-                "Begins should match the expected value.");
     }
 
     @Test

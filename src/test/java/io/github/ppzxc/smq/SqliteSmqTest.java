@@ -620,7 +620,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
         pulling = new AtomicBoolean();
         try (Smq smq = this.builder()
                 .clock(() -> {
-                    if (pulling.get() && reads.incrementAndGet() == 2) {
+                    if (pulling.get() && reads.incrementAndGet() == 1) {
                         Thread.currentThread().interrupt();
                     }
                     return T0;
@@ -651,7 +651,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
         pulling = new AtomicBoolean();
         try (Smq smq = this.builder()
                 .clock(() -> {
-                    if (pulling.get() && reads.incrementAndGet() == 2) {
+                    if (pulling.get() && reads.incrementAndGet() == 1) {
                         Thread.currentThread().interrupt();
                     }
                     return T0;

@@ -57,7 +57,7 @@ docs/verification/check-release.sh
 | 결과 파일 | 합격 조건 |
 | --- | --- |
 | `soak.json` | `pass`가 `true`다. `errors`, `violations`, `stale`이 비어 있거나 0이다. `integrity`가 `ok`다. `published`가 `acked`와 `deadLettered`의 합과 같다. 두 큐의 최종 개수가 모두 0이다. `resourceSamples`에서 열린 파일 수, 스레드 수, heap, RSS가 수집 뒤 감소하지 않고 계속 증가하지 않는다. |
-| `benchmark-1.json`부터 `benchmark-3.json`까지 | `errors`가 0이다. 같은 호스트에서 세 번의 중앙값과 범위를 비교한다. 공유 CI 러너의 절대값으로 릴리스 여부를 정하지 않는다. |
+| `benchmark-1.json`부터 `benchmark-3.json`까지 | `pass`가 `true`다. `errors`가 0이다. 같은 호스트에서 세 번의 중앙값과 범위를 비교한다. 공유 CI 러너의 절대값으로 릴리스 여부를 정하지 않는다. |
 | SIGKILL 검사 | `SqliteSigkillTest`가 5회 모두 통과한다. |
 | 배포 아티팩트 검사 | classpath 소비자와 module-path 소비자가 `CONSUMED hello`를 출력한다. `published-artifact.txt`에 실제로 읽은 JAR의 SHA-256을 기록한다. |
 
@@ -73,7 +73,24 @@ docs/verification/check-release.sh
 
 ### benchmark
 
-`BenchmarkMain`은 세 조합을 측정한다. 인메모리의 chunk 1, SQLite의 chunk 1과 chunk 100이다. 각 조합은 1초 동안 예열한 뒤 `BENCHMARK_SECONDS` 동안 측정한다. 결과 파일에는 JDK, 운영체제, CPU 수, 파일시스템 종류가 들어간다.
+`BenchmarkMain`은 스레드 하나로 세 조합을 측정한다. 인메모리의 chunk 1, SQLite의 chunk 1과 chunk 100이다. 이어서 여러 스레드가 SQLite 큐 하나를 함께 쓰는 네 조합을 측정한다. 각 조합은 1초 동안 예열한 뒤 `BENCHMARK_SECONDS` 동안 측정한다. 결과 파일에는 JDK, 운영체제, CPU 수, 파일시스템 종류가 들어간다.
+
+동시 조합의 페이로드는 512바이트다. 컨슈머 스레드 4개가 최대 500개씩 꺼내 청크 전체를 ACK한다.
+
+| 이름 | 프로듀서 스레드 | 발행 배치 크기 | 시작할 때 쌓인 메시지 |
+| --- | --- | --- | --- |
+| `sqlite-concurrent-single` | 64 | 1 | 0 |
+| `sqlite-concurrent-batch` | 8 | 100 | 0 |
+| `sqlite-concurrent-many-batches` | 64 | 100 | 0 |
+| `sqlite-concurrent-backlog` | 8 | 100 | 100,000 |
+
+IN(`inPerSecond`)은 측정 구간에 발행한 메시지 수를, OUT(`outPerSecond`)은 같은 구간에 `OK`로 정산한 메시지 수를 초당 값으로 나타낸다. 측정 구간이 끝나면 발행을 멈추고 최대 10초 동안 큐를 비운다. 아래 조건 중 하나라도 어기면 그 조합은 실패하고 프로세스는 1로 끝난다. 이유는 `failures`에 남는다.
+
+- 측정 구간에 발행한 메시지가 있다.
+- OUT이 IN의 80% 이상이다.
+- 오류가 없다.
+- `STALE` 결과가 없다.
+- 큐를 비운 뒤 `published`와 `acked`가 같다.
 
 조용한 머신에서 세 번 실행한다. 같은 머신의 실행 간 범위보다 큰 회귀가 있으면 릴리스를 멈춘다. 한 번 실행한 결과는 기준선이 아니다.
 

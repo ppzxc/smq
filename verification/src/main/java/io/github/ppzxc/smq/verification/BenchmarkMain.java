@@ -1,7 +1,6 @@
 package io.github.ppzxc.smq.verification;
 
 import io.github.ppzxc.smq.Chunk;
-import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.Outcome;
 import io.github.ppzxc.smq.Outcomes;
 import io.github.ppzxc.smq.OutgoingMessage;
@@ -76,43 +75,27 @@ public final class BenchmarkMain {
             final Path memoryDir;
             final Path crashOne;
             final Path crashHundred;
-            final Path powerHundred;
             memoryDir = runDir.resolve("memory");
             crashOne = runDir.resolve("process-crash-chunk-1");
             crashHundred = runDir.resolve("process-crash-chunk-100");
-            powerHundred = runDir.resolve("power-loss-chunk-100");
             Files.createDirectories(memoryDir);
             Files.createDirectories(crashOne);
             Files.createDirectories(crashHundred);
-            Files.createDirectories(powerHundred);
             scenarios.add(runScenario(
                     "memory-chunk-1",
                     1,
-                    "MEMORY",
                     () -> Smq.inMemory().open(),
                     measureSeconds));
             scenarios.add(runScenario(
                     "sqlite-process-crash-chunk-1",
                     1,
-                    "PROCESS_CRASH",
                     () -> Smq.sqlite(crashOne.resolve("smq.db"))
-                            .durability(Durability.PROCESS_CRASH)
                             .open(),
                     measureSeconds));
             scenarios.add(runScenario(
                     "sqlite-process-crash-chunk-100",
                     100,
-                    "PROCESS_CRASH",
                     () -> Smq.sqlite(crashHundred.resolve("smq.db"))
-                            .durability(Durability.PROCESS_CRASH)
-                            .open(),
-                    measureSeconds));
-            scenarios.add(runScenario(
-                    "sqlite-power-loss-chunk-100",
-                    100,
-                    "POWER_LOSS",
-                    () -> Smq.sqlite(powerHundred.resolve("smq.db"))
-                            .durability(Durability.POWER_LOSS)
                             .open(),
                     measureSeconds));
             writeReport();
@@ -123,7 +106,6 @@ public final class BenchmarkMain {
         private Scenario runScenario(
                 final String name,
                 final int chunkSize,
-                final String durability,
                 final Supplier<Smq> opener,
                 final int seconds)
                 throws InterruptedException {
@@ -166,7 +148,6 @@ public final class BenchmarkMain {
             return new Scenario(
                     name,
                     chunkSize,
-                    durability,
                     cycles,
                     messagesPerSecond,
                     scenarioErrors,
@@ -321,12 +302,11 @@ public final class BenchmarkMain {
     private static String scenarioJson(final Scenario scenario) {
         return String.format(
                 Locale.ROOT,
-                "\n    {\"name\":\"%s\",\"chunk\":%d,\"durability\":\"%s\",\"cycles\":%d,"
+                "\n    {\"name\":\"%s\",\"chunk\":%d,\"cycles\":%d,"
                         + "\"messagesPerSecond\":%.3f,\"errors\":%d,\"p50Ms\":%.4f,\"p95Ms\":%.4f,"
                         + "\"p99Ms\":%.4f,\"maxMs\":%.4f,\"errorMessages\":%s}",
                 escape(scenario.name()),
                 scenario.chunk(),
-                escape(scenario.durability()),
                 scenario.cycles(),
                 scenario.messagesPerSecond(),
                 scenario.errors(),
@@ -374,7 +354,6 @@ public final class BenchmarkMain {
     private record Scenario(
             String name,
             int chunk,
-            String durability,
             long cycles,
             double messagesPerSecond,
             long errors,

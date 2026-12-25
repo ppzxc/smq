@@ -8,7 +8,7 @@ decision-makers: ppzxc
 
 ## Context and Problem Statement
 
-`PROCESS_CRASH`에서는 fsync가 체크포인트에 실려 체크포인트 빈도가 처리량을 좌우한다. ADR-0010의 여러 연결 전제는 단일 연결 전환(ADR-0012)으로 사라졌지만, 기본 내구성이 `PROCESS_CRASH`인 지금(ADR-0014) fsync를 줄일 이유는 남는다.
+`synchronous=NORMAL`에서는 fsync가 체크포인트에 실려 체크포인트 빈도가 처리량을 좌우한다. ADR-0010의 여러 연결 전제는 단일 연결 전환(ADR-0012)으로 사라졌지만, `NORMAL`로 고정한 지금(ADR-0027) fsync를 줄일 이유는 남는다.
 
 ## Considered Options
 

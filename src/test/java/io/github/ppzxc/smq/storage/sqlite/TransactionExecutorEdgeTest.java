@@ -5,7 +5,6 @@ import static io.github.ppzxc.smq.CallResults.evaluate;
 import static io.github.ppzxc.smq.TypeCasts.proxyOf;
 import static io.github.ppzxc.smq.TypeCasts.requireType;
 
-import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.SmqStorageException;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -47,7 +46,7 @@ class TransactionExecutorEdgeTest {
 
     @BeforeEach
     void setUp() throws SQLException {
-        this.connection = SqliteStorage.connect(this.dir.resolve("t.db"), Durability.PROCESS_CRASH);
+        this.connection = SqliteStorage.connect(this.dir.resolve("t.db"));
         try (Statement s = this.connection.createStatement()) {
             TransactionExecutor.configureWal(s);
             s.execute("CREATE TABLE t (v INTEGER)");

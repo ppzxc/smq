@@ -32,4 +32,4 @@ We chose option "Windows 절대 하한 없음, 결과 기록만 유지", because
 
 ## More Information
 
-Windows 수치는 회차 편차가 커서 정밀하게 비교하지 않는다. 성능이 중요하면 `PROCESS_CRASH`나 큰 배치를 권하며, 안티바이러스 제외 경로의 효과는 검증되지 않았다.
+Windows 수치는 회차 편차가 커서 정밀하게 비교하지 않는다. 성능이 중요하면 큰 배치를 권하며, 안티바이러스 제외 경로의 효과는 검증되지 않았다.

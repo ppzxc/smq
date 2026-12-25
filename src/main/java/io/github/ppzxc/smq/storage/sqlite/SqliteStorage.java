@@ -1,6 +1,5 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
-import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.Message;
 import io.github.ppzxc.smq.MessageId;
 import io.github.ppzxc.smq.Outcome;
@@ -101,37 +100,30 @@ public final class SqliteStorage implements Storage {
         this.storageLock = storageLock;
     }
 
-    public static SqliteStorage open(final Path path, final Durability durability) {
-        return open(path, durability, Deadline.DEFAULT_LOCK_WAIT_FLOOR);
+    public static SqliteStorage open(final Path path) {
+        return open(path, Deadline.DEFAULT_LOCK_WAIT_FLOOR);
     }
 
-    public static SqliteStorage open(final Path path, final Durability durability, final Duration lockWaitFloor) {
-        return open(path, durability, lockWaitFloor, true);
+    public static SqliteStorage open(final Path path, final Duration lockWaitFloor) {
+        return open(path, lockWaitFloor, true);
     }
 
-    public static SqliteStorage open(
-            final Path path, final Durability durability, final Duration lockWaitFloor, final boolean autoVacuum) {
-        return open(path, durability, lockWaitFloor, SqliteStorage::connect, autoVacuum);
+    public static SqliteStorage open(final Path path, final Duration lockWaitFloor, final boolean autoVacuum) {
+        return open(path, lockWaitFloor, SqliteStorage::connect, autoVacuum);
     }
 
-    static SqliteStorage open(
-            final Path path, final Durability durability, final Duration lockWaitFloor, final Connector connector) {
-        return open(path, durability, lockWaitFloor, connector, true);
+    static SqliteStorage open(final Path path, final Duration lockWaitFloor, final Connector connector) {
+        return open(path, lockWaitFloor, connector, true);
     }
 
     private static SqliteStorage open(
-            final Path path,
-            final Durability durability,
-            final Duration lockWaitFloor,
-            final Connector connector,
-            final boolean autoVacuum) {
+            final Path path, final Duration lockWaitFloor, final Connector connector, final boolean autoVacuum) {
         if (lockWaitFloor.isNegative()) {
             throw new IllegalArgumentException("lockWaitFloor must not be negative: " + lockWaitFloor);
         }
         try (Owned<StorageLock> storageLock = new Owned<>(StorageLock.acquire(path), StorageLock::close);
                 Owned<Connection> connection = new Owned<>(
-                        StatementCachingConnection.wrap(connector.connect(path, durability)),
-                        SqliteStorage::closeQuietly)) {
+                        StatementCachingConnection.wrap(connector.connect(path)), SqliteStorage::closeQuietly)) {
             final TransactionExecutor executor;
             final QueueCounters counters;
             final SqliteStorage storage;
@@ -167,7 +159,7 @@ public final class SqliteStorage implements Storage {
 
     @FunctionalInterface
     interface Connector {
-        Connection connect(Path path, Durability durability) throws SQLException;
+        Connection connect(Path path) throws SQLException;
     }
 
     private static void rethrowSuppressed(final Throwable failure) {
@@ -210,7 +202,7 @@ public final class SqliteStorage implements Storage {
         return new SmqStorageException("cannot open " + path, e);
     }
 
-    static Connection connect(final Path path, final Durability durability) throws SQLException {
+    static Connection connect(final Path path) throws SQLException {
         final SQLiteConfig config;
         config = new SQLiteConfig();
         config.setBusyTimeout(0);
@@ -223,10 +215,7 @@ public final class SqliteStorage implements Storage {
                     requireExclusive(rs.next() ? rs.getString(1) : null);
                 }
 
-                switch (durability) {
-                    case POWER_LOSS -> s.execute("PRAGMA synchronous = FULL");
-                    case PROCESS_CRASH -> s.execute("PRAGMA synchronous = NORMAL");
-                }
+                s.execute("PRAGMA synchronous = NORMAL");
             }
             return connection.release();
         }

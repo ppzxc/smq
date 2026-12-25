@@ -3,7 +3,6 @@ package io.github.ppzxc.smq.storage;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
-import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.OutgoingMessage;
 import io.github.ppzxc.smq.Payload;
 import io.github.ppzxc.smq.QueueOptions;
@@ -36,12 +35,10 @@ class StorageFactoryTest {
     @Test
     @DisplayName("v1 견본 factory로 같은 디렉터리를 다시 열어도 데이터가 유지된다")
     void dataIsRetainedEvenIfTheSameDirectoryIsReopenedWithTheV1SampleFactory() {
-        try (Storage first =
-                StorageFactory.sqliteV1Sample(Durability.PROCESS_CRASH).open(dir)) {
+        try (Storage first = StorageFactory.sqliteV1Sample().open(dir)) {
             publishOne(first);
         }
-        try (Storage second =
-                StorageFactory.sqliteV1Sample(Durability.PROCESS_CRASH).open(dir)) {
+        try (Storage second = StorageFactory.sqliteV1Sample().open(dir)) {
             assertEquals(1, second.counts("extra").ready(), "Ready should match the expected value.");
         }
     }
@@ -49,10 +46,10 @@ class StorageFactoryTest {
     @Test
     @DisplayName("새 SQLite factory로 같은 디렉터리를 다시 열어도 데이터가 유지된다")
     void evenIfYouReopenTheSameDirectoryWithANewSQLiteFactoryTheDataIsRetained() {
-        try (Storage first = StorageFactory.sqliteNew(Durability.PROCESS_CRASH).open(dir)) {
+        try (Storage first = StorageFactory.sqliteNew().open(dir)) {
             publishOne(first);
         }
-        try (Storage second = StorageFactory.sqliteNew(Durability.PROCESS_CRASH).open(dir)) {
+        try (Storage second = StorageFactory.sqliteNew().open(dir)) {
             assertEquals(1, second.counts("extra").ready(), "Ready should match the expected value.");
         }
     }

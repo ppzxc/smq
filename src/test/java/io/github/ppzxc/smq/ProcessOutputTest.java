@@ -271,7 +271,7 @@ class ProcessOutputTest {
         final MessageId second;
         db = dir.resolve("sigkill-writer.db");
         sep = System.lineSeparator();
-        try (Smq smq = Smq.sqlite(db).durability(Durability.PROCESS_CRASH).open();
+        try (Smq smq = Smq.sqlite(db).open();
                 RecordingOutputStream out = new RecordingOutputStream()) {
             final Queue queue;
             queue = smq.declare("q", QueueOptions.defaults());
@@ -293,7 +293,7 @@ class ProcessOutputTest {
     void sigkillWriterMainLeavesNoUnflushedBytesAfterPublishing() throws IOException {
         final Path db;
         db = dir.resolve("sigkill-unflushed.db");
-        try (Smq smq = Smq.sqlite(db).durability(Durability.PROCESS_CRASH).open();
+        try (Smq smq = Smq.sqlite(db).open();
                 RecordingOutputStream out = new RecordingOutputStream()) {
             final Queue queue;
             queue = smq.declare("q", QueueOptions.defaults());

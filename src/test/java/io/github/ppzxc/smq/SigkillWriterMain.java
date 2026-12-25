@@ -17,9 +17,7 @@ public final class SigkillWriterMain {
             settle(args[0], args[1]);
             return;
         }
-        try (Smq smq = Smq.sqlite(Path.of(args[0]))
-                .durability(Durability.PROCESS_CRASH)
-                .open()) {
+        try (Smq smq = Smq.sqlite(Path.of(args[0])).open()) {
             final Queue q;
             q = smq.declare("q", QueueOptions.defaults());
             writeReady(System.out);
@@ -31,10 +29,7 @@ public final class SigkillWriterMain {
     }
 
     private static void settle(final String database, final String mode) throws IOException, InterruptedException {
-        try (Smq smq = Smq.sqlite(Path.of(database))
-                .durability(Durability.PROCESS_CRASH)
-                .leaseDuration(LONG_LEASE)
-                .open()) {
+        try (Smq smq = Smq.sqlite(Path.of(database)).leaseDuration(LONG_LEASE).open()) {
             switch (mode) {
                 case "ack" -> acknowledge(smq);
                 case "nack" -> negativeAcknowledge(smq);

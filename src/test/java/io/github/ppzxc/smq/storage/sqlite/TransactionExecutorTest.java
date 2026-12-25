@@ -6,7 +6,6 @@ import static io.github.ppzxc.smq.CallResults.evaluatePmdArgument;
 import static io.github.ppzxc.smq.TypeCasts.proxyOf;
 import static io.github.ppzxc.smq.TypeCasts.requireType;
 
-import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.SmqStorageException;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
@@ -104,7 +103,7 @@ class TransactionExecutorTest {
 
     @BeforeEach
     void setUp() throws SQLException {
-        this.connection = SqliteStorage.connect(this.dir.resolve("t.db"), Durability.POWER_LOSS);
+        this.connection = SqliteStorage.connect(this.dir.resolve("t.db"));
         try (Statement s = this.connection.createStatement()) {
             s.execute("CREATE TABLE t (v INTEGER)");
         }
@@ -678,8 +677,7 @@ class TransactionExecutorTest {
                 () -> new LinkageError("injected"),
                 () -> new StackOverflowError("injected"),
                 () -> new OutOfMemoryError("injected"))) {
-            try (Connection c =
-                    SqliteStorage.connect(this.dir.resolve("e" + System.nanoTime() + ".db"), Durability.POWER_LOSS)) {
+            try (Connection c = SqliteStorage.connect(this.dir.resolve("e" + System.nanoTime() + ".db"))) {
                 final TransactionExecutor ex;
                 final boolean assertionValue1;
                 try (Statement s = c.createStatement()) {
@@ -706,8 +704,7 @@ class TransactionExecutorTest {
                 () -> new LinkageError("injected"),
                 () -> new StackOverflowError("injected"),
                 () -> new OutOfMemoryError("injected"))) {
-            try (Connection c =
-                    SqliteStorage.connect(this.dir.resolve("e" + System.nanoTime() + ".db"), Durability.POWER_LOSS)) {
+            try (Connection c = SqliteStorage.connect(this.dir.resolve("e" + System.nanoTime() + ".db"))) {
                 final TransactionExecutor ex;
                 try (Statement s = c.createStatement()) {
                     TransactionExecutor.configureWal(s);

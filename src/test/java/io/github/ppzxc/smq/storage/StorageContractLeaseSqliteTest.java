@@ -6,7 +6,6 @@ import static java.util.Objects.requireNonNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.OutgoingMessage;
 import io.github.ppzxc.smq.Payload;
 import io.github.ppzxc.smq.QueueOptions;
@@ -28,17 +27,9 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.Parameter;
-import org.junit.jupiter.params.ParameterizedClass;
-import org.junit.jupiter.params.provider.EnumSource;
 
-@ParameterizedClass
-@EnumSource(Durability.class)
 @Order(1)
 class StorageContractLeaseSqliteTest extends StorageContractLeaseTest {
-
-    @Parameter
-    Durability durability = Durability.POWER_LOSS;
 
     @Test
     @DisplayName("꺼내기 쓰기 트랜잭션은 시계를 다시 읽는다 — check 1")
@@ -142,6 +133,6 @@ class StorageContractLeaseSqliteTest extends StorageContractLeaseTest {
 
     @Override
     StorageFactory factory() {
-        return StorageFactory.sqliteNew(durability);
+        return StorageFactory.sqliteNew();
     }
 }

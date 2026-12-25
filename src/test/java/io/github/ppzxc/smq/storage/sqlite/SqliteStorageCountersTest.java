@@ -5,7 +5,6 @@ import static io.github.ppzxc.smq.CallResults.evaluate;
 import static io.github.ppzxc.smq.CallResults.evaluatePmdArgument;
 import static java.util.Objects.requireNonNull;
 
-import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.Message;
 import io.github.ppzxc.smq.MessageId;
 import io.github.ppzxc.smq.OutgoingMessage;
@@ -48,7 +47,7 @@ class SqliteStorageCountersTest {
 
     @Test
     void pullPromotesAllDueDelaysEvenWhenTheChunkIsSmaller() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"))) {
             final Duration delay;
             final PullResult result;
             s.declare("q", QueueOptions.defaults());
@@ -75,7 +74,7 @@ class SqliteStorageCountersTest {
 
     @Test
     void pullPromotesAllDueDelaysEvenWhenTheChunkIsSmallerCheck2() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"))) {
             final Duration delay;
             final PullResult result;
             s.declare("q", QueueOptions.defaults());
@@ -102,7 +101,7 @@ class SqliteStorageCountersTest {
 
     @Test
     void pullPromotesAllDueDelaysEvenWhenTheChunkIsSmallerCheck3() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"))) {
             final Duration delay;
             final PullResult result;
             s.declare("q", QueueOptions.defaults());
@@ -129,7 +128,7 @@ class SqliteStorageCountersTest {
 
     @Test
     void pullPromotesAllDueDelaysEvenWhenTheChunkIsSmallerCheck4() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"))) {
             final Duration delay;
             final PullResult result;
             s.declare("q", QueueOptions.defaults());
@@ -156,7 +155,7 @@ class SqliteStorageCountersTest {
 
     @Test
     void pullPromotesAllDueDelaysEvenWhenTheChunkIsSmallerCheck5() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"))) {
             final Duration delay;
             final PullResult result;
             s.declare("q", QueueOptions.defaults());
@@ -199,7 +198,7 @@ class SqliteStorageCountersTest {
         final List<PullResult> held;
         random = new Random(20_261_106L);
         held = new ArrayList<>();
-        try (SqliteStorage s = SqliteStorage.open(db, Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(db)) {
             Instant now;
             s.declare("dead", QueueOptions.defaults());
             s.declare("q", QueueOptions.defaults().maxDeliveries(2, "dead"));
@@ -290,7 +289,7 @@ class SqliteStorageCountersTest {
 
     private static void recordReopenMismatches(
             final Path db, final List<QueueCounts> beforeClose, final List<String> failures) {
-        try (SqliteStorage s = SqliteStorage.open(db, Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(db)) {
             if (!beforeClose.get(0).equals(s.counts("q"))) {
                 failures.add("reopen: in-memory counts differ for q");
             }
@@ -305,7 +304,7 @@ class SqliteStorageCountersTest {
     @Test
     @DisplayName("시각이 흐르지 않으면 시각 기준 집계와 같고 흐르면 저장된 상태를 따른다 — check 1")
     void ifTimeDoesNotElapseItIsTheSameAsTheTimeBasedAggregationAndIfTimeElapsesItFollowsTheSavedStateCheck1() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"))) {
             final QueueCounts assertionValue1Argument1;
             final QueueCounts assertionValue1Argument2;
             final Instant later;
@@ -329,7 +328,7 @@ class SqliteStorageCountersTest {
     @Test
     @DisplayName("시각이 흐르지 않으면 시각 기준 집계와 같고 흐르면 저장된 상태를 따른다 — check 2")
     void ifTimeDoesNotElapseItIsTheSameAsTheTimeBasedAggregationAndIfTimeElapsesItFollowsTheSavedStateCheck2() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"))) {
             final Instant later;
             final QueueCounts assertionValue2Argument1;
             final QueueCounts assertionValue2Argument2;
@@ -352,7 +351,7 @@ class SqliteStorageCountersTest {
     @Test
     @DisplayName("시각이 흐르지 않으면 시각 기준 집계와 같고 흐르면 저장된 상태를 따른다 — check 3")
     void ifTimeDoesNotElapseItIsTheSameAsTheTimeBasedAggregationAndIfTimeElapsesItFollowsTheSavedStateCheck3() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"))) {
             final Instant later;
             final QueueCounts assertionValue3Argument1;
             final QueueCounts assertionValue3Argument2;
@@ -376,7 +375,7 @@ class SqliteStorageCountersTest {
     @Test
     @DisplayName("없는 큐는 QueueNotFoundException이고 지운 큐도 그렇다 — check 1")
     void aNonExistentQueueIsAQueueNotFoundExceptionAndSoIsADeletedQueueCheck1() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"))) {
             final Throwable assertionValue1;
             assertionValue1 = captureThrowable(() -> s.counts("none"));
             Assertions.assertInstanceOf(
@@ -393,7 +392,7 @@ class SqliteStorageCountersTest {
     @Test
     @DisplayName("없는 큐는 QueueNotFoundException이고 지운 큐도 그렇다 — check 2")
     void aNonExistentQueueIsAQueueNotFoundExceptionAndSoIsADeletedQueueCheck2() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"))) {
             final QueueCounts assertionValue2Argument1;
             final QueueCounts assertionValue2Argument2;
             evaluate(captureThrowable(() -> s.counts("none")));
@@ -412,7 +411,7 @@ class SqliteStorageCountersTest {
     @Test
     @DisplayName("없는 큐는 QueueNotFoundException이고 지운 큐도 그렇다 — check 3")
     void aNonExistentQueueIsAQueueNotFoundExceptionAndSoIsADeletedQueueCheck3() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"))) {
             final boolean assertionValue3Argument1;
             evaluate(captureThrowable(() -> s.counts("none")));
             s.declare("q", QueueOptions.defaults());
@@ -428,7 +427,7 @@ class SqliteStorageCountersTest {
     @Test
     @DisplayName("없는 큐는 QueueNotFoundException이고 지운 큐도 그렇다 — check 4")
     void aNonExistentQueueIsAQueueNotFoundExceptionAndSoIsADeletedQueueCheck4() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"))) {
             final Throwable assertionValue4;
             evaluate(captureThrowable(() -> s.counts("none")));
             s.declare("q", QueueOptions.defaults());
@@ -445,7 +444,7 @@ class SqliteStorageCountersTest {
     @Test
     @DisplayName("없는 큐는 QueueNotFoundException이고 지운 큐도 그렇다 — check 5")
     void aNonExistentQueueIsAQueueNotFoundExceptionAndSoIsADeletedQueueCheck5() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"))) {
             final QueueCounts assertionValue5Argument1;
             final QueueCounts assertionValue5Argument2;
             evaluate(captureThrowable(() -> s.counts("none")));
@@ -466,10 +465,10 @@ class SqliteStorageCountersTest {
     void reopeningAnEmptyQueueLoadsZeroCounts() {
         final Path db;
         db = this.dir.resolve("empty-reopen.db");
-        try (SqliteStorage s = SqliteStorage.open(db, Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(db)) {
             s.declare("q", QueueOptions.defaults());
         }
-        try (SqliteStorage s = SqliteStorage.open(db, Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(db)) {
             Assertions.assertEquals(
                     new QueueCounts(0L, 0L, 0L), s.counts("q"), "Reopening an empty queue should load zero counts.");
         }
@@ -480,7 +479,7 @@ class SqliteStorageCountersTest {
     void reopeningADrainedQueueLoadsZeroCounts() {
         final Path db;
         db = this.dir.resolve("drained-reopen.db");
-        try (SqliteStorage s = SqliteStorage.open(db, Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(db)) {
             final PullResult pulled;
             final List<Disposition> acks;
             s.declare("q", QueueOptions.defaults());
@@ -491,7 +490,7 @@ class SqliteStorageCountersTest {
                     .toList();
             s.settle(requireNonNull(pulled.token()), acks, InstantSource.fixed(T0));
         }
-        try (SqliteStorage s = SqliteStorage.open(db, Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(db)) {
             Assertions.assertEquals(
                     new QueueCounts(0L, 0L, 0L), s.counts("q"), "Reopening a drained queue should load zero counts.");
         }
@@ -504,7 +503,7 @@ class SqliteStorageCountersTest {
         final List<String> failures;
         db = this.dir.resolve("mixed-reopen.db");
         failures = new ArrayList<>();
-        try (SqliteStorage s = SqliteStorage.open(db, Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(db)) {
             final PullResult drainedPull;
             s.declare("empty", QueueOptions.defaults());
             s.declare("drained", QueueOptions.defaults());
@@ -521,7 +520,7 @@ class SqliteStorageCountersTest {
                     InstantSource.fixed(T0));
             s.pull("mixed", 1, LEASE, InstantSource.fixed(T0));
         }
-        try (SqliteStorage s = SqliteStorage.open(db, Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(db)) {
             final PullResult emptyPull;
             recordMismatch(failures, "reopen empty", new QueueCounts(0L, 0L, 0L), s.counts("empty"));
             recordStoredMismatch(failures, "reopen empty", s, "empty");

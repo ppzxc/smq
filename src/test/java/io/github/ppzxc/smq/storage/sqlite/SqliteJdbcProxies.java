@@ -3,7 +3,6 @@ package io.github.ppzxc.smq.storage.sqlite;
 import static io.github.ppzxc.smq.TypeCasts.proxyOf;
 import static io.github.ppzxc.smq.TypeCasts.requireType;
 
-import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.OutgoingMessage;
 import io.github.ppzxc.smq.Payload;
 import io.github.ppzxc.smq.QueueCounts;
@@ -33,9 +32,8 @@ final class SqliteJdbcProxies {
         begins = new AtomicInteger();
         try (SqliteStorage s = SqliteStorage.open(
                 dir.resolve("read.db"),
-                Durability.POWER_LOSS,
                 Deadline.DEFAULT_LOCK_WAIT_FLOOR,
-                (path, durability) -> countingImmediateBeginsConnection(path, durability, begins))) {
+                path -> countingImmediateBeginsConnection(path, begins))) {
             final int before;
             s.declare("q", QueueOptions.defaults());
             before = begins.get();
@@ -54,9 +52,8 @@ final class SqliteJdbcProxies {
         begins = new AtomicInteger();
         try (SqliteStorage s = SqliteStorage.open(
                 dir.resolve("single-active-pull.db"),
-                Durability.POWER_LOSS,
                 Deadline.DEFAULT_LOCK_WAIT_FLOOR,
-                (path, durability) -> countingImmediateBeginsConnection(path, durability, begins))) {
+                path -> countingImmediateBeginsConnection(path, begins))) {
             final OutgoingMessage message;
             final int firstPullSize;
             final int beforeBlockedPull;
@@ -78,9 +75,8 @@ final class SqliteJdbcProxies {
     static QueueCounts pullWithLargePromotedCount(final Path dir, final long promoted) {
         try (SqliteStorage s = SqliteStorage.open(
                 dir.resolve("large-count.db"),
-                Durability.POWER_LOSS,
                 Deadline.DEFAULT_LOCK_WAIT_FLOOR,
-                (path, durability) -> promotedCountConnection(path, durability, promoted))) {
+                path -> promotedCountConnection(path, promoted))) {
             s.declare("q", QueueOptions.defaults());
             s.publish(
                     "q",
@@ -91,18 +87,17 @@ final class SqliteJdbcProxies {
         }
     }
 
-    private static Connection countingImmediateBeginsConnection(
-            final Path path, final Durability durability, final AtomicInteger begins) throws SQLException {
-        return countingImmediateBeginsConnection(SqliteStorage.connect(path, durability), begins);
+    private static Connection countingImmediateBeginsConnection(final Path path, final AtomicInteger begins)
+            throws SQLException {
+        return countingImmediateBeginsConnection(SqliteStorage.connect(path), begins);
     }
 
     private static Connection countingImmediateBeginsConnection(final Connection real, final AtomicInteger begins) {
         return proxyOf(Connection.class, (p, m, a) -> interceptCreateStatement(real, m, a, begins));
     }
 
-    private static Connection promotedCountConnection(final Path path, final Durability durability, final long promoted)
-            throws SQLException {
-        return promotedCountConnection(SqliteStorage.connect(path, durability), promoted);
+    private static Connection promotedCountConnection(final Path path, final long promoted) throws SQLException {
+        return promotedCountConnection(SqliteStorage.connect(path), promoted);
     }
 
     private static Connection promotedCountConnection(final Connection real, final long promoted) {

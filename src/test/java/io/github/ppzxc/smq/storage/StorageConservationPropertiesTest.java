@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.Message;
 import io.github.ppzxc.smq.MessageId;
 import io.github.ppzxc.smq.Outcome;
@@ -81,7 +80,7 @@ class StorageConservationPropertiesTest {
         final Path directory;
         directory = Files.createTempDirectory("smq-jqwik-");
         try {
-            executeCommands(StorageFactory.sqliteNew(Durability.PROCESS_CRASH), directory, commands);
+            executeCommands(StorageFactory.sqliteNew(), directory, commands);
         } finally {
             deleteDirectoryContents(directory);
         }

@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.OutgoingMessage;
 import io.github.ppzxc.smq.Payload;
 import io.github.ppzxc.smq.QueueOptions;
@@ -36,12 +35,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.junit.jupiter.params.Parameter;
-import org.junit.jupiter.params.ParameterizedClass;
-import org.junit.jupiter.params.provider.EnumSource;
 
-@ParameterizedClass
-@EnumSource(Durability.class)
 @Order(1)
 class StorageContractSqliteTest {
 
@@ -54,12 +48,9 @@ class StorageContractSqliteTest {
 
     Storage storage;
 
-    @Parameter
-    Durability durability = Durability.POWER_LOSS;
-
     @BeforeEach
     void openStorage() {
-        this.storage = StorageFactory.sqliteNew(durability).open(this.dir);
+        this.storage = StorageFactory.sqliteNew().open(this.dir);
     }
 
     @AfterEach

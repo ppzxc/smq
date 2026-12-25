@@ -4,7 +4,6 @@ import static io.github.ppzxc.smq.CallResults.evaluate;
 import static io.github.ppzxc.smq.TypeCasts.proxyOf;
 import static io.github.ppzxc.smq.TypeCasts.requireType;
 
-import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.IncompatibleStorageException;
 import io.github.ppzxc.smq.Message;
 import io.github.ppzxc.smq.MessageId;
@@ -80,7 +79,7 @@ class SqliteStorageMutationTest {
     @Test
     void connectSetsZeroBusyTimeout() throws SQLException {
         final String busyTimeout;
-        try (Connection c = SqliteStorage.connect(this.dir.resolve("bt.db"), Durability.PROCESS_CRASH);
+        try (Connection c = SqliteStorage.connect(this.dir.resolve("bt.db"));
                 Statement s = c.createStatement();
                 ResultSet rs = s.executeQuery("PRAGMA busy_timeout")) {
             if (!rs.next()) {
@@ -98,7 +97,7 @@ class SqliteStorageMutationTest {
         Files.write(garbage, "not a sqlite file".getBytes(StandardCharsets.UTF_8));
         Assertions.assertThrows(
                 IncompatibleStorageException.class,
-                () -> SqliteStorage.open(garbage, Durability.PROCESS_CRASH),
+                () -> SqliteStorage.open(garbage),
                 "Opening a non-SQLite file should fail with IncompatibleStorageException.");
     }
 
@@ -129,7 +128,6 @@ class SqliteStorageMutationTest {
             try {
                 evaluate(SqliteStorage.open(
                         db,
-                        Durability.PROCESS_CRASH,
                         Deadline.DEFAULT_LOCK_WAIT_FLOOR,
                         failingInitAndCloseConnector(new SQLException("close fail"))));
             } catch (SmqStorageException expected) {
@@ -149,13 +147,12 @@ class SqliteStorageMutationTest {
         try {
             evaluate(SqliteStorage.open(
                     db,
-                    Durability.PROCESS_CRASH,
                     Deadline.DEFAULT_LOCK_WAIT_FLOOR,
                     failingInitAndCloseConnector(new IllegalStateException("close boom"))));
         } catch (IllegalStateException expected) {
             evaluate(expected);
         }
-        try (SqliteStorage reopened = SqliteStorage.open(db, Durability.PROCESS_CRASH)) {
+        try (SqliteStorage reopened = SqliteStorage.open(db)) {
             Assertions.assertNotNull(
                     reopened, "Storage lock should be released when cleanup close throws an unchecked exception.");
         }
@@ -163,7 +160,7 @@ class SqliteStorageMutationTest {
 
     @Test
     void redeclaringQueueWithSameOptionsSucceeds() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("redeclare-same.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("redeclare-same.db"))) {
             s.declare("q", QueueOptions.defaults());
             s.declare("q", QueueOptions.defaults());
             Assertions.assertTrue(s.exists("q"), "Redeclaring a queue with identical options should succeed.");
@@ -172,7 +169,7 @@ class SqliteStorageMutationTest {
 
     @Test
     void redeclaringQueueWithDifferentOptionsThrowsConflict() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("redeclare-diff.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("redeclare-diff.db"))) {
             s.declare("q", QueueOptions.defaults());
             Assertions.assertThrows(
                     QueueDeclarationConflictException.class,
@@ -183,7 +180,7 @@ class SqliteStorageMutationTest {
 
     @Test
     void deleteRejectsQueueReferencedAsDeadLetterQueue() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("dlq-in-use.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("dlq-in-use.db"))) {
             s.declare("dead", QueueOptions.defaults());
             s.declare("q", QueueOptions.defaults().maxDeliveries(1, "dead"));
             Assertions.assertThrows(
@@ -196,7 +193,7 @@ class SqliteStorageMutationTest {
     @Test
     void deleteRemovesMessagesOfDeletedQueueFromDatabase() {
         final long remaining;
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("delete-msgs.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("delete-msgs.db"))) {
             s.declare("q", QueueOptions.defaults());
             evaluate(s.publish(
                     "q",
@@ -224,10 +221,7 @@ class SqliteStorageMutationTest {
         final int before;
         begins = new AtomicInteger();
         try (SqliteStorage s = SqliteStorage.open(
-                this.dir.resolve("any-ready.db"),
-                Durability.PROCESS_CRASH,
-                Deadline.DEFAULT_LOCK_WAIT_FLOOR,
-                beginCountingConnector(begins))) {
+                this.dir.resolve("any-ready.db"), Deadline.DEFAULT_LOCK_WAIT_FLOOR, beginCountingConnector(begins))) {
             s.declare("q", QueueOptions.defaults());
             before = begins.get();
             evaluate(s.pull("q", 1, LEASE, InstantSource.fixed(T0)));
@@ -238,7 +232,7 @@ class SqliteStorageMutationTest {
 
     @Test
     void pullOnMissingQueueThrowsQueueNotFound() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("missing-pull.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("missing-pull.db"))) {
             Assertions.assertThrows(
                     QueueNotFoundException.class,
                     () -> s.pull("missing", 1, LEASE, InstantSource.fixed(T0)),
@@ -248,7 +242,7 @@ class SqliteStorageMutationTest {
 
     @Test
     void supportsQueueWakeupsReturnsTrue() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("wakeups.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("wakeups.db"))) {
             Assertions.assertTrue(s.supportsQueueWakeups(), "SQLite storage should report queue wakeup support.");
         }
     }
@@ -256,7 +250,7 @@ class SqliteStorageMutationTest {
     @Test
     void nonSingleActiveQueuePullsReadyMessageBehindDelayedMessage() {
         final PullResult pulled;
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("non-sac.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("non-sac.db"))) {
             s.declare("q", QueueOptions.defaults());
             evaluate(s.publish(
                     "q",
@@ -276,7 +270,7 @@ class SqliteStorageMutationTest {
     void singleActiveQueueDelayBarrierBlocksReadyMessagesBehindDelayedMessage() {
         final List<MessageId> ids;
         final PullResult pulled;
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("sac-barrier.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("sac-barrier.db"))) {
             s.declare("q", QueueOptions.defaults().singleActiveConsumer(true));
             ids = s.publish(
                     "q",
@@ -297,7 +291,7 @@ class SqliteStorageMutationTest {
     void singleActiveQueueDelayBarrierIgnoresDelayedMessagesInOtherQueues() {
         final List<MessageId> q1Ids;
         final PullResult pulled;
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("sac-other-q.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("sac-other-q.db"))) {
             s.declare("q1", QueueOptions.defaults().singleActiveConsumer(true));
             s.declare("q2", QueueOptions.defaults().singleActiveConsumer(true));
             evaluate(s.publish(
@@ -322,7 +316,6 @@ class SqliteStorageMutationTest {
         final PullResult pulled;
         try (SqliteStorage s = SqliteStorage.open(
                 this.dir.resolve("reverse-returning.db"),
-                Durability.PROCESS_CRASH,
                 Deadline.DEFAULT_LOCK_WAIT_FLOOR,
                 reversingReturningPullConnector())) {
             s.declare("q", QueueOptions.defaults());
@@ -343,7 +336,7 @@ class SqliteStorageMutationTest {
     @Test
     void settleNackReturnsOkOutcome() {
         final List<Result> settled;
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("nack-ok.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("nack-ok.db"))) {
             final PullResult pulled;
             s.declare("q", QueueOptions.defaults());
             evaluate(s.publish(
@@ -363,7 +356,7 @@ class SqliteStorageMutationTest {
     @Test
     void settleRejectReturnsOkOutcome() {
         final List<Result> settled;
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("reject-ok.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("reject-ok.db"))) {
             final PullResult pulled;
             s.declare("dead", QueueOptions.defaults());
             s.declare("q", QueueOptions.defaults().maxDeliveries(1, "dead"));
@@ -384,7 +377,7 @@ class SqliteStorageMutationTest {
     @Test
     void extendPersistsNewLeaseDeadlineSoMessageStaysLeased() {
         final PullResult afterOriginalLease;
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("extend-persist.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("extend-persist.db"))) {
             final PullResult pulled;
             s.declare("q", QueueOptions.defaults());
             evaluate(s.publish(
@@ -409,7 +402,7 @@ class SqliteStorageMutationTest {
         final Map<String, String> headers;
         final PullResult pulled;
         headers = Map.of("alpha", "beta", "empty", "");
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("headers.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("headers.db"))) {
             s.declare("q", QueueOptions.defaults());
             evaluate(s.publish(
                     "q",
@@ -424,7 +417,7 @@ class SqliteStorageMutationTest {
     }
 
     private static SqliteStorage.Connector failingInitAndCloseConnector(final Throwable closeFailure) {
-        return (path, durability) -> proxyOf(Connection.class, (proxy, method, args) -> {
+        return path -> proxyOf(Connection.class, (proxy, method, args) -> {
             if ("close".equals(method.getName())) {
                 SqliteJdbcProxies.rethrow(closeFailure);
             }
@@ -436,7 +429,7 @@ class SqliteStorageMutationTest {
     }
 
     private static SqliteStorage.Connector beginCountingConnector(final AtomicInteger begins) {
-        return (path, durability) -> beginCountingConnection(SqliteStorage.connect(path, durability), begins);
+        return path -> beginCountingConnection(SqliteStorage.connect(path), begins);
     }
 
     private static Connection beginCountingConnection(final Connection real, final AtomicInteger begins) {
@@ -466,7 +459,7 @@ class SqliteStorageMutationTest {
     }
 
     private static SqliteStorage.Connector reversingReturningPullConnector() {
-        return (path, durability) -> reversePrepareConnection(SqliteStorage.connect(path, durability));
+        return path -> reversePrepareConnection(SqliteStorage.connect(path));
     }
 
     private static Connection reversePrepareConnection(final Connection real) {

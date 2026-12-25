@@ -16,7 +16,7 @@ val pitAreas = mapOf(
             "io.github.ppzxc.smq.QueueOptions*", "io.github.ppzxc.smq.QueueCounts",
             "io.github.ppzxc.smq.Outcome*", "io.github.ppzxc.smq.Settlement*",
             "io.github.ppzxc.smq.Chunk*", "io.github.ppzxc.smq.Extension",
-            "io.github.ppzxc.smq.ListenerOptions*", "io.github.ppzxc.smq.Durability",
+            "io.github.ppzxc.smq.ListenerOptions*",
             "io.github.ppzxc.smq.*Exception",
             "io.github.ppzxc.smq.Queue", "io.github.ppzxc.smq.ListenerObserver*",
             "io.github.ppzxc.smq.MessageHandler", "io.github.ppzxc.smq.AsyncMessageHandler",

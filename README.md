@@ -71,7 +71,7 @@ try (var listener = queue.listen(ListenerOptions.defaults(), message -> process(
 }
 ```
 
-`ListenerOptions`에서 동시 처리 수, 청크 상한, 재시도 지연, 리스 길이와 결과 관찰자를 지정한다. 청크 리스너는 `listenChunks`, 비동기 단건 리스너는 `listenAsync`로 시작한다. 처리가 리스보다 오래 걸리면 리스너가 연장하지만, 연장에 실패하거나 다른 컨슈머가 먼저 가져간 메시지는 `STALE`이 될 수 있다.
+`ListenerOptions`에서 동시 처리 수, 청크 상한, 재시도 지연, 리스 길이와 결과 관찰자를 지정한다. 청크 리스너는 `listenChunks`, 비동기 단건 리스너는 `listenAsync`로 시작한다. 처리가 리스보다 오래 걸리면 `listenAsync`만 리스를 자동으로 연장한다. 연장에 실패하거나 다른 컨슈머가 먼저 가져간 메시지는 `STALE`이 될 수 있다. 동기 단건 리스너와 청크 리스너에는 처리 시간보다 긴 리스를 지정한다. 리스가 더 짧으면 처리가 끝나기 전에 다른 컨슈머나 같은 리스너의 다른 스레드가 같은 메시지를 다시 받을 수 있다.
 
 꺼내는 중에 저장소 오류가 나면 리스너는 결과 관찰자에 알리고 잠시 뒤 다시 꺼낸다. `Smq`를 닫으면 리스너도 끝난다. `stop()`은 종료만 요청하고 진행 중인 처리를 기다리지 않는다. 콜백 안에서 부른 `close()`도 같다. 비동기 핸들러가 돌려주는 `CompletionStage` 안에서는 `work.thenRun(listener::stop)`처럼 `stop()`을 부른다. 거기서 `close()`를 부르면 stage와 `close()`가 서로 기다려 끝나지 않는다.
 

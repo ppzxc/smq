@@ -7,8 +7,11 @@ import static io.github.ppzxc.smq.TypeCasts.requireType;
 import static java.util.Objects.requireNonNull;
 
 import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -110,6 +113,22 @@ class SqliteSingleProcessLockTest {
             final var assertionValue2Argument2 = e.getMessage();
             evaluatePmdArgument(assertionValue2Argument2);
             Assertions.assertNotNull(first, "First should be present.");
+        }
+    }
+
+    @Test
+    @DisplayName("같은 JVM의 다른 코드가 락 파일을 잠갔으면 StorageLockedException이다")
+    void lockFileHeldByOtherCodeInTheSameJvmIsRejected() throws IOException {
+        final Path db;
+        db = this.dir.resolve("smq.db");
+        try (FileChannel channel =
+                        FileChannel.open(Path.of(db + ".lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+                FileLock lock = channel.lock()) {
+            evaluate(lock);
+            Assertions.assertThrows(
+                    StorageLockedException.class,
+                    () -> Smq.sqlite(db).open(),
+                    "Open should throw StorageLockedException.");
         }
     }
 

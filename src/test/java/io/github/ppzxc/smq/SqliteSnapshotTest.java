@@ -204,7 +204,7 @@ class SqliteSnapshotTest {
                 "POSIX permissions should match the expected value.");
     }
 
-    private static Path symlink(final Path link, final Path target) {
+    static Path symlink(final Path link, final Path target) {
         try {
             return Files.createSymbolicLink(link, target);
         } catch (UnsupportedOperationException | IOException | SecurityException e) {

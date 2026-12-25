@@ -108,6 +108,7 @@ public final class QueueListener implements AutoCloseable {
                     return (Void) null;
                 })
                 .join();
+        clearInterruptFlag();
     }
 
     private void handleChunk(final Chunk chunk, final ChunkHandler handler) {
@@ -122,6 +123,7 @@ public final class QueueListener implements AutoCloseable {
                     return (Void) null;
                 })
                 .join();
+        clearInterruptFlag();
     }
 
     private void processAsync(final Chunk chunk, final AsyncMessageHandler handler) {
@@ -129,6 +131,7 @@ public final class QueueListener implements AutoCloseable {
         final AtomicBoolean settled;
         final long period;
         final ScheduledFuture<?> extension;
+        final CompletableFuture<@Nullable Void> settlement;
         leaseLock = new Object();
         settled = new AtomicBoolean();
         period = Math.max(1L, options.leaseDuration().toMillis() / 2L);
@@ -144,7 +147,7 @@ public final class QueueListener implements AutoCloseable {
                 period,
                 TimeUnit.MILLISECONDS);
         try {
-            CompletableFuture.supplyAsync(
+            settlement = CompletableFuture.supplyAsync(
                             () -> Objects.requireNonNull(
                                     handler.handle(chunk.messages().getFirst()), "handler completion stage"),
                             Runnable::run)
@@ -161,8 +164,9 @@ public final class QueueListener implements AutoCloseable {
                             }
                         }
                         return (Void) null;
-                    })
-                    .get();
+                    });
+            clearInterruptFlag();
+            settlement.get();
         } catch (final InterruptedException e) {
             Thread.currentThread().interrupt();
             synchronized (leaseLock) {
@@ -172,6 +176,7 @@ public final class QueueListener implements AutoCloseable {
             }
         } catch (final ExecutionException e) {
             notifyError(unwrap(e));
+            clearInterruptFlag();
         } finally {
             extension.cancel(false);
         }
@@ -189,6 +194,7 @@ public final class QueueListener implements AutoCloseable {
                     return chunk;
                 } catch (final SmqStorageException e) {
                     notifyError(e);
+                    clearInterruptFlag();
                     Thread.sleep(PULL_WAIT);
                 }
             }
@@ -227,6 +233,12 @@ public final class QueueListener implements AutoCloseable {
             }
         } catch (final SmqException | IllegalArgumentException | IllegalStateException e) {
             notifyError(e);
+        }
+    }
+
+    private static void clearInterruptFlag() {
+        if (Thread.interrupted()) {
+            LOG.log(System.Logger.Level.DEBUG, "cleared the interrupt flag that a listener callback left set");
         }
     }
 

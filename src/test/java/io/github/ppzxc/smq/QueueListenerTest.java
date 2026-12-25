@@ -9,6 +9,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -17,6 +18,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiFunction;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -836,6 +838,175 @@ class QueueListenerTest {
         }
     }
 
+    @Test
+    void interruptFlagLeftBySynchronousHandlerDoesNotStopWorker() {
+        assertAll(
+                () -> verifyInterruptFlagLeftByHandler(
+                        Smq.inMemory().open(),
+                        (queue, handle) -> queue.listen(ListenerOptions.defaults(), message -> handle.run())),
+                () -> verifyInterruptFlagLeftByHandler(
+                        Smq.sqlite(dir.resolve("sync-interrupt.db")).open(),
+                        (queue, handle) -> queue.listen(ListenerOptions.defaults(), message -> handle.run())));
+    }
+
+    @Test
+    void interruptFlagLeftByChunkHandlerDoesNotStopWorker() {
+        verifyInterruptFlagLeftByHandler(
+                Smq.inMemory().open(),
+                (queue, handle) -> queue.listenChunks(ListenerOptions.defaults(), chunk -> {
+                    handle.run();
+                    return chunk.ackAll();
+                }));
+    }
+
+    @Test
+    void interruptFlagLeftByAsyncHandlerDoesNotSettleBeforeCompletion() {
+        final Queue queue;
+        final CompletableFuture<@Nullable Void> completion;
+        final CountDownLatch firstStarted;
+        final CountDownLatch secondStarted;
+        final List<Integer> deliveryCounts;
+        final QueueListener listener;
+        final QueueCounts beforeCompletion;
+        final boolean handledNext;
+        try (Smq smq = Smq.inMemory().open()) {
+            queue = smq.declare("q", QueueOptions.defaults());
+            completion = new CompletableFuture<>();
+            firstStarted = new CountDownLatch(1);
+            secondStarted = new CountDownLatch(1);
+            deliveryCounts = new CopyOnWriteArrayList<>();
+            queue.publish(List.of(OutgoingMessage.of(new byte[] {1}), OutgoingMessage.of(new byte[] {2})));
+            listener = queue.listenAsync(ListenerOptions.defaults(), message -> {
+                deliveryCounts.add(message.deliveryCount());
+                Thread.currentThread().interrupt();
+                if (deliveryCounts.size() == 1) {
+                    firstStarted.countDown();
+                    return completion;
+                }
+                secondStarted.countDown();
+                return CompletableFuture.completedFuture(null);
+            });
+            try (listener) {
+                try {
+                    await(firstStarted);
+                    awaitNot(secondStarted, Duration.ofMillis(100));
+                    beforeCompletion = queue.counts();
+                    completion.complete(null);
+                    handledNext = awaitWithin(secondStarted, Duration.ofSeconds(5));
+                } finally {
+                    completion.complete(null);
+                }
+                listener.close();
+            }
+            assertEquals(
+                    List.of(1L, 1L, true, List.of(1, 1), 0L, 0L),
+                    List.of(
+                            beforeCompletion.leased(),
+                            beforeCompletion.ready(),
+                            handledNext,
+                            deliveryCounts,
+                            queue.counts().ready(),
+                            queue.counts().leased()),
+                    "async work must stay leased until completion, be ACKed once, and free the worker");
+        }
+    }
+
+    @Test
+    void interruptWhileWaitingForStageIsReportedAndStopsWorker() throws InterruptedException {
+        final Queue queue;
+        final CompletableFuture<@Nullable Void> completion;
+        final CompletableFuture<Thread> worker;
+        final AtomicInteger calls;
+        final List<Class<?>> errors;
+        final ListenerOptions options;
+        final QueueListener listener;
+        final boolean ended;
+        try (Smq smq = Smq.inMemory().open()) {
+            queue = smq.declare("q", QueueOptions.defaults());
+            completion = new CompletableFuture<>();
+            worker = new CompletableFuture<>();
+            calls = new AtomicInteger();
+            errors = new CopyOnWriteArrayList<>();
+            options = options(Duration.ofSeconds(30), new ListenerObserver() {
+                @Override
+                public void onError(final @NonNull Throwable error) {
+                    errors.add(error.getClass());
+                }
+            });
+            queue.publish(OutgoingMessage.of(new byte[] {1}));
+            listener = queue.listenAsync(options, message -> {
+                calls.incrementAndGet();
+                worker.complete(Thread.currentThread());
+                return completion;
+            });
+            try (listener) {
+                try {
+                    while (worker.join().getState() != Thread.State.WAITING) {
+                        Thread.sleep(Duration.ofMillis(10L));
+                    }
+                    worker.join().interrupt();
+                    ended = worker.join().join(Duration.ofSeconds(5));
+                } finally {
+                    completion.complete(null);
+                }
+                listener.close();
+            }
+            assertEquals(
+                    List.of(true, 1, List.of(InterruptedException.class), 1L, 0L),
+                    List.of(
+                            ended,
+                            calls.get(),
+                            errors,
+                            queue.counts().ready(),
+                            queue.counts().leased()),
+                    "an interrupt while waiting must NACK the message, be reported, and end the worker");
+        }
+    }
+
+    @Test
+    void interruptFlagLeftByObserverDoesNotStopRetryAfterStorageError() {
+        final Queue delegate;
+        final Queue queue;
+        final AtomicInteger pulls;
+        final List<Class<?>> errors;
+        final CountDownLatch handled;
+        final ListenerOptions options;
+        final QueueListener listener;
+        final boolean handledAfterError;
+        try (Smq smq = Smq.inMemory().open()) {
+            delegate = smq.declare("q", QueueOptions.defaults());
+            pulls = new AtomicInteger();
+            errors = new CopyOnWriteArrayList<>();
+            handled = new CountDownLatch(1);
+            queue = observingPulls(delegate, () -> {
+                if (pulls.incrementAndGet() == 1) {
+                    throw new SmqStorageException("pull failed", new IOException("disk full"));
+                }
+            });
+            options = options(Duration.ofSeconds(30), new ListenerObserver() {
+                @Override
+                public void onError(final @NonNull Throwable error) {
+                    errors.add(error.getClass());
+                    Thread.currentThread().interrupt();
+                }
+            });
+            delegate.publish(OutgoingMessage.of(new byte[] {1}));
+            listener = QueueListener.start(queue, options, message -> handled.countDown());
+            try (listener) {
+                handledAfterError = awaitWithin(handled, Duration.ofSeconds(5));
+                listener.close();
+            }
+            assertEquals(
+                    List.of(List.of(SmqStorageException.class), true, 0L, 0L),
+                    List.of(
+                            errors,
+                            handledAfterError,
+                            delegate.counts().ready(),
+                            delegate.counts().leased()),
+                    "listener must keep consuming when the observer leaves the interrupt flag set");
+        }
+    }
+
     private static Queue observingPulls(final Queue delegate, final Runnable beforePull) {
         return (Queue) Proxy.newProxyInstance(
                 Queue.class.getClassLoader(), new Class<?>[] {Queue.class}, (proxy, method, arguments) -> {
@@ -852,6 +1023,38 @@ class QueueListenerTest {
 
     private static ListenerOptions options(final Duration lease, final ListenerObserver observer) {
         return new ListenerOptions(1, 1, Duration.ZERO, lease, observer);
+    }
+
+    private static void verifyInterruptFlagLeftByHandler(
+            final Smq smq, final BiFunction<Queue, Runnable, QueueListener> start) {
+        final Queue queue;
+        final CountDownLatch handled;
+        final AtomicInteger calls;
+        final QueueListener listener;
+        final boolean handledAll;
+        try (smq) {
+            queue = smq.declare("q", QueueOptions.defaults());
+            handled = new CountDownLatch(5);
+            calls = new AtomicInteger();
+            queue.publish(Collections.nCopies(5, OutgoingMessage.of(new byte[] {1})));
+            listener = start.apply(queue, () -> {
+                calls.incrementAndGet();
+                handled.countDown();
+                Thread.currentThread().interrupt();
+            });
+            try (listener) {
+                handledAll = awaitWithin(handled, Duration.ofSeconds(5));
+                listener.close();
+            }
+            assertEquals(
+                    List.of(true, 5, 0L, 0L),
+                    List.of(
+                            handledAll,
+                            calls.get(),
+                            queue.counts().ready(),
+                            queue.counts().leased()),
+                    "worker must handle every message when the handler leaves the interrupt flag set");
+        }
     }
 
     private static void verifyAsyncConcurrency(final Smq smq) {

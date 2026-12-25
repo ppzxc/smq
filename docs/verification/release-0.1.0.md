@@ -73,16 +73,22 @@ docs/verification/check-release.sh
 
 ### benchmark
 
-`BenchmarkMain`은 스레드 하나로 세 조합을 측정한다. 인메모리의 chunk 1, SQLite의 chunk 1과 chunk 100이다. 이어서 여러 스레드가 SQLite 큐 하나를 함께 쓰는 네 조합을 측정한다. 각 조합은 1초 동안 예열한 뒤 `BENCHMARK_SECONDS` 동안 측정한다. 결과 파일에는 JDK, 운영체제, CPU 수, 파일시스템 종류가 들어간다.
+`BenchmarkMain`은 스레드 하나로 세 조합을 측정한다. 인메모리의 chunk 1, SQLite의 chunk 1과 chunk 100이다. 이어서 여러 스레드가 SQLite 큐 하나를 함께 쓰는 여섯 조합을 측정한다. 각 조합은 1초 동안 예열한 뒤 `BENCHMARK_SECONDS` 동안 측정한다. 결과 파일에는 JDK, 운영체제, CPU 수, 파일시스템 종류가 들어간다.
 
-동시 조합의 페이로드는 512바이트다. 컨슈머 스레드 4개가 최대 500개씩 꺼내 청크 전체를 ACK한다.
+동시 조합의 페이로드는 512바이트다.
 
-| 이름 | 프로듀서 스레드 | 발행 배치 크기 | 시작할 때 쌓인 메시지 |
-| --- | --- | --- | --- |
-| `sqlite-concurrent-single` | 64 | 1 | 0 |
-| `sqlite-concurrent-batch` | 8 | 100 | 0 |
-| `sqlite-concurrent-many-batches` | 64 | 100 | 0 |
-| `sqlite-concurrent-backlog` | 8 | 100 | 100,000 |
+| 이름 | 프로듀서 스레드 | 발행 배치 크기 | 시작할 때 쌓인 메시지 | 소비 방법 |
+| --- | --- | --- | --- | --- |
+| `sqlite-concurrent-single` | 64 | 1 | 0 | `pull` |
+| `sqlite-concurrent-batch` | 8 | 100 | 0 | `pull` |
+| `sqlite-concurrent-many-batches` | 64 | 100 | 0 | `pull` |
+| `sqlite-concurrent-backlog` | 8 | 100 | 100,000 | `pull` |
+| `sqlite-concurrent-listen` | 64 | 1 | 0 | `listen` |
+| `sqlite-concurrent-listen-async` | 64 | 1 | 0 | `listenAsync` |
+
+- `pull`: 컨슈머 스레드 4개가 최대 500개씩 꺼내 청크 전체를 ACK한다.
+- `listen`: 동시 처리 수는 256이다. 핸들러는 바로 반환한다.
+- `listenAsync`: 동시 처리 수는 1,000이다. 핸들러가 돌려준 `CompletionStage`는 스레드 하나가 20ms 뒤에 완료한다.
 
 IN(`inPerSecond`)은 측정 구간에 발행한 메시지 수를, OUT(`outPerSecond`)은 같은 구간에 `OK`로 정산한 메시지 수를 초당 값으로 나타낸다. 측정 구간이 끝나면 발행을 멈추고 최대 10초 동안 큐를 비운다. 아래 조건 중 하나라도 어기면 그 조합은 실패하고 프로세스는 1로 끝난다. 이유는 `failures`에 남는다.
 

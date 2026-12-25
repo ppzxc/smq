@@ -56,6 +56,12 @@ public final class Chunk {
         return messages.stream().map(Message::id).toList();
     }
 
+    List<Chunk> perMessage() {
+        return messages.stream()
+                .map(message -> new Chunk(session, queue, List.of(message), leaseDeadline, token))
+                .toList();
+    }
+
     public Settlement.Builder settle() {
         return new Settlement.Builder(this);
     }

@@ -66,7 +66,7 @@ val pitAreas = mapOf(
     ),
     "listener" to PitArea(
         setOf("io.github.ppzxc.smq.QueueListener"),
-        setOf("io.github.ppzxc.smq.QueueListenerTest"),
+        setOf("io.github.ppzxc.smq.QueueListener*Test"),
         75,
     ),
 )

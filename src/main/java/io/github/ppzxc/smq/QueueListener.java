@@ -164,13 +164,13 @@ public final class QueueListener implements AutoCloseable {
         settled = new AtomicBoolean();
         period = Math.max(1L, options.leaseDuration().toMillis() / 2L);
         extension = extensions.scheduleAtFixedRate(
-                () -> {
+                () -> Thread.startVirtualThread(() -> {
                     synchronized (leaseLock) {
                         if (!settled.get()) {
                             extend(chunk);
                         }
                     }
-                },
+                }),
                 period,
                 period,
                 TimeUnit.MILLISECONDS);

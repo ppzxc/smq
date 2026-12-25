@@ -116,6 +116,38 @@ class QueueListenerTest {
     }
 
     @Test
+    void asyncListenerExtendsALeaseWhileAnotherExtensionIsInFlight() {
+        final Queue delegate;
+        final Queue queue;
+        final CompletableFuture<@Nullable Void> completion;
+        final CountDownLatch extending;
+        final CountDownLatch release;
+        final ListenerOptions options;
+        final QueueListener listener;
+        final boolean bothExtending;
+        try (Smq smq = Smq.inMemory().open()) {
+            delegate = smq.declare("q", QueueOptions.defaults());
+            completion = new CompletableFuture<>();
+            extending = new CountDownLatch(2);
+            release = new CountDownLatch(1);
+            queue = observing(delegate, "extend", () -> {
+                extending.countDown();
+                await(release);
+            });
+            options = new ListenerOptions(2, 1, Duration.ZERO, Duration.ofMillis(200), ListenerObserver.ignoring());
+            delegate.publish(List.of(OutgoingMessage.of(new byte[] {1}), OutgoingMessage.of(new byte[] {2})));
+            listener = QueueListener.startAsync(queue, options, message -> completion);
+            try (listener) {
+                bothExtending = awaitWithin(extending, Duration.ofSeconds(4));
+                release.countDown();
+                completion.complete(null);
+                listener.close();
+            }
+            assertTrue(bothExtending, "one slow lease extension must not delay the extension of another message");
+        }
+    }
+
+    @Test
     void asyncCompletionWaitsForAnInFlightLeaseExtension() {
         final Smq smq;
         final Queue delegate;

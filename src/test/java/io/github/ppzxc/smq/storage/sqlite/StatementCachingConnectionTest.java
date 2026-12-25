@@ -54,6 +54,20 @@ class StatementCachingConnectionTest {
     }
 
     @Test
+    void statementFinalizedByFullDatabaseIsPreparedAgain() throws SQLException {
+        try (Connection raw = DriverManager.getConnection("jdbc:sqlite::memory:");
+                Connection wrapped = StatementCachingConnection.wrap(raw);
+                Statement s = raw.createStatement()) {
+            s.execute("CREATE TABLE t (b BLOB)");
+            s.execute("PRAGMA max_page_count = 1");
+            evaluate(captureThrowable(() -> insertBlob(wrapped, 200_000)));
+            s.execute("PRAGMA max_page_count = 1000000");
+            Assertions.assertEquals(
+                    1, insertBlob(wrapped, 1), "The same SQL should work again once the database has space.");
+        }
+    }
+
+    @Test
     void twoArgGeneratedKeysPrepareStatementReusesCachedStatement() throws SQLException {
         final AtomicInteger prepares;
         prepares = new AtomicInteger();
@@ -179,6 +193,13 @@ class StatementCachingConnectionTest {
                 Arguments.of(
                         new IllegalStateException("runtime"), "The target RuntimeException should escape unchanged."),
                 Arguments.of(new AssertionError("error"), "The target Error should escape unchanged."));
+    }
+
+    private static int insertBlob(final Connection connection, final int size) throws SQLException {
+        try (PreparedStatement ps = connection.prepareStatement("INSERT INTO t VALUES (?)")) {
+            ps.setBytes(1, new byte[size]);
+            return ps.executeUpdate();
+        }
     }
 
     private static void closeTwoCachedStatements(final AtomicInteger closes, final AtomicInteger failures)

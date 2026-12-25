@@ -11,6 +11,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.jspecify.annotations.Nullable;
 
 final class SqliteStorageTestFixtures {
 
@@ -50,7 +51,7 @@ final class SqliteStorageTestFixtures {
         });
     }
 
-    private static boolean isMessageInsert(final Method method, final Object[] args) {
+    private static boolean isMessageInsert(final Method method, final @Nullable Object @Nullable ... args) {
         return "prepareStatement".equals(method.getName())
                 && args != null
                 && args[0] instanceof String sql

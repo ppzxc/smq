@@ -57,7 +57,7 @@ final class StatementCachingConnection {
             final Connection connection,
             final Map<String, PreparedStatement> cache,
             final Method method,
-            final Object[] args)
+            final Object... args)
             throws SQLException, IllegalAccessException, InvocationTargetException {
         final boolean plain;
         final boolean withKeys;
@@ -70,13 +70,21 @@ final class StatementCachingConnection {
         }
         key = (plain ? "" : args[1] + ":") + args[0];
         statement = cache.get(key);
-        if (statement == null) {
+        if (statement == null || !reusable(statement)) {
             statement = (PreparedStatement) invokeTarget(connection, method, args);
             cache.put(key, statement);
-        } else {
-            statement.clearParameters();
         }
         return retained(statement);
+    }
+
+    private static boolean reusable(final PreparedStatement statement) throws SQLException {
+        try {
+            statement.clearParameters();
+            return true;
+        } catch (SQLException e) {
+            statement.close();
+            return false;
+        }
     }
 
     private static PreparedStatement retained(final PreparedStatement statement) {
@@ -84,7 +92,7 @@ final class StatementCachingConnection {
                 PreparedStatement.class.getClassLoader(),
                 new Class<?>[] {PreparedStatement.class},
                 (proxy, method, args) -> {
-                    if (method.getName().equals("close")) {
+                    if ("close".equals(method.getName())) {
                         return null;
                     }
                     try {
@@ -108,7 +116,7 @@ final class StatementCachingConnection {
         cache.clear();
     }
 
-    private static Object invokeTarget(final Object target, final Method method, final Object[] args)
+    private static Object invokeTarget(final Object target, final Method method, final Object... args)
             throws IllegalAccessException, InvocationTargetException {
         return method.invoke(target, args);
     }

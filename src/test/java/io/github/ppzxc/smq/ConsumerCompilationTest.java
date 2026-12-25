@@ -14,6 +14,7 @@ import javax.tools.JavaCompiler;
 import javax.tools.ToolProvider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.sqlite.JDBC;
 
 class ConsumerCompilationTest {
     @TempDir
@@ -56,7 +57,7 @@ class ConsumerCompilationTest {
         Files.createDirectories(classes);
         Files.writeString(moduleDir.resolve("module-info.java"), "module consumer { requires io.github.ppzxc.smq; }");
         writeConsumer(sourceDir);
-        modulePath = joinClasspath(codeSource(Smq.class), codeSource(org.sqlite.JDBC.class), consumerApiClasspath());
+        modulePath = joinClasspath(codeSource(Smq.class), codeSource(JDBC.class), consumerApiClasspath());
         result = compile(List.of(
                 "--release",
                 "25",
@@ -96,8 +97,12 @@ class ConsumerCompilationTest {
         final StringBuilder result;
         result = new StringBuilder();
         for (final String entry : entries) {
-            if (entry.isEmpty()) continue;
-            if (result.length() > 0) result.append(File.pathSeparator);
+            if (entry.isEmpty()) {
+                continue;
+            }
+            if (result.length() > 0) {
+                result.append(File.pathSeparator);
+            }
             result.append(entry);
         }
         return result.toString();

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.Message;
 import io.github.ppzxc.smq.MessageId;
 import io.github.ppzxc.smq.Outcome;
@@ -20,6 +21,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -55,8 +57,7 @@ class StorageConservationPropertiesTest {
             storage.declare("q", QueueOptions.defaults());
             storage.publish(
                     "q",
-                    java.util.Collections.nCopies(
-                            batchSize, new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of())),
+                    Collections.nCopies(batchSize, new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of())),
                     InstantSource.fixed(START));
             pulled = storage.pull("q", pullLimit, LEASE, InstantSource.fixed(START));
             assertEquals(Math.min(batchSize, pullLimit), pulled.messages().size(), "Pull limit must bound each chunk.");
@@ -80,8 +81,7 @@ class StorageConservationPropertiesTest {
         final Path directory;
         directory = Files.createTempDirectory("smq-jqwik-");
         try {
-            executeCommands(
-                    StorageFactory.sqliteNew(io.github.ppzxc.smq.Durability.PROCESS_CRASH), directory, commands);
+            executeCommands(StorageFactory.sqliteNew(Durability.PROCESS_CRASH), directory, commands);
         } finally {
             deleteDirectoryContents(directory);
         }
@@ -141,7 +141,7 @@ class StorageConservationPropertiesTest {
         delay = command.kind() == Kind.PUBLISH_DELAYED ? Duration.ofSeconds(1L) : Duration.ZERO;
         return storage.publish(
                 "q",
-                java.util.Collections.nCopies(
+                Collections.nCopies(
                         command.amount(), new OutgoingMessage(Payload.copyOf(new byte[] {1}), Map.of(), delay)),
                 InstantSource.fixed(now));
     }

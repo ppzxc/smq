@@ -28,10 +28,10 @@ public interface Queue {
     }
 
     default QueueListener listenChunks(final ListenerOptions options, final ChunkHandler handler) {
-        return QueueListener.start(this, options, handler);
+        return QueueListener.startChunks(this, options, handler);
     }
 
     default QueueListener listenAsync(final ListenerOptions options, final AsyncMessageHandler handler) {
-        return QueueListener.start(this, options, handler);
+        return QueueListener.startAsync(this, options, handler);
     }
 }

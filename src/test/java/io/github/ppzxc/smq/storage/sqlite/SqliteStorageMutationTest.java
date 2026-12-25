@@ -474,7 +474,7 @@ class SqliteStorageMutationTest {
     }
 
     private static @Nullable Object handleReversePrepareCall(
-            final Connection real, final Method m, final @Nullable Object[] a) throws SQLException {
+            final Connection real, final Method m, final @Nullable Object @Nullable ... a) throws SQLException {
         final Object result;
         final PreparedStatement ps;
         result = invoke(m, real, a);
@@ -518,8 +518,8 @@ class SqliteStorageMutationTest {
         });
     }
 
-    private static @Nullable Object invoke(final Method method, final Object target, final @Nullable Object[] args)
-            throws SQLException {
+    private static @Nullable Object invoke(
+            final Method method, final Object target, final @Nullable Object @Nullable ... args) throws SQLException {
         try {
             return method.invoke(target, args);
         } catch (IllegalAccessException e) {

@@ -11,14 +11,14 @@ final class SqliteSchema {
 
     static final int APPLICATION_ID = 0x534D5131;
 
+    private final int targetVersion;
+
+    private final Map<Integer, UpgradeStep> upgrades;
+
     @FunctionalInterface
     interface UpgradeStep {
         void apply(Connection connection) throws SQLException;
     }
-
-    private final int targetVersion;
-
-    private final Map<Integer, UpgradeStep> upgrades;
 
     SqliteSchema(final int targetVersion, final Map<Integer, UpgradeStep> upgrades) {
         this.targetVersion = targetVersion;

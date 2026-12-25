@@ -7,8 +7,11 @@ import static io.github.ppzxc.smq.TypeCasts.requireType;
 import static java.util.Objects.requireNonNull;
 
 import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -114,6 +117,22 @@ class SqliteSingleProcessLockTest {
     }
 
     @Test
+    @DisplayName("같은 JVM의 다른 코드가 락 파일을 잠갔으면 StorageLockedException이다")
+    void lockFileHeldByOtherCodeInTheSameJvmIsRejected() throws IOException {
+        final Path db;
+        db = this.dir.resolve("smq.db");
+        try (FileChannel channel =
+                        FileChannel.open(Path.of(db + ".lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+                FileLock lock = channel.lock()) {
+            evaluate(lock);
+            Assertions.assertThrows(
+                    StorageLockedException.class,
+                    () -> Smq.sqlite(db).open(),
+                    "Open should throw StorageLockedException.");
+        }
+    }
+
+    @Test
     @DisplayName("닫고 나면 락 파일이 남아 있어도 다시 열 수 있다 — check 1")
     void afterClosingEvenIfTheLockFileRemainsItCanBeOpenedAgainCheck1() {
         final Path db;
@@ -123,7 +142,7 @@ class SqliteSingleProcessLockTest {
         }
         evaluate(Files.exists(Path.of(db + ".lock")));
         try (Smq secondResource = Smq.sqlite(db).open()) {
-            evaluate(secondResource != null);
+            evaluate(secondResource);
         }
     }
 
@@ -134,12 +153,12 @@ class SqliteSingleProcessLockTest {
         final boolean assertionValue2Argument1;
         db = this.dir.resolve("smq.db");
         try (Smq firstResource = Smq.sqlite(db).open()) {
-            evaluate(firstResource != null);
+            evaluate(firstResource);
         }
         assertionValue2Argument1 = Files.exists(Path.of(db + ".lock"));
         Assertions.assertTrue(assertionValue2Argument1, "Of should exist.");
         try (Smq secondResource = Smq.sqlite(db).open()) {
-            evaluate(secondResource != null);
+            evaluate(secondResource);
         }
     }
 
@@ -149,7 +168,7 @@ class SqliteSingleProcessLockTest {
         final Path db;
         db = this.dir.resolve("smq.db");
         try (Smq firstResource = Smq.sqlite(db).open()) {
-            evaluate(firstResource != null);
+            evaluate(firstResource);
         }
         evaluate(Files.exists(Path.of(db + ".lock")));
         try (Smq second = Smq.sqlite(db).open()) {
@@ -186,7 +205,7 @@ class SqliteSingleProcessLockTest {
         final Path db;
         db = this.dir.resolve("smq.db");
         try (Smq smqResource = Smq.sqlite(db).open()) {
-            evaluate(smqResource != null);
+            evaluate(smqResource);
         }
         try (Connection external = DriverManager.getConnection("jdbc:sqlite:" + db);
                 Statement s = external.createStatement()) {
@@ -210,7 +229,7 @@ class SqliteSingleProcessLockTest {
         final Path db;
         db = this.dir.resolve("smq.db");
         try (Smq smqResource = Smq.sqlite(db).open()) {
-            evaluate(smqResource != null);
+            evaluate(smqResource);
         }
         try (Connection external = DriverManager.getConnection("jdbc:sqlite:" + db);
                 Statement s = external.createStatement()) {
@@ -323,7 +342,7 @@ class SqliteSingleProcessLockTest {
         final Path foreign;
         newer = this.dir.resolve("newer.db");
         try (Smq smqResource = Smq.sqlite(newer).open()) {
-            evaluate(smqResource != null);
+            evaluate(smqResource);
         }
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + newer);
                 Statement s = c.createStatement()) {

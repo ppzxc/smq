@@ -6,13 +6,60 @@ import java.time.format.DateTimeParseException
 object PolicyVerifier {
     private const val MAX_REVIEW_YEARS = 1L
     private val PMD_RULE = Regex("PMD\\.[A-Za-z][A-Za-z0-9]*")
-    private val ALLOWED_POLICY_KEYS = setOf(
-        "config/pmd/all.xml" to "PMD.CommentDefaultAccessModifier:exclude",
-        "config/pmd/all.xml" to "PMD.PrematureDeclaration:exclude",
-        "config/pmd/all.xml" to "PMD.LoosePackageCoupling:exclude",
-        "config/pmd/all.xml" to "PMD.CommentRequired:exclude",
-        "config/qodana/qodana.yaml" to "Qodana.All:build-logic/build/generated-sources",
-    )
+    private val ALLOWED_POLICY_KEYS = buildSet {
+        listOf(
+            "AtLeastOneConstructor",
+            "AvoidFieldNameMatchingMethodName",
+            "AvoidInstantiatingObjectsInLoops",
+            "AvoidLiteralsInIfCondition",
+            "AvoidSynchronizedStatement",
+            "AvoidUsingVolatile",
+            "CommentDefaultAccessModifier",
+            "CommentRequired",
+            "ControlFlowInTest",
+            "CouplingBetweenObjects",
+            "DataClass",
+            "DoNotUseThreads",
+            "ExcessiveImports",
+            "GodClass",
+            "LawOfDemeter",
+            "LongVariable",
+            "LoosePackageCoupling",
+            "NullAssignment",
+            "OnlyOneReturn",
+            "PrematureDeclaration",
+            "ShortClassName",
+            "ShortMethodName",
+            "ShortVariable",
+            "TooManyMethods",
+            "UncommentedEmptyConstructor",
+            "UncommentedEmptyMethodBody",
+            "UseConcurrentHashMap",
+            "UseProperClassLoader",
+            "VariableDeclarationUsageDistance",
+        ).forEach { add("config/pmd/all.xml" to "PMD.$it:exclude") }
+        listOf(
+            "AvoidDuplicateLiterals",
+            "TooManyStaticImports",
+            "UseExplicitTypes",
+        ).forEach { add("config/pmd/test.xml" to "PMD.$it:exclude") }
+        listOf(
+            "AddNullMarkedToClass",
+            "BooleanParameter",
+            "CanIgnoreReturnValueSuggester",
+            "ImmutableMemberCollection",
+            "InitializeInline",
+            "Java8ApiChecker",
+            "MissingJavadoc",
+            "UnnecessaryFinal",
+            "Var",
+            "VarWithPrimitive",
+            "YodaCondition",
+        ).forEach { add("config/errorprone/checks.cfg" to "ErrorProne.$it:OFF") }
+        add("config/errorprone/test.cfg" to "ErrorProne.SystemExitOutsideMain:OFF")
+        add("config/errorprone/test.cfg" to "ErrorProne.SystemOut:OFF")
+        add("config/qodana/qodana.yaml" to "Qodana.All:build-logic/build/generated-sources")
+    }
 
     fun verify(
         registry: Registry,

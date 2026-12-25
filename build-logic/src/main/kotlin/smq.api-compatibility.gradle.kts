@@ -63,21 +63,22 @@ class SourceIncompatibleRule : AbstractRecordingSeenMembers() {
 }
 
 val apiBaselineVersion = providers.gradleProperty("apiBaselineVersion").orElse("0.0.1").get()
-val apiBaselineJar = layout.buildDirectory.file("api-baseline/smq-$apiBaselineVersion.jar")
+val releasedBaselineJar = layout.buildDirectory.file("api-baseline/smq-$apiBaselineVersion.jar")
 val downloadApiBaseline = tasks.register("downloadApiBaseline") {
-    outputs.file(apiBaselineJar)
+    outputs.file(releasedBaselineJar)
     doLast {
-        val target = apiBaselineJar.get().asFile
+        val target = releasedBaselineJar.get().asFile
         target.parentFile.mkdirs()
         uri("https://repo.maven.apache.org/maven2/io/github/ppzxc/smq/$apiBaselineVersion/smq-$apiBaselineVersion.jar")
             .toURL().openStream().use { input -> target.outputStream().use(input::copyTo) }
     }
 }
 
+val apiBaseline = files(providers.gradleProperty("apiBaselineJar").orNull ?: downloadApiBaseline)
+
 tasks.register<JapicmpTask>("apiCompatibility") {
-    dependsOn(downloadApiBaseline)
-    oldClasspath.from(apiBaselineJar)
-    oldArchives.from(apiBaselineJar)
+    oldClasspath.from(apiBaseline)
+    oldArchives.from(apiBaseline)
     newClasspath.from(tasks.jar)
     newArchives.from(tasks.jar)
     addIncludeFilter(PublicApiClassFilter::class.java)

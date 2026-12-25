@@ -7,10 +7,10 @@ import io.github.ppzxc.smq.testing.ConcurrentDeliveryResult;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentHashMap.KeySetView;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -20,6 +20,7 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,7 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
         try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
             final Future<Chunk> future;
             future = executor.submit(() -> q.pull(1, Duration.ofSeconds(Long.MAX_VALUE)));
-            Thread.sleep(100L);
+            Thread.sleep(Duration.ofMillis(100L));
             Assertions.assertFalse(future.isDone(), "Future should not be complete.");
             q.publish(msg("wake"));
             future.get(5L, TimeUnit.SECONDS);
@@ -52,7 +53,7 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
         try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
             final Future<Chunk> future;
             future = executor.submit(() -> q.pull(1, Duration.ofSeconds(Long.MAX_VALUE)));
-            Thread.sleep(100L);
+            Thread.sleep(Duration.ofMillis(100L));
             q.publish(msg("wake"));
             Assertions.assertEquals(
                     "wake",
@@ -70,7 +71,7 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
         q = this.open().declare("q", QueueOptions.defaults());
         publisher = Thread.ofPlatform().start(() -> {
             try {
-                Thread.sleep(100L);
+                Thread.sleep(Duration.ofMillis(100L));
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
             }
@@ -114,7 +115,7 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
         final int perProducer;
         final int consumers;
         final int total;
-        final KeySetView<String, Boolean> seen;
+        final Set<String> seen;
         final AtomicInteger duplicates;
         final AtomicInteger delivered;
         final List<ThrowingRunnable> tasks;
@@ -140,7 +141,7 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
     private static ThrowingRunnable concurrentConsumerTask(
             final Queue queue,
             final int total,
-            final KeySetView<String, Boolean> seen,
+            final Set<String> seen,
             final AtomicInteger duplicates,
             final AtomicInteger delivered) {
         return () -> {
@@ -151,10 +152,7 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
     }
 
     private static void consumeConcurrentChunk(
-            final Queue queue,
-            final KeySetView<String, Boolean> seen,
-            final AtomicInteger duplicates,
-            final AtomicInteger delivered)
+            final Queue queue, final Set<String> seen, final AtomicInteger duplicates, final AtomicInteger delivered)
             throws InterruptedException {
         final Chunk chunk;
         chunk = queue.pull(7, Duration.ofMillis(200L));
@@ -165,8 +163,7 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
         }
     }
 
-    private static void recordSeenMessages(
-            final Chunk chunk, final KeySetView<String, Boolean> seen, final AtomicInteger duplicates) {
+    private static void recordSeenMessages(final Chunk chunk, final Set<String> seen, final AtomicInteger duplicates) {
         for (final Message m : chunk.messages()) {
             if (!seen.add(text(m))) {
                 duplicates.incrementAndGet();
@@ -199,7 +196,7 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
                 final Future<Chunk> waiting;
                 final Chunk received;
                 waiting = executor.submit(() -> dead.pull(1, Duration.ofSeconds(5L)));
-                Thread.sleep(1050L);
+                Thread.sleep(Duration.ofMillis(1050L));
                 q.pull(1, Duration.ZERO);
                 received = waiting.get(150L, TimeUnit.MILLISECONDS);
                 Assertions.assertEquals(
@@ -311,7 +308,7 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
             detail = "round " + round + " pullers=" + describe(chunks) + " counts=" + counts;
             delivered = chunks.stream().flatMap(c -> c.messages().stream()).toList();
             ids = delivered.stream().map(Message::id).toList();
-            check(failures, ids.size() == new java.util.HashSet<>(ids).size(), "이중 리스 " + detail);
+            check(failures, ids.size() == new HashSet<>(ids).size(), "이중 리스 " + detail);
             check(failures, delivered.stream().allMatch(m -> m.deliveryCount() == 1), "전달 횟수가 1이 아니다 " + detail);
             check(failures, ids.size() == counts.leased(), "리스 중 수가 꺼낸 수와 다르다 " + detail);
             check(failures, 6L == counts.ready() + counts.leased(), "메시지 유실 " + detail);
@@ -332,7 +329,7 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
                         "남은 메시지의 전달 횟수가 1이 아니다 " + detail);
                 all = new ArrayList<>(ids);
                 rest.messages().forEach(m -> all.add(m.id()));
-                check(failures, 6 == new java.util.HashSet<>(all).size(), "남은 메시지가 앞서 꺼낸 것과 겹친다 " + detail);
+                check(failures, 6 == new HashSet<>(all).size(), "남은 메시지가 앞서 꺼낸 것과 겹친다 " + detail);
             }
         }
         return new ConcurrentPullResult(roundsWithEmptyChunk, List.copyOf(failures));
@@ -496,13 +493,13 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
 
     static void runConcurrently(final List<ThrowingRunnable> tasks) throws InterruptedException {
         final CountDownLatch start;
-        final List<FutureTask<Void>> running;
+        final List<FutureTask<@Nullable Void>> running;
         final List<Thread> threads;
         start = new CountDownLatch(1);
         running = new ArrayList<>();
         threads = new ArrayList<>();
         for (final ThrowingRunnable task : tasks) {
-            final FutureTask<Void> future;
+            final FutureTask<@Nullable Void> future;
             future = new FutureTask<>(() -> {
                 start.await();
                 task.run();
@@ -516,7 +513,7 @@ abstract class SmqConformanceConcurrencyTest extends SmqConformanceFixture {
             t.join(30_000L);
             Assertions.assertFalse(t.isAlive(), "Thread should not be alive.");
         }
-        for (final FutureTask<Void> future : running) {
+        for (final FutureTask<@Nullable Void> future : running) {
             try {
                 future.get();
             } catch (ExecutionException expected) {

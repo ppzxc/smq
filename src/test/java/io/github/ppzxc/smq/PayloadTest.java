@@ -90,13 +90,13 @@ class PayloadTest {
     }
 
     @Test
-    void toStringShowsSizeOnly() {
+    void stringFormShowsSizeOnly() {
         assertEquals(
                 "Payload[size=3]", Payload.copyOf(new byte[] {11, 22, 33}).toString(), "String should contain size.");
     }
 
     @Test
-    void toStringDoesNotExposePayloadBytes() {
+    void stringFormDoesNotExposePayloadBytes() {
         final String rendered;
         rendered = Payload.copyOf(new byte[] {11, 22, 33}).toString();
         assertFalse(

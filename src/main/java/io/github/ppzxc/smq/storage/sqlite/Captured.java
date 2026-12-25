@@ -48,7 +48,7 @@ record Captured<T>(@Nullable T value, @Nullable Throwable failure) {
 
     static void rethrowUnchecked(final Throwable failure) {
         if (failure instanceof RuntimeException || failure instanceof Error) {
-            final ForkJoinTask<Void> task;
+            final ForkJoinTask<@Nullable Void> task;
             task = new RethrowTask();
             task.completeExceptionally(failure);
             task.join();
@@ -56,7 +56,7 @@ record Captured<T>(@Nullable T value, @Nullable Throwable failure) {
         throw new SmqStorageException("sqlite operation failed", failure);
     }
 
-    private static final class RethrowTask extends ForkJoinTask<Void> {
+    private static final class RethrowTask extends ForkJoinTask<@Nullable Void> {
 
         @Serial
         private static final long serialVersionUID = 1L;
@@ -67,10 +67,10 @@ record Captured<T>(@Nullable T value, @Nullable Throwable failure) {
         }
 
         @Override
-        public void setRawResult(final Void value) {}
+        protected void setRawResult(final @Nullable Void value) {}
 
         @Override
-        public Void getRawResult() {
+        public @Nullable Void getRawResult() {
             return null;
         }
     }

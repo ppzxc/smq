@@ -45,9 +45,9 @@ class SchemaV1SampleTest {
 
     private static Stream<Arguments> sampleQueueOptions() {
         return Stream.of(
-                Arguments.of(new Object[] {"v1-dead", QueueOptions.defaults()}),
-                Arguments.of(new Object[] {"v1-orders", QueueOptions.defaults().maxDeliveries(3, "v1-dead")}),
-                Arguments.of(new Object[] {"v1-serial", QueueOptions.defaults().singleActiveConsumer(true)}));
+                Arguments.of("v1-dead", QueueOptions.defaults()),
+                Arguments.of("v1-orders", QueueOptions.defaults().maxDeliveries(3, "v1-dead")),
+                Arguments.of("v1-serial", QueueOptions.defaults().singleActiveConsumer(true)));
     }
 
     @ParameterizedTest

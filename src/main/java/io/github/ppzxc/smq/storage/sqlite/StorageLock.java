@@ -6,18 +6,25 @@ import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.channels.OverlappingFileLockException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import org.jspecify.annotations.Nullable;
 
 final class StorageLock implements AutoCloseable {
 
     private static final System.Logger LOG = System.getLogger(StorageLock.class.getName());
+    private static final ConcurrentMap<Path, StorageLock> HELD = new ConcurrentHashMap<>();
+    private static final Object ACQUIRING = new Object();
 
+    private final Path key;
     private final FileChannel channel;
     private final FileLock lock;
 
-    private StorageLock(final FileChannel channel, final FileLock lock) {
+    private StorageLock(final Path key, final FileChannel channel, final FileLock lock) {
+        this.key = key;
         this.channel = channel;
         this.lock = lock;
     }
@@ -27,10 +34,29 @@ final class StorageLock implements AutoCloseable {
     }
 
     static StorageLock acquire(final Path db) {
-        final FileChannel channel;
         final Path lockPath;
         lockPath = lockPathOf(db);
+        synchronized (ACQUIRING) {
+            final StorageLock acquired;
+            if (isHeld(lockPath)) {
+                throw locked(db, lockPath, null);
+            }
+            acquired = lock(db, lockPath);
+            HELD.put(acquired.key, acquired);
+            return acquired;
+        }
+    }
 
+    private static boolean isHeld(final Path lockPath) {
+        try {
+            return Files.exists(lockPath) && HELD.containsKey(lockPath.toRealPath());
+        } catch (IOException e) {
+            throw new SmqStorageException("cannot open lock file " + lockPath, e);
+        }
+    }
+
+    private static StorageLock lock(final Path db, final Path lockPath) {
+        final FileChannel channel;
         try {
             channel = FileChannel.open(lockPath, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
         } catch (IOException e) {
@@ -43,7 +69,7 @@ final class StorageLock implements AutoCloseable {
                 closeQuietly(channel);
                 throw locked(db, lockPath, null);
             }
-            return new StorageLock(channel, lock);
+            return new StorageLock(lockPath.toRealPath(), channel, lock);
         } catch (OverlappingFileLockException e) {
             closeQuietly(channel);
             throw locked(db, lockPath, e);
@@ -63,11 +89,14 @@ final class StorageLock implements AutoCloseable {
     @Override
     public void close() {
         try {
-            lock.release();
+            if (lock.isValid()) {
+                lock.release();
+            }
         } catch (IOException e) {
             LOG.log(System.Logger.Level.WARNING, "failed to release storage lock", e);
         }
         closeQuietly(channel);
+        HELD.remove(key, this);
     }
 
     private static void closeQuietly(final FileChannel c) {

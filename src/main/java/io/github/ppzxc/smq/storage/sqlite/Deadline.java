@@ -1,36 +1,35 @@
 package io.github.ppzxc.smq.storage.sqlite;
 
+import java.io.Serial;
 import java.time.Duration;
 
 final class Deadline {
 
     static final Deadline NONE = new Deadline(0, 0, false);
 
+    static final Duration DEFAULT_LOCK_WAIT_FLOOR = Duration.ofMillis(100);
+
+    private final long nanos;
+    private final long floorNanos;
+    private final boolean bounded;
+
     static final class Expired extends RuntimeException {
+        @Serial
+        private static final long serialVersionUID = -150000089629222547L;
+
         Expired() {
             super(null, null, false, false);
         }
     }
 
     static final class Interrupted extends RuntimeException {
-        private final InterruptedException cause;
+        @Serial
+        private static final long serialVersionUID = -2921287259853841233L;
 
         Interrupted(final InterruptedException cause) {
             super(cause);
-            this.cause = cause;
-        }
-
-        @Override
-        public synchronized InterruptedException getCause() {
-            return cause;
         }
     }
-
-    static final Duration DEFAULT_LOCK_WAIT_FLOOR = Duration.ofMillis(100);
-
-    private final long nanos;
-    private final long floorNanos;
-    private final boolean bounded;
 
     private Deadline(final long nanos, final long floorNanos, final boolean bounded) {
         this.nanos = nanos;

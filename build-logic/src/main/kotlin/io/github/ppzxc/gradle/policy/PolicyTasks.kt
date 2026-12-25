@@ -113,15 +113,11 @@ abstract class GeneratePolicyRuleSets : DefaultTask() {
 
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
-    abstract val must: RegularFileProperty
+    abstract val ruleSet: RegularFileProperty
 
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
-    abstract val should: RegularFileProperty
-
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.NONE)
-    abstract val all: RegularFileProperty
+    abstract val testRuleSet: RegularFileProperty
 
     @get:Input
     abstract val sourceSets: ListProperty<String>
@@ -133,32 +129,31 @@ abstract class GeneratePolicyRuleSets : DefaultTask() {
     fun generate() {
         val scoped = PolicyRegistryParser.parse(registry.get().asFile).scoped
         val dir = outputDir.get().asFile.apply { mkdirs() }
-        val bases = mapOf("must" to must, "should" to should, "all" to all)
-            .mapValues { (_, base) -> base.get().asFile.absolutePath }
-        val loader = RuleSetLoader().warnDeprecated(false)
-        val activeRules = bases.mapValues { (_, ref) ->
-            loader.loadFromResource(ref).rules.map { it.name }.toSet()
-        }
+        val ref = ruleSet.get().asFile.absolutePath
+        val activeRules = RuleSetLoader().warnDeprecated(false).loadFromResource(ref).rules.map { it.name }.toSet()
+        val testScan = ConfigSuppressionScanner.scan(mapOf("test.xml" to testRuleSet.get().asFile), LocalDate.now())
+        if (testScan.problems.isNotEmpty()) throw GradleException(testScan.problems.joinToString("\n"))
+        val testExcludes = testScan.found.map { it.rule.removeSuffix(":exclude") }
         for (sourceSet in sourceSets.get()) {
-            val scopedRules = scoped.filter { it.sourceSet == sourceSet && it.approval.rule.startsWith("PMD.") }
-                .map { it.approval.rule.removePrefix("PMD.") }
-            for ((kind, ref) in bases) {
-                val excludes = scopedRules.filter { it in activeRules.getValue(kind) }
-                    .joinToString("") { "        <exclude name=\"$it\" />\n" }
-                java.io.File(dir, "$sourceSet-$kind.xml").writeText(
-                    """
-                    |<?xml version="1.0"?>
-                    |<ruleset name="$sourceSet $kind" xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
-                    |         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-                    |         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
-                    |    <description>Generated from config/policy/policy-exceptions.xml. Do not edit.</description>
-                    |    <rule ref="$ref">
-                    |$excludes    </rule>
-                    |</ruleset>
-                    |
-                    """.trimMargin(),
-                )
-            }
+            val policyExcludes = if (sourceSet == TEST_SOURCE_SET) testExcludes else emptyList()
+            val excludes = (scoped.filter { it.sourceSet == sourceSet }.map { it.approval.rule } + policyExcludes)
+                .map { it.removePrefix("PMD.") }
+                .distinct()
+                .filter { it in activeRules }
+                .joinToString("") { "        <exclude name=\"$it\" />\n" }
+            java.io.File(dir, "$sourceSet.xml").writeText(
+                """
+                |<?xml version="1.0"?>
+                |<ruleset name="$sourceSet" xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+                |         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                |         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+                |    <description>Generated from config/policy/policy-exceptions.xml. Do not edit.</description>
+                |    <rule ref="$ref">
+                |$excludes    </rule>
+                |</ruleset>
+                |
+                """.trimMargin(),
+            )
         }
     }
 }

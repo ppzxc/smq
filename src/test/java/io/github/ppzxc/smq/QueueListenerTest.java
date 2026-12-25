@@ -887,11 +887,15 @@ class QueueListenerTest {
                 return CompletableFuture.completedFuture(null);
             });
             try (listener) {
-                await(firstStarted);
-                awaitNot(secondStarted, Duration.ofMillis(100));
-                beforeCompletion = queue.counts();
-                completion.complete(null);
-                handledNext = awaitWithin(secondStarted, Duration.ofSeconds(5));
+                try {
+                    await(firstStarted);
+                    awaitNot(secondStarted, Duration.ofMillis(100));
+                    beforeCompletion = queue.counts();
+                    completion.complete(null);
+                    handledNext = awaitWithin(secondStarted, Duration.ofSeconds(5));
+                } finally {
+                    completion.complete(null);
+                }
                 listener.close();
             }
             assertEquals(
@@ -936,12 +940,15 @@ class QueueListenerTest {
                 return completion;
             });
             try (listener) {
-                while (worker.join().getState() != Thread.State.WAITING) {
-                    Thread.sleep(Duration.ofMillis(10L));
+                try {
+                    while (worker.join().getState() != Thread.State.WAITING) {
+                        Thread.sleep(Duration.ofMillis(10L));
+                    }
+                    worker.join().interrupt();
+                    ended = worker.join().join(Duration.ofSeconds(5));
+                } finally {
+                    completion.complete(null);
                 }
-                worker.join().interrupt();
-                ended = worker.join().join(Duration.ofSeconds(5));
-                completion.complete(null);
                 listener.close();
             }
             assertEquals(

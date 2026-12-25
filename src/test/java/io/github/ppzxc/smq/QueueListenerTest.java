@@ -312,6 +312,45 @@ class QueueListenerTest {
     }
 
     @Test
+    void extensionMissedDuringASlowOneRunsWithoutWaitingForTheNextPeriod() throws InterruptedException {
+        final Queue delegate;
+        final Queue queue;
+        final CompletableFuture<@Nullable Void> completion;
+        final CountDownLatch first;
+        final CountDownLatch second;
+        final CountDownLatch releaseFirst;
+        final QueueListener listener;
+        final boolean caughtUp;
+        try (Smq smq = Smq.inMemory().open()) {
+            delegate = smq.declare("q", QueueOptions.defaults());
+            completion = new CompletableFuture<>();
+            first = new CountDownLatch(1);
+            second = new CountDownLatch(2);
+            releaseFirst = new CountDownLatch(1);
+            queue = observing(delegate, "extend", () -> {
+                first.countDown();
+                second.countDown();
+                await(releaseFirst);
+            });
+            delegate.publish(OutgoingMessage.of(new byte[] {1}));
+            listener = QueueListener.startAsync(
+                    queue, options(Duration.ofSeconds(4L), ListenerObserver.ignoring()), message -> completion);
+            try (listener) {
+                await(first);
+                Thread.sleep(Duration.ofMillis(2200L));
+                releaseFirst.countDown();
+                caughtUp = awaitWithin(second, Duration.ofSeconds(1L));
+                completion.complete(null);
+                listener.close();
+            } finally {
+                releaseFirst.countDown();
+                completion.complete(null);
+            }
+            assertTrue(caughtUp, "extensions a whole lease apart leave no margin before the lease expires");
+        }
+    }
+
+    @Test
     void slowLeaseExtensionsDoNotPileUpBeforeSettlement() throws InterruptedException {
         final Queue delegate;
         final Queue queue;
@@ -344,7 +383,7 @@ class QueueListenerTest {
                 releaseExtension.countDown();
             }
             assertTrue(
-                    extensions.get() <= 2,
+                    extensions.get() <= 3,
                     () -> extensions.get() + " extensions ran although one was in progress all the time");
         }
     }

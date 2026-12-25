@@ -11,6 +11,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -26,6 +27,7 @@ public final class QueueListener implements AutoCloseable {
     private static final System.Logger LOG = System.getLogger(QueueListener.class.getName());
     private static final Duration PULL_WAIT = Duration.ofMillis(250);
     private static final int SHARED_PULL_MAX = 100;
+    private static final int RUNNING_AND_NEXT = 2;
 
     private final Queue queue;
     private final ListenerOptions options;
@@ -160,17 +162,17 @@ public final class QueueListener implements AutoCloseable {
     private void processAsync(final Chunk chunk, final AsyncMessageHandler handler) {
         final Object leaseLock;
         final AtomicBoolean settled;
-        final AtomicBoolean extending;
+        final Semaphore extending;
         final long period;
         final ScheduledFuture<?> extension;
         final CompletableFuture<?> stage;
         leaseLock = new Object();
         settled = new AtomicBoolean();
-        extending = new AtomicBoolean();
+        extending = new Semaphore(RUNNING_AND_NEXT);
         period = Math.max(1L, options.leaseDuration().toMillis() / 2L);
         extension = extensions.scheduleAtFixedRate(
                 () -> {
-                    if (extending.compareAndSet(false, true)) {
+                    if (extending.tryAcquire()) {
                         Thread.startVirtualThread(() -> {
                             try {
                                 synchronized (leaseLock) {
@@ -179,7 +181,7 @@ public final class QueueListener implements AutoCloseable {
                                     }
                                 }
                             } finally {
-                                extending.set(false);
+                                extending.release();
                             }
                         });
                     }

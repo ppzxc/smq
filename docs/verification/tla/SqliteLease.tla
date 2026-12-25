@@ -3,8 +3,9 @@
 (* Model of the SQLite storage's stored-state lease protocol (ADR-0019,    *)
 (* ADR-0018). One source queue "src" with a dead letter queue "dlq".       *)
 (*                                                                         *)
-(* Each action is one write transaction of SqliteStorage. They are atomic  *)
-(* because smq has one JVM, one connection and one write lock (ADR-0012).  *)
+(* Each action is one operation of SqliteStorage. Operations run one at a  *)
+(* time on one connection (ADR-0012). Those that share a commit are        *)
+(* isolated by savepoints and publish no result before it (ADR-0028).      *)
 (* Stored columns mirror the `message` table; NULL is modeled as the      *)
 (* sentinel NULL and every comparison with NULL is FALSE, as in SQL.       *)
 (*                                                                         *)
@@ -102,7 +103,7 @@ Publish(d) ==
     /\ fate' = [fate EXCEPT ![nextId] = "live"]
     /\ UNCHANGED <<now, leaseSeq, lastToken, skipped, issued, stale>>
 
-(* SqliteStorage.pull (the transaction body; anyReady pre-check not modeled) *)
+(* SqliteStorage.pull (the operation body) *)
 
 \* SELECT_ACTIVE_LEASE
 HasActiveLease == \E i \in Rows("src") : Gt(row[i].deadline, now)
@@ -186,7 +187,7 @@ Pull(max, lease) ==
     /\ UNCHANGED <<now, published>>
 
 (* SqliteStorage.settle, one Disposition per step. The code settles a whole *)
-(* list in one transaction; splitting it only adds interleavings.           *)
+(* list in one operation; splitting it only adds interleavings.             *)
 Holds(t, i) == row[i].present /\ row[i].token = t
 StaleIf(t, i) == stale' = (stale \/ t # lastToken[i])
 

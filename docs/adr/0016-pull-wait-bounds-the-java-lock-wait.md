@@ -33,4 +33,6 @@ We chose option "`Storage`의 `default pull` 오버로드로 lock 대기만 한�
 
 ## More Information
 
+[ADR-0028](0028-concurrent-operations-share-one-commit.md) 이후 `wait`는 lock 획득이 아니라 연산이 돌기 시작할 때까지의 대기를 한정한다. 다른 호출자가 이미 돌리기 시작한 꺼내기는 함께 실린 연산의 커밋까지 기다려 결과를 돌려준다. 하한과 만료·인터럽트 처리는 그대로다.
+
 이 결정은 [ADR-0009](0009-pull-wait-bounds-lock-and-busy-wait.md)를 대체한다. 다중 프로세스 대안은 ADR-0012 이후 해당 없다. `lockWaitFloor`는 0.0.1 공개 API 호환을 위해 빌더에 유지한다([ADR-0023](0023-public-api-breaking-changes-require-approval.md)).

@@ -529,6 +529,9 @@ class QueueListenerTest {
         failed = new CountDownLatch(1);
         queue = (Queue) Proxy.newProxyInstance(
                 Queue.class.getClassLoader(), new Class<?>[] {Queue.class}, (proxy, method, arguments) -> {
+                    if ("options".equals(method.getName())) {
+                        return QueueOptions.defaults();
+                    }
                     throw new InterruptedException("pull interrupted");
                 });
         options = options(Duration.ofSeconds(30), new ListenerObserver() {

@@ -1,6 +1,7 @@
 package io.github.ppzxc.smq;
 
 import java.time.Duration;
+import java.util.ArrayDeque;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -13,6 +14,8 @@ import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
@@ -28,6 +31,9 @@ public final class QueueListener implements AutoCloseable {
     private final ScheduledThreadPoolExecutor extensions;
     private final AtomicBoolean stopping = new AtomicBoolean();
     private final ScopedValue<Boolean> insideListener = ScopedValue.newInstance();
+    private final ReentrantLock sharing = new ReentrantLock();
+    private final AtomicInteger waiting = new AtomicInteger();
+    private final java.util.Queue<Chunk> shared = new ArrayDeque<>();
 
     private QueueListener(final Queue queue, final ListenerOptions options, final ThreadFactory workerThreads) {
         this.queue = queue;
@@ -54,7 +60,7 @@ public final class QueueListener implements AutoCloseable {
         Objects.requireNonNull(handler, "handler");
         listener =
                 new QueueListener(queue, Objects.requireNonNull(options, "options"), Executors.defaultThreadFactory());
-        listener.startWorkers(1, chunk -> listener.handleMessage(chunk, handler));
+        listener.startWorkers(listener::pullShared, chunk -> listener.handleMessage(chunk, handler));
         return listener;
     }
 
@@ -63,7 +69,7 @@ public final class QueueListener implements AutoCloseable {
         Objects.requireNonNull(handler, "handler");
         listener =
                 new QueueListener(queue, Objects.requireNonNull(options, "options"), Executors.defaultThreadFactory());
-        listener.startWorkers(options.chunkSize(), chunk -> listener.handleChunk(chunk, handler));
+        listener.startWorkers(() -> listener.pull(options.chunkSize()), chunk -> listener.handleChunk(chunk, handler));
         return listener;
     }
 
@@ -76,32 +82,43 @@ public final class QueueListener implements AutoCloseable {
                 Objects.requireNonNull(options, "options"),
                 Thread.ofVirtual().factory());
         listener.extensions.prestartCoreThread();
-        listener.startWorkers(1, chunk -> listener.processAsync(chunk, handler));
+        listener.startWorkers(listener::pullShared, chunk -> listener.processAsync(chunk, handler));
         return listener;
     }
 
-    private void startWorkers(final int size, final Consumer<Chunk> handler) {
+    @FunctionalInterface
+    private interface ChunkSource {
+        @Nullable
+        Chunk next() throws InterruptedException;
+    }
+
+    private void startWorkers(final ChunkSource source, final Consumer<Chunk> handler) {
         for (int i = 0; i < options.concurrency(); i++) {
-            workers.execute(() -> ScopedValue.where(insideListener, true).run(() -> consume(size, handler)));
+            workers.execute(() -> ScopedValue.where(insideListener, true).run(() -> consume(source, handler)));
         }
         workers.shutdown();
     }
 
-    private void consume(final int size, final Consumer<Chunk> handler) {
-        while (!stopping.get()) {
-            final Chunk chunk;
-            chunk = pull(size);
-            if (chunk == null) {
-                return;
+    private void consume(final ChunkSource source, final Consumer<Chunk> handler) {
+        try {
+            while (!stopping.get()) {
+                final Chunk chunk;
+                chunk = source.next();
+                if (chunk == null) {
+                    return;
+                }
+                if (chunk.isEmpty()) {
+                    continue;
+                }
+                if (stopping.get()) {
+                    settle(chunk.nackAll(Duration.ZERO));
+                    return;
+                }
+                handler.accept(chunk);
             }
-            if (chunk.isEmpty()) {
-                continue;
-            }
-            if (stopping.get()) {
-                settle(chunk.nackAll(Duration.ZERO));
-                return;
-            }
-            handler.accept(chunk);
+        } catch (final InterruptedException e) {
+            notifyError(e);
+            Thread.currentThread().interrupt();
         }
     }
 
@@ -184,7 +201,39 @@ public final class QueueListener implements AutoCloseable {
         }
     }
 
-    private @Nullable Chunk pull(final int size) {
+    private @Nullable Chunk pullShared() throws InterruptedException {
+        final Chunk chunk;
+        if (Thread.interrupted()) {
+            throw new InterruptedException("listener worker was interrupted");
+        }
+        chunk = takeShared();
+        if (chunk != null && !chunk.isEmpty() && Thread.interrupted()) {
+            settle(chunk.nackAll(Duration.ZERO));
+            throw new InterruptedException("listener worker was interrupted before it started a message");
+        }
+        return chunk;
+    }
+
+    private @Nullable Chunk takeShared() throws InterruptedException {
+        waiting.incrementAndGet();
+        sharing.lock();
+        try {
+            waiting.decrementAndGet();
+            if (shared.isEmpty()) {
+                final Chunk chunk;
+                chunk = pull(queue.options().singleActiveConsumer() ? 1 : 1 + waiting.get());
+                if (chunk == null || chunk.isEmpty()) {
+                    return chunk;
+                }
+                shared.addAll(chunk.perMessage());
+            }
+            return shared.remove();
+        } finally {
+            sharing.unlock();
+        }
+    }
+
+    private @Nullable Chunk pull(final int size) throws InterruptedException {
         try {
             while (!stopping.get()) {
                 try {
@@ -200,10 +249,6 @@ public final class QueueListener implements AutoCloseable {
                     Thread.sleep(PULL_WAIT);
                 }
             }
-            return null;
-        } catch (final InterruptedException e) {
-            notifyError(e);
-            Thread.currentThread().interrupt();
             return null;
         } catch (final SmqException | IllegalArgumentException | IllegalStateException e) {
             notifyError(e);

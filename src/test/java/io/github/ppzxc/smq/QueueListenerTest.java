@@ -273,34 +273,79 @@ class QueueListenerTest {
     }
 
     @Test
-    void asyncHandlerAndSettlementObserverRunOnVirtualThreads() {
+    void asyncWorkersAreVirtualButCallbacksRunOnPlatformThreads() {
+        final Queue delegate;
         final Queue queue;
+        final CompletableFuture<Boolean> workerIsVirtual;
         final CompletableFuture<Boolean> handlerIsVirtual;
         final CompletableFuture<Boolean> observerIsVirtual;
         final ListenerOptions options;
         final QueueListener listener;
         try (Smq smq = Smq.inMemory().open()) {
-            queue = smq.declare("q", QueueOptions.defaults());
+            delegate = smq.declare("q", QueueOptions.defaults());
+            workerIsVirtual = new CompletableFuture<>();
             handlerIsVirtual = new CompletableFuture<>();
             observerIsVirtual = new CompletableFuture<>();
+            queue = observing(
+                    delegate,
+                    "pull",
+                    () -> workerIsVirtual.complete(Thread.currentThread().isVirtual()));
             options = options(Duration.ofSeconds(30), new ListenerObserver() {
                 @Override
                 public void onOutcomes(final @NonNull Outcomes outcomes) {
                     observerIsVirtual.complete(Thread.currentThread().isVirtual());
                 }
             });
-            queue.publish(OutgoingMessage.of(new byte[] {1}));
-            listener = queue.listenAsync(options, message -> {
+            delegate.publish(OutgoingMessage.of(new byte[] {1}));
+            listener = QueueListener.startAsync(queue, options, message -> {
                 handlerIsVirtual.complete(Thread.currentThread().isVirtual());
-                return CompletableFuture.runAsync(() -> {});
+                return CompletableFuture.completedFuture(null);
             });
             try (listener) {
                 assertEquals(
-                        List.of(true, true),
-                        List.of(handlerIsVirtual.join(), observerIsVirtual.join()),
-                        "a message that waits for its stage must not hold an OS thread");
+                        List.of(true, false, false),
+                        List.of(workerIsVirtual.join(), handlerIsVirtual.join(), observerIsVirtual.join()),
+                        "waiting must hold no OS thread, and callbacks must not pin the carriers that commits need");
                 listener.close();
             }
+        }
+    }
+
+    @Test
+    void slowLeaseExtensionsDoNotPileUpBeforeSettlement() throws InterruptedException {
+        final Queue delegate;
+        final Queue queue;
+        final CompletableFuture<@Nullable Void> completion;
+        final CountDownLatch extending;
+        final CountDownLatch releaseExtension;
+        final AtomicInteger extensions;
+        final QueueListener listener;
+        try (Smq smq = Smq.inMemory().open()) {
+            delegate = smq.declare("q", QueueOptions.defaults());
+            completion = new CompletableFuture<>();
+            extending = new CountDownLatch(1);
+            releaseExtension = new CountDownLatch(1);
+            extensions = new AtomicInteger();
+            queue = observing(delegate, "extend", () -> {
+                extensions.incrementAndGet();
+                extending.countDown();
+                await(releaseExtension);
+            });
+            delegate.publish(OutgoingMessage.of(new byte[] {1}));
+            listener = QueueListener.startAsync(
+                    queue, options(Duration.ofMillis(200), ListenerObserver.ignoring()), message -> completion);
+            try (listener) {
+                await(extending);
+                Thread.sleep(Duration.ofSeconds(1L));
+                completion.complete(null);
+                releaseExtension.countDown();
+                listener.close();
+            } finally {
+                releaseExtension.countDown();
+            }
+            assertTrue(
+                    extensions.get() <= 2,
+                    () -> extensions.get() + " extensions ran although one was in progress all the time");
         }
     }
 
@@ -1118,8 +1163,10 @@ class QueueListenerTest {
 
     @Test
     void interruptWhileWaitingForStageIsReportedAndStopsWorker() throws InterruptedException {
+        final Queue delegate;
         final Queue queue;
         final CompletableFuture<@Nullable Void> completion;
+        final CountDownLatch started;
         final CompletableFuture<Thread> worker;
         final AtomicInteger calls;
         final List<Class<?>> errors;
@@ -1127,9 +1174,11 @@ class QueueListenerTest {
         final QueueListener listener;
         final boolean ended;
         try (Smq smq = Smq.inMemory().open()) {
-            queue = smq.declare("q", QueueOptions.defaults());
+            delegate = smq.declare("q", QueueOptions.defaults());
             completion = new CompletableFuture<>();
+            started = new CountDownLatch(1);
             worker = new CompletableFuture<>();
+            queue = observing(delegate, "pull", () -> worker.complete(Thread.currentThread()));
             calls = new AtomicInteger();
             errors = new CopyOnWriteArrayList<>();
             options = options(Duration.ofSeconds(30), new ListenerObserver() {
@@ -1138,14 +1187,15 @@ class QueueListenerTest {
                     errors.add(error.getClass());
                 }
             });
-            queue.publish(OutgoingMessage.of(new byte[] {1}));
-            listener = queue.listenAsync(options, message -> {
+            delegate.publish(OutgoingMessage.of(new byte[] {1}));
+            listener = QueueListener.startAsync(queue, options, message -> {
                 calls.incrementAndGet();
-                worker.complete(Thread.currentThread());
+                started.countDown();
                 return completion;
             });
             try (listener) {
                 try {
+                    await(started);
                     while (worker.join().getState() != Thread.State.WAITING) {
                         Thread.sleep(Duration.ofMillis(10L));
                     }
@@ -1162,8 +1212,8 @@ class QueueListenerTest {
                             ended,
                             calls.get(),
                             errors,
-                            queue.counts().ready(),
-                            queue.counts().leased()),
+                            delegate.counts().ready(),
+                            delegate.counts().leased()),
                     "an interrupt while waiting must NACK the message, be reported, and end the worker");
         }
     }

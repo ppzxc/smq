@@ -68,6 +68,34 @@ class QueueListenerSharedPullTest {
     }
 
     @Test
+    void sharedPullIsLimitedWhenManyWorkersWait() {
+        final Queue delegate;
+        final Queue queue;
+        final AtomicInteger maximum;
+        final CountDownLatch limited;
+        try (Smq smq = Smq.inMemory().open()) {
+            delegate = smq.declare("q", QueueOptions.defaults());
+            maximum = new AtomicInteger();
+            limited = new CountDownLatch(5);
+            queue = pullingWith(delegate, (max, lease) -> {
+                maximum.accumulateAndGet(max, Math::max);
+                if (max >= 100) {
+                    limited.countDown();
+                }
+                return delegate.pull(max, SHORT_WAIT, lease);
+            });
+            try (QueueListener listener = QueueListener.start(
+                    queue,
+                    new ListenerOptions(150, 1, Duration.ZERO, Duration.ofSeconds(30L), ListenerObserver.ignoring()),
+                    message -> {})) {
+                await(limited);
+                listener.close();
+            }
+            assertEquals(100, maximum.get(), "one pull must not load a message for every one of many workers");
+        }
+    }
+
+    @Test
     void everyWaitingWorkerStartsAMessageOfTheSharedPull() {
         assertAll(
                 () -> verifyMessagesStartTogether(Smq.inMemory().open(), false),

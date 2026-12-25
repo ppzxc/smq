@@ -5,6 +5,7 @@ import java.util.ArrayDeque;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -24,20 +25,26 @@ public final class QueueListener implements AutoCloseable {
 
     private static final System.Logger LOG = System.getLogger(QueueListener.class.getName());
     private static final Duration PULL_WAIT = Duration.ofMillis(250);
+    private static final int SHARED_PULL_MAX = 100;
 
     private final Queue queue;
     private final ListenerOptions options;
     private final ExecutorService workers;
     private final ScheduledThreadPoolExecutor extensions;
+    private final ExecutorService callbackThreads = Executors.newCachedThreadPool();
+    private final Executor callbacks;
     private final AtomicBoolean stopping = new AtomicBoolean();
     private final ScopedValue<Boolean> insideListener = ScopedValue.newInstance();
     private final ReentrantLock sharing = new ReentrantLock();
     private final AtomicInteger waiting = new AtomicInteger();
     private final java.util.Queue<Chunk> shared = new ArrayDeque<>();
 
-    private QueueListener(final Queue queue, final ListenerOptions options, final ThreadFactory workerThreads) {
+    private QueueListener(final Queue queue, final ListenerOptions options, final boolean async) {
+        final ThreadFactory workerThreads;
         this.queue = queue;
         this.options = options;
+        this.callbacks = async ? callbackThreads : Runnable::run;
+        workerThreads = async ? Thread.ofVirtual().factory() : Executors.defaultThreadFactory();
         this.extensions = new ScheduledThreadPoolExecutor(1);
         this.extensions.setRemoveOnCancelPolicy(true);
         this.workers =
@@ -50,6 +57,7 @@ public final class QueueListener implements AutoCloseable {
                         workerThreads) {
                     @Override
                     protected void terminated() {
+                        callbackThreads.shutdown();
                         extensions.shutdown();
                     }
                 };
@@ -58,8 +66,7 @@ public final class QueueListener implements AutoCloseable {
     static QueueListener start(final Queue queue, final ListenerOptions options, final MessageHandler handler) {
         final QueueListener listener;
         Objects.requireNonNull(handler, "handler");
-        listener =
-                new QueueListener(queue, Objects.requireNonNull(options, "options"), Executors.defaultThreadFactory());
+        listener = new QueueListener(queue, Objects.requireNonNull(options, "options"), false);
         listener.startWorkers(listener::pullShared, chunk -> listener.handleMessage(chunk, handler));
         return listener;
     }
@@ -67,8 +74,7 @@ public final class QueueListener implements AutoCloseable {
     static QueueListener startChunks(final Queue queue, final ListenerOptions options, final ChunkHandler handler) {
         final QueueListener listener;
         Objects.requireNonNull(handler, "handler");
-        listener =
-                new QueueListener(queue, Objects.requireNonNull(options, "options"), Executors.defaultThreadFactory());
+        listener = new QueueListener(queue, Objects.requireNonNull(options, "options"), false);
         listener.startWorkers(() -> listener.pull(options.chunkSize()), chunk -> listener.handleChunk(chunk, handler));
         return listener;
     }
@@ -77,10 +83,7 @@ public final class QueueListener implements AutoCloseable {
             final Queue queue, final ListenerOptions options, final AsyncMessageHandler handler) {
         final QueueListener listener;
         Objects.requireNonNull(handler, "handler");
-        listener = new QueueListener(
-                queue,
-                Objects.requireNonNull(options, "options"),
-                Thread.ofVirtual().factory());
+        listener = new QueueListener(queue, Objects.requireNonNull(options, "options"), true);
         listener.extensions.prestartCoreThread();
         listener.startWorkers(listener::pullShared, chunk -> listener.processAsync(chunk, handler));
         return listener;
@@ -157,36 +160,45 @@ public final class QueueListener implements AutoCloseable {
     private void processAsync(final Chunk chunk, final AsyncMessageHandler handler) {
         final Object leaseLock;
         final AtomicBoolean settled;
+        final AtomicBoolean extending;
         final long period;
         final ScheduledFuture<?> extension;
         final CompletableFuture<?> stage;
         leaseLock = new Object();
         settled = new AtomicBoolean();
+        extending = new AtomicBoolean();
         period = Math.max(1L, options.leaseDuration().toMillis() / 2L);
         extension = extensions.scheduleAtFixedRate(
-                () -> Thread.startVirtualThread(() -> {
-                    synchronized (leaseLock) {
-                        if (!settled.get()) {
-                            extend(chunk);
-                        }
+                () -> {
+                    if (extending.compareAndSet(false, true)) {
+                        Thread.startVirtualThread(() -> {
+                            try {
+                                synchronized (leaseLock) {
+                                    if (!settled.get()) {
+                                        extend(chunk);
+                                    }
+                                }
+                            } finally {
+                                extending.set(false);
+                            }
+                        });
                     }
-                }),
+                },
                 period,
                 period,
                 TimeUnit.MILLISECONDS);
         try {
             stage = CompletableFuture.supplyAsync(
-                            () -> Objects.requireNonNull(
-                                    handler.handle(chunk.messages().getFirst()), "handler completion stage"),
-                            Runnable::run)
+                            () -> ScopedValue.where(insideListener, true)
+                                    .call(() -> Objects.requireNonNull(
+                                            handler.handle(chunk.messages().getFirst()), "handler completion stage")),
+                            callbacks)
                     .thenCompose(Function.identity());
-            clearInterruptFlag();
             stage.handle((ignored, failure) -> (Void) null).get();
             synchronized (leaseLock) {
                 settled.set(true);
             }
             stage.handle((ignored, failure) -> settleMessage(chunk, failure)).get();
-            clearInterruptFlag();
         } catch (final InterruptedException e) {
             Thread.currentThread().interrupt();
             synchronized (leaseLock) {
@@ -195,7 +207,6 @@ public final class QueueListener implements AutoCloseable {
             settle(chunk.nackAll(Duration.ZERO));
         } catch (final ExecutionException e) {
             notifyError(unwrap(e));
-            clearInterruptFlag();
         } finally {
             extension.cancel(false);
         }
@@ -221,7 +232,7 @@ public final class QueueListener implements AutoCloseable {
             waiting.decrementAndGet();
             if (shared.isEmpty()) {
                 final Chunk chunk;
-                chunk = pull(queue.options().singleActiveConsumer() ? 1 : 1 + waiting.get());
+                chunk = pull(queue.options().singleActiveConsumer() ? 1 : Math.min(SHARED_PULL_MAX, 1 + waiting.get()));
                 if (chunk == null || chunk.isEmpty()) {
                     return chunk;
                 }
@@ -301,7 +312,7 @@ public final class QueueListener implements AutoCloseable {
         CompletableFuture.runAsync(
                         () -> ScopedValue.where(insideListener, true)
                                 .run(() -> notification.accept(options.observer())),
-                        Runnable::run)
+                        callbacks)
                 .exceptionally(failure -> {
                     LOG.log(System.Logger.Level.WARNING, "listener observer failed", unwrap(failure));
                     return null;
@@ -315,24 +326,21 @@ public final class QueueListener implements AutoCloseable {
 
     @Override
     public void close() {
-        boolean interrupted;
-        interrupted = false;
         stop();
         if (insideListener.isBound()) {
             return;
         }
-        while (!workers.isTerminated()) {
+        awaitEnd(workers);
+        awaitEnd(callbackThreads);
+        awaitEnd(extensions);
+    }
+
+    private static void awaitEnd(final ExecutorService threads) {
+        boolean interrupted;
+        interrupted = false;
+        while (!threads.isTerminated()) {
             try {
-                if (workers.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS)) {
-                    break;
-                }
-            } catch (final InterruptedException e) {
-                interrupted = true;
-            }
-        }
-        while (!extensions.isTerminated()) {
-            try {
-                if (extensions.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS)) {
+                if (threads.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS)) {
                     break;
                 }
             } catch (final InterruptedException e) {

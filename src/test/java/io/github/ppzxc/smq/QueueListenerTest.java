@@ -192,6 +192,133 @@ class QueueListenerTest {
     }
 
     @Test
+    void asyncSettlementDoesNotHoldTheThreadThatCompletesTheStage() {
+        final Queue delegate;
+        final Queue queue;
+        final CompletableFuture<@Nullable Void> completion;
+        final CountDownLatch started;
+        final CountDownLatch settling;
+        final CountDownLatch releaseSettlement;
+        final CountDownLatch completionReturned;
+        final QueueListener listener;
+        final boolean returnedDuringSettlement;
+        try (Smq smq = Smq.inMemory().open()) {
+            delegate = smq.declare("q", QueueOptions.defaults());
+            completion = new CompletableFuture<>();
+            started = new CountDownLatch(1);
+            settling = new CountDownLatch(1);
+            releaseSettlement = new CountDownLatch(1);
+            completionReturned = new CountDownLatch(1);
+            queue = observing(delegate, "settle", () -> {
+                settling.countDown();
+                await(releaseSettlement);
+            });
+            delegate.publish(OutgoingMessage.of(new byte[] {1}));
+            listener = QueueListener.startAsync(queue, ListenerOptions.defaults(), message -> {
+                started.countDown();
+                return completion;
+            });
+            try (listener) {
+                await(started);
+                new Thread(() -> {
+                            completion.complete(null);
+                            completionReturned.countDown();
+                        })
+                        .start();
+                await(settling);
+                returnedDuringSettlement = awaitWithin(completionReturned, Duration.ofSeconds(4));
+                releaseSettlement.countDown();
+                listener.close();
+            }
+            assertEquals(
+                    List.of(true, 0L, 0L),
+                    List.of(
+                            returnedDuringSettlement,
+                            delegate.counts().ready(),
+                            delegate.counts().leased()),
+                    "the thread that completes the stage must not wait for the settlement");
+        }
+    }
+
+    @Test
+    void asyncHandlerAndSettlementObserverRunOnVirtualThreads() {
+        final Queue queue;
+        final CompletableFuture<Boolean> handlerIsVirtual;
+        final CompletableFuture<Boolean> observerIsVirtual;
+        final ListenerOptions options;
+        final QueueListener listener;
+        try (Smq smq = Smq.inMemory().open()) {
+            queue = smq.declare("q", QueueOptions.defaults());
+            handlerIsVirtual = new CompletableFuture<>();
+            observerIsVirtual = new CompletableFuture<>();
+            options = options(Duration.ofSeconds(30), new ListenerObserver() {
+                @Override
+                public void onOutcomes(final @NonNull Outcomes outcomes) {
+                    observerIsVirtual.complete(Thread.currentThread().isVirtual());
+                }
+            });
+            queue.publish(OutgoingMessage.of(new byte[] {1}));
+            listener = queue.listenAsync(options, message -> {
+                handlerIsVirtual.complete(Thread.currentThread().isVirtual());
+                return CompletableFuture.runAsync(() -> {});
+            });
+            try (listener) {
+                assertEquals(
+                        List.of(true, true),
+                        List.of(handlerIsVirtual.join(), observerIsVirtual.join()),
+                        "a message that waits for its stage must not hold an OS thread");
+                listener.close();
+            }
+        }
+    }
+
+    @Test
+    void unexpectedSettlementFailureIsReportedAndDoesNotStopAsyncWorker() {
+        final Queue delegate;
+        final Queue queue;
+        final AtomicInteger settlements;
+        final List<Class<?>> errors;
+        final CountDownLatch handled;
+        final ListenerOptions options;
+        final QueueListener listener;
+        final boolean handledAll;
+        try (Smq smq = Smq.inMemory().open()) {
+            delegate = smq.declare("q", QueueOptions.defaults());
+            settlements = new AtomicInteger();
+            errors = new CopyOnWriteArrayList<>();
+            handled = new CountDownLatch(2);
+            queue = observing(delegate, "settle", () -> {
+                if (settlements.incrementAndGet() == 1) {
+                    throw new UnsupportedOperationException("settle");
+                }
+            });
+            options = options(Duration.ofSeconds(30), new ListenerObserver() {
+                @Override
+                public void onError(final @NonNull Throwable error) {
+                    errors.add(error.getClass());
+                }
+            });
+            delegate.publish(List.of(OutgoingMessage.of(new byte[] {1}), OutgoingMessage.of(new byte[] {2})));
+            listener = QueueListener.startAsync(queue, options, message -> {
+                handled.countDown();
+                return CompletableFuture.completedFuture(null);
+            });
+            try (listener) {
+                handledAll = awaitWithin(handled, Duration.ofSeconds(5));
+                listener.close();
+            }
+            assertEquals(
+                    List.of(true, List.of(UnsupportedOperationException.class), 0L, 1L),
+                    List.of(
+                            handledAll,
+                            errors,
+                            delegate.counts().ready(),
+                            delegate.counts().leased()),
+                    "worker must report the failure, leave the message leased, and handle the next message");
+        }
+    }
+
+    @Test
     void asyncListenerReportsStaleLeaseExtensionAndLateSettlementInBothStores() {
         assertAll(
                 () -> verifyStaleAsyncCompletion(Smq.inMemory().open()),
@@ -912,6 +1039,49 @@ class QueueListenerTest {
     }
 
     @Test
+    void interruptFlagLeftBySettlementObserverDoesNotStopAsyncWorker() {
+        final Queue queue;
+        final CountDownLatch handled;
+        final List<Class<?>> errors;
+        final ListenerOptions options;
+        final QueueListener listener;
+        final boolean handledAll;
+        try (Smq smq = Smq.sqlite(dir.resolve("async-observer-interrupt.db")).open()) {
+            queue = smq.declare("q", QueueOptions.defaults());
+            handled = new CountDownLatch(3);
+            errors = new CopyOnWriteArrayList<>();
+            options = options(Duration.ofSeconds(30), new ListenerObserver() {
+                @Override
+                public void onOutcomes(final @NonNull Outcomes outcomes) {
+                    Thread.currentThread().interrupt();
+                }
+
+                @Override
+                public void onError(final @NonNull Throwable error) {
+                    errors.add(error.getClass());
+                }
+            });
+            queue.publish(Collections.nCopies(3, OutgoingMessage.of(new byte[] {1})));
+            listener = queue.listenAsync(options, message -> {
+                handled.countDown();
+                return CompletableFuture.completedFuture(null);
+            });
+            try (listener) {
+                handledAll = awaitWithin(handled, Duration.ofSeconds(5));
+                listener.close();
+            }
+            assertEquals(
+                    List.of(true, List.of(), 0L, 0L),
+                    List.of(
+                            handledAll,
+                            errors,
+                            queue.counts().ready(),
+                            queue.counts().leased()),
+                    "worker must handle every message when the settlement observer leaves the interrupt flag set");
+        }
+    }
+
+    @Test
     void interruptWhileWaitingForStageIsReportedAndStopsWorker() throws InterruptedException {
         final Queue queue;
         final CompletableFuture<@Nullable Void> completion;
@@ -1008,10 +1178,14 @@ class QueueListenerTest {
     }
 
     private static Queue observingPulls(final Queue delegate, final Runnable beforePull) {
+        return observing(delegate, "pull", beforePull);
+    }
+
+    private static Queue observing(final Queue delegate, final String operation, final Runnable before) {
         return (Queue) Proxy.newProxyInstance(
                 Queue.class.getClassLoader(), new Class<?>[] {Queue.class}, (proxy, method, arguments) -> {
-                    if ("pull".equals(method.getName())) {
-                        beforePull.run();
+                    if (operation.equals(method.getName())) {
+                        before.run();
                     }
                     try {
                         return method.invoke(delegate, arguments);

@@ -7,8 +7,9 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -24,21 +25,23 @@ public final class QueueListener implements AutoCloseable {
     private final Queue queue;
     private final ListenerOptions options;
     private final ExecutorService workers;
-    private final ScheduledExecutorService extensions;
+    private final ScheduledThreadPoolExecutor extensions;
     private final AtomicBoolean stopping = new AtomicBoolean();
     private final ScopedValue<Boolean> insideListener = ScopedValue.newInstance();
 
-    private QueueListener(final Queue queue, final ListenerOptions options) {
+    private QueueListener(final Queue queue, final ListenerOptions options, final ThreadFactory workerThreads) {
         this.queue = queue;
         this.options = options;
-        this.extensions = Executors.newSingleThreadScheduledExecutor();
+        this.extensions = new ScheduledThreadPoolExecutor(1);
+        this.extensions.setRemoveOnCancelPolicy(true);
         this.workers =
                 new ThreadPoolExecutor(
                         options.concurrency(),
                         options.concurrency(),
                         0L,
                         TimeUnit.MILLISECONDS,
-                        new LinkedBlockingQueue<>()) {
+                        new LinkedBlockingQueue<>(),
+                        workerThreads) {
                     @Override
                     protected void terminated() {
                         extensions.shutdown();
@@ -49,7 +52,8 @@ public final class QueueListener implements AutoCloseable {
     static QueueListener start(final Queue queue, final ListenerOptions options, final MessageHandler handler) {
         final QueueListener listener;
         Objects.requireNonNull(handler, "handler");
-        listener = new QueueListener(queue, Objects.requireNonNull(options, "options"));
+        listener =
+                new QueueListener(queue, Objects.requireNonNull(options, "options"), Executors.defaultThreadFactory());
         listener.startWorkers(1, chunk -> listener.handleMessage(chunk, handler));
         return listener;
     }
@@ -57,7 +61,8 @@ public final class QueueListener implements AutoCloseable {
     static QueueListener startChunks(final Queue queue, final ListenerOptions options, final ChunkHandler handler) {
         final QueueListener listener;
         Objects.requireNonNull(handler, "handler");
-        listener = new QueueListener(queue, Objects.requireNonNull(options, "options"));
+        listener =
+                new QueueListener(queue, Objects.requireNonNull(options, "options"), Executors.defaultThreadFactory());
         listener.startWorkers(options.chunkSize(), chunk -> listener.handleChunk(chunk, handler));
         return listener;
     }
@@ -66,7 +71,11 @@ public final class QueueListener implements AutoCloseable {
             final Queue queue, final ListenerOptions options, final AsyncMessageHandler handler) {
         final QueueListener listener;
         Objects.requireNonNull(handler, "handler");
-        listener = new QueueListener(queue, Objects.requireNonNull(options, "options"));
+        listener = new QueueListener(
+                queue,
+                Objects.requireNonNull(options, "options"),
+                Thread.ofVirtual().factory());
+        listener.extensions.prestartCoreThread();
         listener.startWorkers(1, chunk -> listener.processAsync(chunk, handler));
         return listener;
     }
@@ -98,17 +107,19 @@ public final class QueueListener implements AutoCloseable {
 
     private void handleMessage(final Chunk chunk, final MessageHandler handler) {
         CompletableFuture.runAsync(() -> handler.handle(chunk.messages().getFirst()), Runnable::run)
-                .handle((ignored, failure) -> {
-                    if (failure == null) {
-                        settle(chunk.ackAll());
-                    } else {
-                        notifyError(unwrap(failure));
-                        settle(chunk.nackAll(options.retryDelay()));
-                    }
-                    return (Void) null;
-                })
+                .handle((ignored, failure) -> settleMessage(chunk, failure))
                 .join();
         clearInterruptFlag();
+    }
+
+    private @Nullable Void settleMessage(final Chunk chunk, final @Nullable Throwable failure) {
+        if (failure == null) {
+            settle(chunk.ackAll());
+        } else {
+            notifyError(unwrap(failure));
+            settle(chunk.nackAll(options.retryDelay()));
+        }
+        return null;
     }
 
     private void handleChunk(final Chunk chunk, final ChunkHandler handler) {
@@ -131,7 +142,7 @@ public final class QueueListener implements AutoCloseable {
         final AtomicBoolean settled;
         final long period;
         final ScheduledFuture<?> extension;
-        final CompletableFuture<@Nullable Void> settlement;
+        final CompletableFuture<?> stage;
         leaseLock = new Object();
         settled = new AtomicBoolean();
         period = Math.max(1L, options.leaseDuration().toMillis() / 2L);
@@ -147,33 +158,24 @@ public final class QueueListener implements AutoCloseable {
                 period,
                 TimeUnit.MILLISECONDS);
         try {
-            settlement = CompletableFuture.supplyAsync(
+            stage = CompletableFuture.supplyAsync(
                             () -> Objects.requireNonNull(
                                     handler.handle(chunk.messages().getFirst()), "handler completion stage"),
                             Runnable::run)
-                    .thenCompose(Function.identity())
-                    .handle((ignored, failure) -> {
-                        synchronized (leaseLock) {
-                            if (settled.compareAndSet(false, true)) {
-                                if (failure == null) {
-                                    settle(chunk.ackAll());
-                                } else {
-                                    notifyError(unwrap(failure));
-                                    settle(chunk.nackAll(options.retryDelay()));
-                                }
-                            }
-                        }
-                        return (Void) null;
-                    });
+                    .thenCompose(Function.identity());
             clearInterruptFlag();
-            settlement.get();
+            stage.handle((ignored, failure) -> (Void) null).get();
+            synchronized (leaseLock) {
+                settled.set(true);
+            }
+            stage.handle((ignored, failure) -> settleMessage(chunk, failure)).get();
+            clearInterruptFlag();
         } catch (final InterruptedException e) {
             Thread.currentThread().interrupt();
             synchronized (leaseLock) {
-                if (settled.compareAndSet(false, true)) {
-                    settle(chunk.nackAll(Duration.ZERO));
-                }
+                settled.set(true);
             }
+            settle(chunk.nackAll(Duration.ZERO));
         } catch (final ExecutionException e) {
             notifyError(unwrap(e));
             clearInterruptFlag();

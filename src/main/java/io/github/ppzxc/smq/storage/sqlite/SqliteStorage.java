@@ -56,14 +56,6 @@ public final class SqliteStorage implements Storage {
     static final String PROMOTE_DUE_DELAYS =
             "UPDATE message SET available_at = NULL WHERE queue_id = ? AND available_at <= ?";
 
-    private static final String QUEUE_ID_BY_NAME = "(SELECT id FROM queue WHERE name = ?)";
-    static final String ANY_READY = """
-            SELECT EXISTS(SELECT 1 FROM message WHERE queue_id = %1$s AND %2$s)
-                OR EXISTS(SELECT 1 FROM message WHERE queue_id = %1$s AND lease_deadline <= ?)
-                OR EXISTS(SELECT 1 FROM message WHERE queue_id = %1$s AND available_at <= ?),
-                EXISTS(SELECT 1 FROM queue WHERE name = ?)
-            """.replace("%1$s", QUEUE_ID_BY_NAME).replace("%2$s", STORED_READY);
-
     private static final String STORED_READY_FROM_WHERE = " FROM message WHERE queue_id = ? AND " + STORED_READY;
     private static final String PULLABLE_FROM_WHERE =
             STORED_READY_FROM_WHERE + " AND delivery_count < ? AND id <= ? ORDER BY id LIMIT ?";
@@ -259,13 +251,15 @@ public final class SqliteStorage implements Storage {
     }
 
     private <T> T inCountingTransaction(final CountingBody<T> body) {
-        return inCountingTransaction(body, Deadline.NONE);
-    }
-
-    private <T> T inCountingTransaction(final CountingBody<T> body, final Deadline deadline) {
         final QueueCounters.Tx tx;
         tx = counters.begin();
-        return executor.execute(c -> body.apply(c, tx), deadline, tx::apply);
+        return executor.execute(c -> body.apply(c, tx), Deadline.NONE, tx::apply);
+    }
+
+    private <T> T inPublishTransaction(final CountingBody<T> body) {
+        final QueueCounters.Tx tx;
+        tx = counters.begin();
+        return executor.executePublish(c -> body.apply(c, tx), tx::apply);
     }
 
     private <T> T inCountingTransactionInterruptibly(final CountingBody<T> body, final Deadline deadline)
@@ -313,7 +307,7 @@ public final class SqliteStorage implements Storage {
 
     @Override
     public List<MessageId> publish(final String queue, final List<OutgoingMessage> batch, final InstantSource clock) {
-        return inCountingTransaction((c, tx) -> {
+        return inPublishTransaction((c, tx) -> {
             final Instant now;
             final long queueId;
             final List<MessageId> ids;
@@ -347,18 +341,9 @@ public final class SqliteStorage implements Storage {
         });
     }
 
-    private boolean anyReady(final String queue, final InstantSource clock, final Deadline waitDeadline) {
-        return executor.anyOrUncertain(SqlitePull.anyReadyProbe(queue, clock), waitDeadline);
-    }
-
-    private boolean anyReadyInterruptibly(final String queue, final InstantSource clock, final Deadline waitDeadline)
-            throws InterruptedException {
-        return executor.anyOrUncertainInterruptibly(SqlitePull.anyReadyProbe(queue, clock), waitDeadline);
-    }
-
     @Override
     public PullResult pull(final String queue, final int max, final Duration lease, final InstantSource clock) {
-        return pull(queue, max, lease, clock, Deadline.NONE, new HashSet<>());
+        return inCountingTransaction(pullBody(queue, max, lease, clock, new HashSet<>()));
     }
 
     @Override
@@ -381,25 +366,13 @@ public final class SqliteStorage implements Storage {
             final Set<String> destinations;
             final PullResult result;
             destinations = new HashSet<>();
-            result = pullInterruptibly(queue, max, lease, clock, Deadline.after(wait, lockWaitFloor), destinations);
+            result = inCountingTransactionInterruptibly(
+                    pullBody(queue, max, lease, clock, destinations), Deadline.after(wait, lockWaitFloor));
             destinations.forEach(name -> deadLetter.accept(Optional.of(name)));
             return result;
         } catch (Deadline.Expired e) {
             return PullResult.empty();
         }
-    }
-
-    private PullResult pull(
-            final String queue,
-            final int max,
-            final Duration lease,
-            final InstantSource clock,
-            final Deadline waitDeadline,
-            final Set<String> destinations) {
-        if (!anyReady(queue, clock, waitDeadline)) {
-            return PullResult.empty();
-        }
-        return inCountingTransaction(pullBody(queue, max, lease, clock, destinations), waitDeadline);
     }
 
     @Override
@@ -411,20 +384,6 @@ public final class SqliteStorage implements Storage {
     public Optional<Instant> nextReadyAt(final String queue, final InstantSource clock, final Duration wait)
             throws InterruptedException {
         return SqlitePull.nextReadyAt(executor, queue, clock, wait);
-    }
-
-    private PullResult pullInterruptibly(
-            final String queue,
-            final int max,
-            final Duration lease,
-            final InstantSource clock,
-            final Deadline waitDeadline,
-            final Set<String> destinations)
-            throws InterruptedException {
-        if (!anyReadyInterruptibly(queue, clock, waitDeadline)) {
-            return PullResult.empty();
-        }
-        return inCountingTransactionInterruptibly(pullBody(queue, max, lease, clock, destinations), waitDeadline);
     }
 
     private static CountingBody<PullResult> pullBody(

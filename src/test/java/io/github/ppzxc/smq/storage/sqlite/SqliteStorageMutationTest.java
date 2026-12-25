@@ -216,21 +216,6 @@ class SqliteStorageMutationTest {
     }
 
     @Test
-    void pullOnEmptyQueueDoesNotOpenWriteTransaction() {
-        final AtomicInteger begins;
-        final int before;
-        begins = new AtomicInteger();
-        try (SqliteStorage s = SqliteStorage.open(
-                this.dir.resolve("any-ready.db"), Deadline.DEFAULT_LOCK_WAIT_FLOOR, beginCountingConnector(begins))) {
-            s.declare("q", QueueOptions.defaults());
-            before = begins.get();
-            evaluate(s.pull("q", 1, LEASE, InstantSource.fixed(T0)));
-            Assertions.assertEquals(
-                    before, begins.get(), "Pulling from an empty queue should not open a write transaction.");
-        }
-    }
-
-    @Test
     void pullOnMissingQueueThrowsQueueNotFound() {
         try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("missing-pull.db"))) {
             Assertions.assertThrows(
@@ -425,36 +410,6 @@ class SqliteStorageMutationTest {
                 throw new SQLException("init fail");
             }
             return null;
-        });
-    }
-
-    private static SqliteStorage.Connector beginCountingConnector(final AtomicInteger begins) {
-        return path -> beginCountingConnection(SqliteStorage.connect(path), begins);
-    }
-
-    private static Connection beginCountingConnection(final Connection real, final AtomicInteger begins) {
-        return proxyOf(Connection.class, (p, m, a) -> handleBeginCountingCall(real, m, a, begins));
-    }
-
-    private static @Nullable Object handleBeginCountingCall(
-            final Connection real, final Method m, final @Nullable Object[] a, final AtomicInteger begins)
-            throws SQLException {
-        final Object result;
-        final Statement st;
-        result = invoke(m, real, a);
-        if (!"createStatement".equals(m.getName()) || result == null) {
-            return result;
-        }
-        st = requireType(result, Statement.class);
-        return beginCountingStatement(st, begins);
-    }
-
-    private static Statement beginCountingStatement(final Statement statement, final AtomicInteger begins) {
-        return proxyOf(Statement.class, (p, m, a) -> {
-            if ("execute".equals(m.getName()) && a != null && a.length > 0 && "BEGIN IMMEDIATE".equals(a[0])) {
-                begins.incrementAndGet();
-            }
-            return invoke(m, statement, a);
         });
     }
 

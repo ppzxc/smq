@@ -24,46 +24,6 @@ final class SqlitePull {
 
     private SqlitePull() {}
 
-    static TransactionExecutor.ReadProbe anyReadyProbe(final String queue, final InstantSource clock) {
-        return connection -> {
-            final Instant now;
-            long queueId;
-            boolean queueExists;
-            boolean singleActiveConsumer;
-            now = clock.instant();
-            queueId = 0;
-            queueExists = false;
-            singleActiveConsumer = false;
-            try (PreparedStatement ps =
-                    connection.prepareStatement("SELECT id, single_active_consumer FROM queue WHERE name = ?")) {
-                ps.setString(1, queue);
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) {
-                        queueId = rs.getLong(1);
-                        queueExists = true;
-                        singleActiveConsumer = rs.getInt(2) != 0;
-                    }
-                }
-            }
-            if (queueExists && singleActiveConsumer && SqliteQueues.hasActiveLease(connection, queueId, now)) {
-                return false;
-            }
-            try (PreparedStatement ps = connection.prepareStatement(SqliteStorage.ANY_READY)) {
-                final long nowNanos;
-                nowNanos = SqliteStorage.toNanos(now);
-                ps.setString(1, queue);
-                ps.setString(2, queue);
-                ps.setLong(3, nowNanos);
-                ps.setString(4, queue);
-                ps.setLong(5, nowNanos);
-                ps.setString(6, queue);
-                try (ResultSet rs = ps.executeQuery()) {
-                    return !rs.next() || rs.getInt(1) == 1 || rs.getInt(2) == 0;
-                }
-            }
-        };
-    }
-
     static Optional<Instant> nextReadyAt(
             final TransactionExecutor executor, final String queue, final InstantSource clock, final Duration wait)
             throws InterruptedException {

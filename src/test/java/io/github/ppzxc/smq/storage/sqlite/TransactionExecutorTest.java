@@ -56,7 +56,7 @@ class TransactionExecutorTest {
         final boolean assertionValue1;
         checkpointFailure = new IllegalStateException("checkpoint failed");
         loggingFailure = new IllegalStateException("logger failed");
-        assertionValue1 = executeWithoutThrow(() -> TransactionExecutor.logCheckpointFailure(checkpointFailure, () -> {
+        assertionValue1 = executeWithoutThrow(() -> TransactionExecutor.logWithoutThrowing(checkpointFailure, () -> {
             throw loggingFailure;
         }));
         Assertions.assertTrue(assertionValue1, "Log checkpoint failure should complete without an exception.");
@@ -71,7 +71,7 @@ class TransactionExecutorTest {
         final Throwable assertionValue2Argument2;
         checkpointFailure = new IllegalStateException("checkpoint failed");
         loggingFailure = new IllegalStateException("logger failed");
-        evaluate(executeWithoutThrow(() -> TransactionExecutor.logCheckpointFailure(checkpointFailure, () -> {
+        evaluate(executeWithoutThrow(() -> TransactionExecutor.logWithoutThrowing(checkpointFailure, () -> {
             throw loggingFailure;
         })));
         assertionValue2Argument2 = checkpointFailure.getSuppressed()[0];
@@ -84,7 +84,7 @@ class TransactionExecutorTest {
         final IllegalStateException failure;
         final boolean assertionValue1;
         failure = new IllegalStateException("checkpoint failed");
-        assertionValue1 = executeWithoutThrow(() -> TransactionExecutor.logCheckpointFailure(failure, () -> {
+        assertionValue1 = executeWithoutThrow(() -> TransactionExecutor.logWithoutThrowing(failure, () -> {
             throw failure;
         }));
         Assertions.assertTrue(assertionValue1, "Log checkpoint failure should complete without an exception.");
@@ -95,7 +95,7 @@ class TransactionExecutorTest {
     void evenIfTheLogRethrowsTheOriginalErrorItDoesNotSuppressItselfCheck2() {
         final IllegalStateException failure;
         failure = new IllegalStateException("checkpoint failed");
-        evaluate(executeWithoutThrow(() -> TransactionExecutor.logCheckpointFailure(failure, () -> {
+        evaluate(executeWithoutThrow(() -> TransactionExecutor.logWithoutThrowing(failure, () -> {
             throw failure;
         })));
         Assertions.assertEquals(0, failure.getSuppressed().length, "Length should match the expected value.");
@@ -318,7 +318,7 @@ class TransactionExecutorTest {
         final var assertionValue6Argument2 =
                 requireType(assertionValue5, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue6Argument2);
-        final var assertionValue3 = captureThrowable(() -> ex.anyOrUncertain(c -> true));
+        final var assertionValue3 = captureThrowable(() -> ex.read(c -> true));
         final var assertionValue4Argument2 =
                 requireType(assertionValue3, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue4Argument2);
@@ -348,7 +348,7 @@ class TransactionExecutorTest {
         final var assertionValue6Argument2 =
                 requireType(assertionValue5, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue6Argument2);
-        final var assertionValue3 = captureThrowable(() -> ex.anyOrUncertain(c -> true));
+        final var assertionValue3 = captureThrowable(() -> ex.read(c -> true));
         final var assertionValue4Argument2 =
                 requireType(assertionValue3, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue4Argument2);
@@ -376,7 +376,7 @@ class TransactionExecutorTest {
         final var assertionValue6Argument2 =
                 requireType(assertionValue5, SmqStorageException.class).getCause();
         Assertions.assertSame(original, assertionValue6Argument2, "Exception cause should be the same instance.");
-        final var assertionValue3 = captureThrowable(() -> ex.anyOrUncertain(c -> true));
+        final var assertionValue3 = captureThrowable(() -> ex.read(c -> true));
         final var assertionValue4Argument2 =
                 requireType(assertionValue3, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue4Argument2);
@@ -404,9 +404,9 @@ class TransactionExecutorTest {
         final var assertionValue6Argument2 =
                 requireType(assertionValue5, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue6Argument2);
-        final var assertionValue3 = captureThrowable(() -> ex.anyOrUncertain(c -> true));
+        final var assertionValue3 = captureThrowable(() -> ex.read(c -> true));
         Assertions.assertInstanceOf(
-                SmqStorageException.class, assertionValue3, "Any or uncertain should throw SmqStorageException.");
+                SmqStorageException.class, assertionValue3, "Read should throw SmqStorageException.");
         final var assertionValue4Argument2 =
                 requireType(assertionValue3, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue4Argument2);
@@ -434,7 +434,7 @@ class TransactionExecutorTest {
         final var assertionValue6Argument2 =
                 requireType(assertionValue5, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue6Argument2);
-        final var assertionValue3 = captureThrowable(() -> ex.anyOrUncertain(c -> true));
+        final var assertionValue3 = captureThrowable(() -> ex.read(c -> true));
         final var assertionValue4Argument2 =
                 requireType(assertionValue3, SmqStorageException.class).getCause();
         Assertions.assertSame(original, assertionValue4Argument2, "Exception cause should be the same instance.");
@@ -462,7 +462,7 @@ class TransactionExecutorTest {
         final var assertionValue6Argument2 =
                 requireType(assertionValue5, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue6Argument2);
-        final var assertionValue3 = captureThrowable(() -> ex.anyOrUncertain(c -> true));
+        final var assertionValue3 = captureThrowable(() -> ex.read(c -> true));
         final var assertionValue4Argument2 =
                 requireType(assertionValue3, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue4Argument2);
@@ -494,7 +494,7 @@ class TransactionExecutorTest {
         final var assertionValue6Argument2 =
                 requireType(assertionValue5, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue6Argument2);
-        final var assertionValue3 = captureThrowable(() -> ex.anyOrUncertain(c -> true));
+        final var assertionValue3 = captureThrowable(() -> ex.read(c -> true));
         final var assertionValue4Argument2 =
                 requireType(assertionValue3, SmqStorageException.class).getCause();
         evaluatePmdArgument(assertionValue4Argument2);

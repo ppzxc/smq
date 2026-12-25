@@ -63,6 +63,7 @@ public final class BenchmarkMain {
         private final Path reportPath;
         private final Path runDir;
         private final List<Scenario> scenarios = new ArrayList<>();
+        private final List<ConcurrentLoad.Result> concurrent = new ArrayList<>();
         private long errors;
 
         private Run(final int measureSeconds, final Path reportPath, final Path runDir) {
@@ -98,9 +99,28 @@ public final class BenchmarkMain {
                     () -> Smq.sqlite(crashHundred.resolve("smq.db"))
                             .open(),
                     measureSeconds));
+            for (final ConcurrentLoad.Load load : ConcurrentLoad.LOADS) {
+                concurrent.add(runConcurrent(load));
+            }
             writeReport();
             printSummary();
-            return errors == 0L;
+            return pass();
+        }
+
+        private boolean pass() {
+            return errors == 0L && concurrent.stream().allMatch(ConcurrentLoad.Result::pass);
+        }
+
+        private ConcurrentLoad.Result runConcurrent(final ConcurrentLoad.Load load)
+                throws IOException, InterruptedException {
+            final Path directory;
+            final ConcurrentLoad.Result result;
+            directory = Files.createDirectories(runDir.resolve(load.name()));
+            try (Smq smq = Smq.sqlite(directory.resolve("smq.db")).open()) {
+                result = new ConcurrentLoad(load, smq.declare("bench", QueueOptions.defaults())).run(measureSeconds);
+            }
+            errors += result.errors();
+            return result;
         }
 
         private Scenario runScenario(
@@ -177,6 +197,7 @@ public final class BenchmarkMain {
                         "fileStoreType": "%s",
                         "note": "Single-host baseline; compare runs on the same host and settings."
                       },
+                      "pass": %b,
                       "errors": %d,
                       "scenarios": [%s]
                     }
@@ -189,8 +210,12 @@ public final class BenchmarkMain {
                     property("java.version"),
                     property("java.vendor"),
                     escape(fileStoreType()),
+                    pass(),
                     errors,
-                    scenarios.stream().map(BenchmarkMain::scenarioJson).collect(Collectors.joining(",", "", "\n  ")));
+                    Stream.concat(
+                                    scenarios.stream().map(BenchmarkMain::scenarioJson),
+                                    concurrent.stream().map(ConcurrentLoad.Result::json))
+                            .collect(Collectors.joining(",", "", "\n  ")));
             parent = reportPath.toAbsolutePath().getParent();
             if (parent != null) {
                 Files.createDirectories(parent);
@@ -210,6 +235,9 @@ public final class BenchmarkMain {
                         scenario.p50Ms(),
                         scenario.p99Ms(),
                         scenario.maxMs()));
+            }
+            for (final ConcurrentLoad.Result result : concurrent) {
+                IO.print(result.summary());
             }
         }
 
@@ -275,7 +303,7 @@ public final class BenchmarkMain {
         return bytes;
     }
 
-    private static double percentileMillis(final List<Long> values, final double percentile) {
+    static double percentileMillis(final List<Long> values, final double percentile) {
         final List<Long> sorted;
         int index;
         if (values.isEmpty()) {
@@ -288,7 +316,7 @@ public final class BenchmarkMain {
         return sorted.get(index) / 1_000_000.0;
     }
 
-    private static double maxMillis(final List<Long> values) {
+    static double maxMillis(final List<Long> values) {
         long max;
         max = 0L;
         for (final Long value : values) {
@@ -321,13 +349,13 @@ public final class BenchmarkMain {
         return escape(Objects.requireNonNull(System.getProperty(key), key));
     }
 
-    private static String stringArray(final List<String> values) {
+    static String stringArray(final List<String> values) {
         return values.stream()
                 .map(value -> '"' + escape(value) + '"')
                 .collect(Collectors.joining(", ", "[", "]"));
     }
 
-    private static String escape(final String value) {
+    static String escape(final String value) {
         final StringBuilder result;
         result = new StringBuilder(value.length() + 16);
         for (int i = 0; i < value.length(); i++) {

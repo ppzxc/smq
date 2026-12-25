@@ -1,12 +1,10 @@
 package io.github.ppzxc.smq;
 
 import static io.github.ppzxc.smq.nullboundary.Nulls.nullOf;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.github.ppzxc.smq.storage.StorageFactory;
 import java.nio.file.Path;
-import java.util.Arrays;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -15,15 +13,6 @@ class InMemorySmqTest extends SmqConformanceFixture {
     @Override
     StorageFactory factory() {
         return StorageFactory.MEMORY;
-    }
-
-    @Test
-    @DisplayName("인메모리 빌더에는 durability가 없다")
-    void inMemoryBuildersLackDurability() {
-
-        assertFalse(
-                Arrays.stream(Smq.Builder.class.getMethods()).anyMatch(m -> "durability".equals(m.getName())),
-                "The memory builder should not expose durability.");
     }
 
     @Test

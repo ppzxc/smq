@@ -57,21 +57,11 @@ public interface Smq extends AutoCloseable {
 
         private final BuilderSettings settings = new BuilderSettings();
         private final Path path;
-        private Durability durability = Durability.PROCESS_CRASH;
         private boolean autoVacuum = true;
         private Duration lockWaitFloor = Duration.ofMillis(100);
 
         SqliteBuilder(final Path path) {
             this.path = path;
-        }
-
-        public SqliteBuilder durability(final Durability durability) {
-            this.durability = Objects.requireNonNull(durability, "durability");
-            return this;
-        }
-
-        Durability durability() {
-            return durability;
         }
 
         public SqliteBuilder autoVacuum(final boolean enabled) {
@@ -99,7 +89,7 @@ public interface Smq extends AutoCloseable {
         }
 
         public Smq open() {
-            return settings.open(SqliteStorage.open(path, durability, lockWaitFloor, autoVacuum));
+            return settings.open(SqliteStorage.open(path, lockWaitFloor, autoVacuum));
         }
     }
 }

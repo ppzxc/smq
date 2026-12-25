@@ -6,7 +6,6 @@ import static io.github.ppzxc.smq.CallResults.evaluatePmdArgument;
 import static io.github.ppzxc.smq.TypeCasts.proxyOf;
 import static io.github.ppzxc.smq.TypeCasts.requireType;
 
-import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.IncompatibleStorageException;
 import io.github.ppzxc.smq.MessageId;
 import io.github.ppzxc.smq.OutgoingMessage;
@@ -46,7 +45,6 @@ import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class SqliteStorageTest {
@@ -100,7 +98,7 @@ class SqliteStorageTest {
     @Test
     @DisplayName("새 DB를 열면 저장소를 반환한다")
     void openingNewDatabaseReturnsStorage() {
-        try (SqliteStorage storage = SqliteStorage.open(this.dir.resolve("fresh.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage storage = SqliteStorage.open(this.dir.resolve("fresh.db"))) {
             Assertions.assertNotNull(storage, "Opening a new database should return storage.");
         }
     }
@@ -110,7 +108,7 @@ class SqliteStorageTest {
     void newDatabaseUsesFullAutoVacuum() throws SQLException {
         final Path fresh;
         fresh = this.dir.resolve("fresh.db");
-        SqliteStorage.open(fresh, Durability.PROCESS_CRASH).close();
+        SqliteStorage.open(fresh).close();
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + fresh)) {
             Assertions.assertEquals("1", pragma(c, "auto_vacuum"), "The new database should use FULL auto vacuum.");
         }
@@ -119,7 +117,7 @@ class SqliteStorageTest {
     @Test
     @DisplayName("기존 NONE DB를 열면 저장소를 반환한다")
     void openingExistingNoneDatabaseReturnsStorage() throws SQLException {
-        try (SqliteStorage storage = SqliteStorage.open(this.createExistingNoneDatabase(), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage storage = SqliteStorage.open(this.createExistingNoneDatabase())) {
             Assertions.assertNotNull(storage, "Opening an existing database should return storage.");
         }
     }
@@ -129,7 +127,7 @@ class SqliteStorageTest {
     void existingDatabaseRetainsNoneAutoVacuum() throws SQLException {
         final Path existing;
         existing = this.createExistingNoneDatabase();
-        SqliteStorage.open(existing, Durability.PROCESS_CRASH).close();
+        SqliteStorage.open(existing).close();
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + existing)) {
             Assertions.assertEquals(
                     "0", pragma(c, "auto_vacuum"), "The existing database should retain NONE auto vacuum.");
@@ -145,7 +143,7 @@ class SqliteStorageTest {
         clock = InstantSource.fixed(Instant.EPOCH);
         wait = Duration.ofSeconds(1L);
         destinations = new ArrayList<>();
-        try (SqliteStorage storage = SqliteStorage.open(this.dir.resolve("dead-notice.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage storage = SqliteStorage.open(this.dir.resolve("dead-notice.db"))) {
             final OutgoingMessage message;
             final List<MessageId> ids;
             final PullResult chunk;
@@ -177,7 +175,7 @@ class SqliteStorageTest {
         clock = InstantSource.fixed(Instant.EPOCH);
         wait = Duration.ofSeconds(1L);
         destinations = new ArrayList<>();
-        try (SqliteStorage storage = SqliteStorage.open(this.dir.resolve("dead-notice.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage storage = SqliteStorage.open(this.dir.resolve("dead-notice.db"))) {
             final OutgoingMessage message;
             final List<MessageId> ids;
             final PullResult chunk;
@@ -209,7 +207,7 @@ class SqliteStorageTest {
         clock = InstantSource.fixed(Instant.EPOCH);
         wait = Duration.ofSeconds(1L);
         destinations = new ArrayList<>();
-        try (SqliteStorage storage = SqliteStorage.open(this.dir.resolve("dead-notice.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage storage = SqliteStorage.open(this.dir.resolve("dead-notice.db"))) {
             final OutgoingMessage message;
             final List<MessageId> ids;
             final PullResult chunk;
@@ -236,8 +234,7 @@ class SqliteStorageTest {
     void aSingleActiveQueueMovesDepletedMessagesFirstEvenAfterPrecedingDelayedMessages() throws InterruptedException {
         final InstantSource clock;
         clock = InstantSource.fixed(Instant.EPOCH);
-        try (SqliteStorage storage =
-                SqliteStorage.open(this.dir.resolve("serial-ready.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage storage = SqliteStorage.open(this.dir.resolve("serial-ready.db"))) {
             final OutgoingMessage message;
             final List<MessageId> ids;
             final PullResult chunk;
@@ -269,7 +266,7 @@ class SqliteStorageTest {
         now = Instant.EPOCH;
         clock = InstantSource.fixed(now);
         wait = Duration.ofSeconds(1L);
-        try (SqliteStorage storage = SqliteStorage.open(this.dir.resolve("ready-at.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage storage = SqliteStorage.open(this.dir.resolve("ready-at.db"))) {
             storage.declare("q", QueueOptions.defaults());
             storage.publish(
                     "q", List.of(new OutgoingMessage(Payload.copyOf(new byte[0]), Map.of(), Duration.ZERO)), clock);
@@ -294,7 +291,7 @@ class SqliteStorageTest {
         now = Instant.EPOCH;
         clock = InstantSource.fixed(now);
         wait = Duration.ofSeconds(1L);
-        try (SqliteStorage storage = SqliteStorage.open(this.dir.resolve("ready-at.db"), Durability.PROCESS_CRASH)) {
+        try (SqliteStorage storage = SqliteStorage.open(this.dir.resolve("ready-at.db"))) {
             storage.declare("q", QueueOptions.defaults());
             storage.publish(
                     "q", List.of(new OutgoingMessage(Payload.copyOf(new byte[0]), Map.of(), Duration.ZERO)), clock);
@@ -317,8 +314,8 @@ class SqliteStorageTest {
         final SQLException failure;
         final SmqStorageException thrown;
         failure = new SQLException("injected");
-        final var assertionValue2 = captureThrowable(() -> SqliteStorage.open(
-                this.dir.resolve("sql-error.db"), Durability.POWER_LOSS, Deadline.DEFAULT_LOCK_WAIT_FLOOR, (p, d) -> {
+        final var assertionValue2 = captureThrowable(
+                () -> SqliteStorage.open(this.dir.resolve("sql-error.db"), Deadline.DEFAULT_LOCK_WAIT_FLOOR, p -> {
                     throw failure;
                 }));
         Assertions.assertInstanceOf(
@@ -333,8 +330,8 @@ class SqliteStorageTest {
     void preserveTheCauseOfTheSQLFailureDuringTheOpeningProcessCheck2() {
         final SQLException failure;
         failure = new SQLException("injected");
-        final var assertionValue2 = captureThrowable(() -> SqliteStorage.open(
-                this.dir.resolve("sql-error.db"), Durability.POWER_LOSS, Deadline.DEFAULT_LOCK_WAIT_FLOOR, (p, d) -> {
+        final var assertionValue2 = captureThrowable(
+                () -> SqliteStorage.open(this.dir.resolve("sql-error.db"), Deadline.DEFAULT_LOCK_WAIT_FLOOR, p -> {
                     throw failure;
                 }));
         final var assertionValue1Argument2 = assertionValue2.getCause();
@@ -348,9 +345,8 @@ class SqliteStorageTest {
         failure = new IllegalStateException("injected");
         final var assertionValue2 = captureThrowable(() -> SqliteStorage.open(
                 this.dir.resolve("proxy-error.db"),
-                Durability.POWER_LOSS,
                 Deadline.DEFAULT_LOCK_WAIT_FLOOR,
-                (p, d) -> proxyOf(Connection.class, (proxy, method, args) -> {
+                p -> proxyOf(Connection.class, (proxy, method, args) -> {
                     if ("close".equals(method.getName())) {
                         return null;
                     } else {
@@ -369,9 +365,8 @@ class SqliteStorageTest {
         failure = new IllegalStateException("injected");
         final var assertionValue2 = captureThrowable(() -> SqliteStorage.open(
                 this.dir.resolve("proxy-error.db"),
-                Durability.POWER_LOSS,
                 Deadline.DEFAULT_LOCK_WAIT_FLOOR,
-                (p, d) -> proxyOf(Connection.class, (proxy, method, args) -> {
+                p -> proxyOf(Connection.class, (proxy, method, args) -> {
                     if ("close".equals(method.getName())) {
                         return null;
                     } else {
@@ -389,14 +384,14 @@ class SqliteStorageTest {
         final Error failure;
         db = this.dir.resolve("error.db");
         failure = new LinkageError("injected");
-        final var assertionValue2 = captureThrowable(
-                () -> SqliteStorage.open(db, Durability.POWER_LOSS, Deadline.DEFAULT_LOCK_WAIT_FLOOR, (p, d) -> {
+        final var assertionValue2 =
+                captureThrowable(() -> SqliteStorage.open(db, Deadline.DEFAULT_LOCK_WAIT_FLOOR, p -> {
                     throw failure;
                 }));
         Assertions.assertInstanceOf(LinkageError.class, assertionValue2, "Open should throw LinkageError.");
         final var assertionValue3Argument2 = requireType(assertionValue2, LinkageError.class);
         evaluatePmdArgument(assertionValue3Argument2);
-        try (SqliteStorage ignored = SqliteStorage.open(db, Durability.POWER_LOSS)) {}
+        try (SqliteStorage ignored = SqliteStorage.open(db)) {}
     }
 
     @Test
@@ -406,13 +401,13 @@ class SqliteStorageTest {
         final Error failure;
         db = this.dir.resolve("error.db");
         failure = new LinkageError("injected");
-        final var assertionValue2 = captureThrowable(
-                () -> SqliteStorage.open(db, Durability.POWER_LOSS, Deadline.DEFAULT_LOCK_WAIT_FLOOR, (p, d) -> {
+        final var assertionValue2 =
+                captureThrowable(() -> SqliteStorage.open(db, Deadline.DEFAULT_LOCK_WAIT_FLOOR, p -> {
                     throw failure;
                 }));
         final var assertionValue3Argument2 = requireType(assertionValue2, LinkageError.class);
         Assertions.assertSame(failure, assertionValue3Argument2, "Assert throws should be the same instance.");
-        try (SqliteStorage ignored = SqliteStorage.open(db, Durability.POWER_LOSS)) {}
+        try (SqliteStorage ignored = SqliteStorage.open(db)) {}
     }
 
     @Test
@@ -422,13 +417,13 @@ class SqliteStorageTest {
         final Error failure;
         db = this.dir.resolve("error.db");
         failure = new LinkageError("injected");
-        final var assertionValue2 = captureThrowable(
-                () -> SqliteStorage.open(db, Durability.POWER_LOSS, Deadline.DEFAULT_LOCK_WAIT_FLOOR, (p, d) -> {
+        final var assertionValue2 =
+                captureThrowable(() -> SqliteStorage.open(db, Deadline.DEFAULT_LOCK_WAIT_FLOOR, p -> {
                     throw failure;
                 }));
         final var assertionValue3Argument2 = requireType(assertionValue2, LinkageError.class);
         evaluatePmdArgument(assertionValue3Argument2);
-        try (SqliteStorage ignored = SqliteStorage.open(db, Durability.POWER_LOSS)) {
+        try (SqliteStorage ignored = SqliteStorage.open(db)) {
             Assertions.assertNotNull(ignored, "Ignored should be present.");
         }
     }
@@ -438,7 +433,7 @@ class SqliteStorageTest {
     void newFileHasApplicationId() throws SQLException {
         final Path db;
         db = this.dir.resolve("smq.db");
-        SqliteStorage.open(db, Durability.POWER_LOSS).close();
+        SqliteStorage.open(db).close();
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db)) {
             Assertions.assertEquals(
                     String.valueOf(1_397_575_985),
@@ -452,7 +447,7 @@ class SqliteStorageTest {
     void newFileHasSchemaVersionTwo() throws SQLException {
         final Path db;
         db = this.dir.resolve("smq.db");
-        SqliteStorage.open(db, Durability.POWER_LOSS).close();
+        SqliteStorage.open(db).close();
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db)) {
             Assertions.assertEquals("2", pragma(c, "user_version"), "Pragma should match the expected value.");
         }
@@ -463,7 +458,7 @@ class SqliteStorageTest {
     void newFileUsesWalJournal() throws SQLException {
         final Path db;
         db = this.dir.resolve("smq.db");
-        SqliteStorage.open(db, Durability.POWER_LOSS).close();
+        SqliteStorage.open(db).close();
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db)) {
             Assertions.assertEquals("wal", pragma(c, "journal_mode"), "Pragma should match the expected value.");
         }
@@ -474,10 +469,10 @@ class SqliteStorageTest {
     void evenIfYouOpenItAgainItOpensAsTheSameFile() {
         final Path db;
         db = this.dir.resolve("smq.db");
-        try (SqliteStorage s = SqliteStorage.open(db, Durability.POWER_LOSS)) {
+        try (SqliteStorage s = SqliteStorage.open(db)) {
             s.declare("q", QueueOptions.defaults());
         }
-        try (SqliteStorage s = SqliteStorage.open(db, Durability.POWER_LOSS)) {
+        try (SqliteStorage s = SqliteStorage.open(db)) {
             Assertions.assertTrue(s.exists("q"), "Result should exist.");
         }
     }
@@ -493,28 +488,17 @@ class SqliteStorageTest {
         }
         Assertions.assertThrows(
                 IncompatibleStorageException.class,
-                () -> SqliteStorage.open(db, Durability.POWER_LOSS),
+                () -> SqliteStorage.open(db),
                 "Open should throw IncompatibleStorageException.");
     }
 
     @Test
-    @DisplayName("연결은 WAL synchronous FULL을 쓴다 — connection Uses Wal Journal")
+    @DisplayName("연결은 WAL synchronous NORMAL을 쓴다 — connection Uses Wal Journal")
     void connectionUsesWalJournal() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.POWER_LOSS)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"))) {
             Assertions.assertEquals(
                     "wal",
                     s.inTransaction(c -> pragma(c, "journal_mode")),
-                    "In transaction should match the expected value.");
-        }
-    }
-
-    @Test
-    @DisplayName("연결은 WAL synchronous FULL을 쓴다 — connection Uses Full Synchronous Mode")
-    void connectionUsesFullSynchronousMode() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.POWER_LOSS)) {
-            Assertions.assertEquals(
-                    "2",
-                    s.inTransaction(c -> pragma(c, "synchronous")),
                     "In transaction should match the expected value.");
         }
     }
@@ -561,7 +545,7 @@ class SqliteStorageTest {
     void reopeningV2SampleInstallsDelayedIndex() throws IOException, SQLException {
         final Path db;
         db = this.copyV2SampleAfterIndexRollback();
-        try (SqliteStorage storage = SqliteStorage.open(db, Durability.POWER_LOSS)) {
+        try (SqliteStorage storage = SqliteStorage.open(db)) {
             assertSearchesIndex(
                     explain(
                             storage,
@@ -579,7 +563,7 @@ class SqliteStorageTest {
     void reopeningV2SamplePreservesSchemaVersion() throws IOException, SQLException {
         final Path db;
         db = this.copyV2SampleAfterIndexRollback();
-        try (SqliteStorage storage = SqliteStorage.open(db, Durability.POWER_LOSS)) {
+        try (SqliteStorage storage = SqliteStorage.open(db)) {
             Assertions.assertEquals(
                     "2", storage.inTransaction(c -> pragma(c, "user_version")), "The schema version should remain 2.");
         }
@@ -680,7 +664,7 @@ class SqliteStorageTest {
             final String index,
             final String constraints,
             final boolean covering) {
-        try (SqliteStorage storage = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.POWER_LOSS)) {
+        try (SqliteStorage storage = SqliteStorage.open(this.dir.resolve("smq.db"))) {
             assertSearchesIndex(explain(storage, sql, bindings.toArray()), index, constraints, covering);
         }
     }
@@ -725,7 +709,7 @@ class SqliteStorageTest {
     void aFileIsCreated() {
         final Path db;
         db = this.dir.resolve("smq.db");
-        SqliteStorage.open(db, Durability.POWER_LOSS).close();
+        SqliteStorage.open(db).close();
         Assertions.assertTrue(Files.exists(db), "Database should exist.");
     }
 
@@ -833,13 +817,10 @@ class SqliteStorageTest {
     void cachedStatementIsReusedAndClosedWithStorageCheck1() throws SQLException {
         final List<PreparedStatement> prepared;
         prepared = new ArrayList<>();
-        try (SqliteStorage storage = SqliteStorage.open(
-                this.dir.resolve("statement-cache.db"),
-                Durability.PROCESS_CRASH,
-                Deadline.DEFAULT_LOCK_WAIT_FLOOR,
-                (path, durability) -> {
+        try (SqliteStorage storage =
+                SqliteStorage.open(this.dir.resolve("statement-cache.db"), Deadline.DEFAULT_LOCK_WAIT_FLOOR, path -> {
                     final Connection real;
-                    real = SqliteStorage.connect(path, durability);
+                    real = SqliteStorage.connect(path);
                     return proxyOf(Connection.class, (p, m, a) -> {
                         try {
                             final Object result;
@@ -870,13 +851,10 @@ class SqliteStorageTest {
     void cachedStatementIsReusedAndClosedWithStorageCheck2() throws SQLException {
         final List<PreparedStatement> prepared;
         prepared = new ArrayList<>();
-        try (SqliteStorage storage = SqliteStorage.open(
-                this.dir.resolve("statement-cache.db"),
-                Durability.PROCESS_CRASH,
-                Deadline.DEFAULT_LOCK_WAIT_FLOOR,
-                (path, durability) -> {
+        try (SqliteStorage storage =
+                SqliteStorage.open(this.dir.resolve("statement-cache.db"), Deadline.DEFAULT_LOCK_WAIT_FLOOR, path -> {
                     final Connection real;
-                    real = SqliteStorage.connect(path, durability);
+                    real = SqliteStorage.connect(path);
                     return proxyOf(Connection.class, (p, m, a) -> {
                         try {
                             final Object result;
@@ -907,13 +885,10 @@ class SqliteStorageTest {
         final List<PreparedStatement> prepared;
         final boolean assertionValue3Argument1;
         prepared = new ArrayList<>();
-        try (SqliteStorage storage = SqliteStorage.open(
-                this.dir.resolve("statement-cache.db"),
-                Durability.PROCESS_CRASH,
-                Deadline.DEFAULT_LOCK_WAIT_FLOOR,
-                (path, durability) -> {
+        try (SqliteStorage storage =
+                SqliteStorage.open(this.dir.resolve("statement-cache.db"), Deadline.DEFAULT_LOCK_WAIT_FLOOR, path -> {
                     final Connection real;
-                    real = SqliteStorage.connect(path, durability);
+                    real = SqliteStorage.connect(path);
                     return proxyOf(Connection.class, (p, m, a) -> {
                         try {
                             final Object result;
@@ -961,7 +936,7 @@ class SqliteStorageTest {
     @Test
     @DisplayName("손상된 헤더는 꺼내기에서 저장소 오류다")
     void aCorruptedHeaderIsAStorageErrorDuringDequeueing() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("bad.db"), Durability.POWER_LOSS)) {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("bad.db"))) {
             s.declare("q", QueueOptions.defaults());
             s.publish("q", List.of(message()), InstantSource.fixed(Instant.EPOCH));
             Assertions.assertAll(List.<Executable>of(
@@ -987,31 +962,9 @@ class SqliteStorageTest {
     }
 
     @Test
-    @DisplayName("POWER LOSS는 synchronous FULL로 연다")
-    void powerLOSSOpensInSynchronousFULLMode() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.POWER_LOSS)) {
-            Assertions.assertEquals(
-                    "2",
-                    s.inTransaction(c -> pragma(c, "synchronous")),
-                    "In transaction should match the expected value.");
-        }
-    }
-
-    @Test
-    @DisplayName("PROCESS CRASH는 WAL과 함께 synchronous NORMAL로 연다 — process Crash Uses Wal Journal")
-    void processCrashUsesWalJournal() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.PROCESS_CRASH)) {
-            Assertions.assertEquals(
-                    "wal",
-                    s.inTransaction(c -> pragma(c, "journal_mode")),
-                    "In transaction should match the expected value.");
-        }
-    }
-
-    @Test
-    @DisplayName("PROCESS CRASH는 WAL과 함께 synchronous NORMAL로 연다 — process Crash Uses Normal Synchronous Mode")
-    void processCrashUsesNormalSynchronousMode() {
-        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"), Durability.PROCESS_CRASH)) {
+    @DisplayName("연결은 WAL synchronous NORMAL을 쓴다 — connection Uses Normal Synchronous Mode")
+    void connectionUsesNormalSynchronousMode() {
+        try (SqliteStorage s = SqliteStorage.open(this.dir.resolve("smq.db"))) {
             Assertions.assertEquals(
                     "1",
                     s.inTransaction(c -> pragma(c, "synchronous")),
@@ -1019,98 +972,84 @@ class SqliteStorageTest {
         }
     }
 
-    @ParameterizedTest
-    @EnumSource(Durability.class)
-    @DisplayName("다시 열어도 shm 없이 열리고 synchronous가 내구성 수준대로 걸린다 — check 1")
-    void evenIfItIsReopenedItOpensWithoutShmAndSynchronousIsSetAccordingToTheDurabilityLevelCheck1(
-            final Durability durability) {
+    @Test
+    @DisplayName("다시 열어도 shm 없이 열리고 synchronous NORMAL이 걸린다 — check 1")
+    void reopeningUsesNormalSynchronousModeWithoutShmCheck1() {
         final Path db;
         final Path shm;
         db = this.dir.resolve("smq.db");
         shm = Path.of(db + "-shm");
-        try (SqliteStorage s = SqliteStorage.open(db, durability)) {
+        try (SqliteStorage s = SqliteStorage.open(db)) {
             final String assertionValue1Argument2;
             s.declare("q", QueueOptions.defaults());
             assertionValue1Argument2 = s.inTransaction(c -> pragma(c, "journal_mode"));
             Assertions.assertEquals("wal", assertionValue1Argument2, "In transaction should match the expected value.");
         }
-        try (SqliteStorage s = SqliteStorage.open(db, durability)) {
+        try (SqliteStorage s = SqliteStorage.open(db)) {
             s.publish("q", List.of(message()), InstantSource.fixed(Instant.EPOCH));
             evaluate(Files.exists(shm));
-            evaluate(durability == Durability.POWER_LOSS ? "2" : "1");
             evaluate(s.inTransaction(c -> pragma(c, "synchronous")));
             evaluate(s.inTransaction(c -> pragma(c, "locking_mode")));
         }
     }
 
-    @ParameterizedTest
-    @EnumSource(Durability.class)
-    @DisplayName("다시 열어도 shm 없이 열리고 synchronous가 내구성 수준대로 걸린다 — check 2")
-    void evenIfItIsReopenedItOpensWithoutShmAndSynchronousIsSetAccordingToTheDurabilityLevelCheck2(
-            final Durability durability) {
+    @Test
+    @DisplayName("다시 열어도 shm 없이 열리고 synchronous NORMAL이 걸린다 — check 2")
+    void reopeningUsesNormalSynchronousModeWithoutShmCheck2() {
         final Path db;
         final Path shm;
         db = this.dir.resolve("smq.db");
         shm = Path.of(db + "-shm");
-        try (SqliteStorage s = SqliteStorage.open(db, durability)) {
+        try (SqliteStorage s = SqliteStorage.open(db)) {
             s.declare("q", QueueOptions.defaults());
             evaluate(s.inTransaction(c -> pragma(c, "journal_mode")));
         }
-        try (SqliteStorage s = SqliteStorage.open(db, durability)) {
+        try (SqliteStorage s = SqliteStorage.open(db)) {
             final boolean assertionValue2Argument1;
             s.publish("q", List.of(message()), InstantSource.fixed(Instant.EPOCH));
             assertionValue2Argument1 = Files.exists(shm);
             Assertions.assertFalse(assertionValue2Argument1, "다시 열어도 -shm이 생기면 안 된다");
-            evaluate(durability == Durability.POWER_LOSS ? "2" : "1");
             evaluate(s.inTransaction(c -> pragma(c, "synchronous")));
             evaluate(s.inTransaction(c -> pragma(c, "locking_mode")));
         }
     }
 
-    @ParameterizedTest
-    @EnumSource(Durability.class)
-    @DisplayName("다시 열어도 shm 없이 열리고 synchronous가 내구성 수준대로 걸린다 — check 3")
-    void evenIfItIsReopenedItOpensWithoutShmAndSynchronousIsSetAccordingToTheDurabilityLevelCheck3(
-            final Durability durability) {
+    @Test
+    @DisplayName("다시 열어도 shm 없이 열리고 synchronous NORMAL이 걸린다 — check 3")
+    void reopeningUsesNormalSynchronousModeWithoutShmCheck3() {
         final Path db;
         final Path shm;
         db = this.dir.resolve("smq.db");
         shm = Path.of(db + "-shm");
-        try (SqliteStorage s = SqliteStorage.open(db, durability)) {
+        try (SqliteStorage s = SqliteStorage.open(db)) {
             s.declare("q", QueueOptions.defaults());
             evaluate(s.inTransaction(c -> pragma(c, "journal_mode")));
         }
-        try (SqliteStorage s = SqliteStorage.open(db, durability)) {
-            final String expected;
+        try (SqliteStorage s = SqliteStorage.open(db)) {
             final String assertionValue3Argument2;
             s.publish("q", List.of(message()), InstantSource.fixed(Instant.EPOCH));
             evaluate(Files.exists(shm));
-            expected = durability == Durability.POWER_LOSS ? "2" : "1";
             assertionValue3Argument2 = s.inTransaction(c -> pragma(c, "synchronous"));
-            Assertions.assertEquals(
-                    expected, assertionValue3Argument2, "In transaction should match the expected value.");
+            Assertions.assertEquals("1", assertionValue3Argument2, "In transaction should match the expected value.");
             evaluate(s.inTransaction(c -> pragma(c, "locking_mode")));
         }
     }
 
-    @ParameterizedTest
-    @EnumSource(Durability.class)
-    @DisplayName("다시 열어도 shm 없이 열리고 synchronous가 내구성 수준대로 걸린다 — check 4")
-    void evenIfItIsReopenedItOpensWithoutShmAndSynchronousIsSetAccordingToTheDurabilityLevelCheck4(
-            final Durability durability) {
+    @Test
+    @DisplayName("다시 열어도 shm 없이 열리고 synchronous NORMAL이 걸린다 — check 4")
+    void reopeningUsesNormalSynchronousModeWithoutShmCheck4() {
         final Path db;
         final Path shm;
         db = this.dir.resolve("smq.db");
         shm = Path.of(db + "-shm");
-        try (SqliteStorage s = SqliteStorage.open(db, durability)) {
+        try (SqliteStorage s = SqliteStorage.open(db)) {
             s.declare("q", QueueOptions.defaults());
             evaluate(s.inTransaction(c -> pragma(c, "journal_mode")));
         }
-        try (SqliteStorage s = SqliteStorage.open(db, durability)) {
+        try (SqliteStorage s = SqliteStorage.open(db)) {
             final String assertionValue4Argument2;
             s.publish("q", List.of(message()), InstantSource.fixed(Instant.EPOCH));
             evaluate(Files.exists(shm));
-            evaluate(durability == Durability.POWER_LOSS ? "2" : "1");
             evaluate(s.inTransaction(c -> pragma(c, "synchronous")));
             assertionValue4Argument2 = s.inTransaction(c -> pragma(c, "locking_mode"));
             Assertions.assertEquals(
@@ -1159,7 +1098,7 @@ class SqliteStorageTest {
     @Test
     @DisplayName("연결을 열면 locking mode가 exclusive다")
     void whenAConnectionIsOpenedTheLockingModeIsExclusive() throws SQLException {
-        try (Connection c = SqliteStorage.connect(this.dir.resolve("x.db"), Durability.POWER_LOSS);
+        try (Connection c = SqliteStorage.connect(this.dir.resolve("x.db"));
                 Statement s = c.createStatement();
                 ResultSet rs = s.executeQuery("PRAGMA locking_mode")) {
             if (!rs.next()) {

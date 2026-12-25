@@ -25,7 +25,7 @@ We chose option "`Storage`의 `default pull` 오버로드로 lock 대기만 한�
 ### Consequences
 
 * Good, because `wait`가 lock 대기를 제한하고 `wait=0` 동시 꺼내기도 정상 직렬화를 기다린다.
-* Bad, because lock을 못 얻으면 메시지가 있어도 빈 청크가 나올 수 있다. `POWER_LOSS` fsync나 느린 장치에서는 특히 그렇다(#149).
+* Bad, because lock을 못 얻으면 메시지가 있어도 빈 청크가 나올 수 있다. 체크포인트 fsync나 느린 장치에서는 특히 그렇다(#149).
 
 ### Confirmation
 

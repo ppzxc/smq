@@ -9,7 +9,8 @@
 - JDK 25를 Linux 또는 Windows의 로컬 파일시스템에서 사용한다.
 - JVM 하나가 SQLite 파일 하나를 연다. 두 번째 열기는 `StorageLockedException`으로 실패한다.
 - 전달 보장은 at-least-once다. 핸들러는 멱등하게 만든다.
-- 기본 내구성은 `PROCESS_CRASH`다. `POWER_LOSS`는 fsync를 지키는 저장 장치에서만 보장한다.
+- 성공한 발행과 정산은 프로세스가 죽어도 남는다. 전원 또는 OS 장애가 나면 가장 최근 커밋을 잃을 수 있으며, smq는 이 경우를 보장하지 않는다.
+- 0.0.1의 기본값은 fsync를 지키는 저장 장치에서 전원 장애까지 견뎠다. 0.1.0으로 올리면 보장이 프로세스 크래시까지로 약해지고, 이를 되돌리는 옵션은 없다. 빌더의 `durability(...)` 호출은 지운다. [ADR 0027](../adr/0027-durability-is-fixed-to-process-crash.md)
 - `maxDeliveries` 기본값은 무제한이다. 최대 전달 횟수를 정하면 dead letter 큐도 정해야 한다.
 - `counts()`는 기록한 상태 전환을 따라 센 근사값이다.
 - 인메모리 저장소는 스냅샷을 지원하지 않는다.
@@ -60,17 +61,9 @@ docs/verification/check-release.sh
 | SIGKILL 검사 | `SqliteSigkillTest`가 5회 모두 통과한다. |
 | 배포 아티팩트 검사 | classpath 소비자와 module-path 소비자가 `CONSUMED hello`를 출력한다. `published-artifact.txt`에 실제로 읽은 JAR의 SHA-256을 기록한다. |
 
-### 전원 장애 검사
+### 전원 장애
 
-프로세스 강제 종료 검사는 전원 장애를 대신하지 않는다. LazyFS 같은 파일시스템 장애 주입기나 블록 장치 캐시를 버릴 수 있는 Linux VM에서 `POWER_LOSS` 시나리오를 실행한다. 저장소 환경에는 LazyFS가 없다.
-
-전원 장애 검사는 아래 조건을 만족해야 한다.
-
-1. 성공 응답을 받은 `POWER_LOSS` 발행과 정산이 주입한 전원 장애 뒤에도 남는다.
-2. `PRAGMA integrity_check`가 `ok`를 반환한다.
-3. 큐가 문서에 적은 상태를 유지한다.
-
-호스트, 파일시스템, 실행 명령, 결과 파일을 릴리스 증거에 남긴다.
+전원 장애와 OS 장애는 지원 범위 밖이므로 릴리스 검사에 넣지 않는다. SIGKILL 검사는 프로세스 크래시만 확인하며 전원 장애의 증거가 아니다.
 
 ### soak
 
@@ -80,7 +73,7 @@ docs/verification/check-release.sh
 
 ### benchmark
 
-`BenchmarkMain`은 네 조합을 측정한다. 인메모리, SQLite `PROCESS_CRASH`의 chunk 1과 chunk 100, SQLite `POWER_LOSS`의 chunk 100이다. 각 조합은 1초 동안 예열한 뒤 `BENCHMARK_SECONDS` 동안 측정한다. 결과 파일에는 JDK, 운영체제, CPU 수, 파일시스템 종류가 들어간다.
+`BenchmarkMain`은 세 조합을 측정한다. 인메모리의 chunk 1, SQLite의 chunk 1과 chunk 100이다. 각 조합은 1초 동안 예열한 뒤 `BENCHMARK_SECONDS` 동안 측정한다. 결과 파일에는 JDK, 운영체제, CPU 수, 파일시스템 종류가 들어간다.
 
 조용한 머신에서 세 번 실행한다. 같은 머신의 실행 간 범위보다 큰 회귀가 있으면 릴리스를 멈춘다. 한 번 실행한 결과는 기준선이 아니다.
 

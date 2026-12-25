@@ -39,7 +39,7 @@ void main() throws InterruptedException {
 
 - **전달**은 at-least-once다. 리스가 만료되면 같은 메시지가 다시 전달될 수 있으므로 처리는 멱등하게 만든다.
 - **SQLite 파일**은 Linux 또는 Windows의 로컬 파일시스템에 두고 JVM 하나에서 한 번만 연다. 이미 열린 파일을 다시 열면 `StorageLockedException`이 발생한다. [ADR 0012](docs/adr/0012-single-jvm-only-enforced-by-lock-file-and-exclusive-mode.md)
-- **내구성** 기본값 `PROCESS_CRASH`는 프로세스가 죽어도 성공한 발행과 정산을 보존한다. 전원 또는 OS 장애까지 견뎌야 하면 fsync를 지키는 저장 장치에서 `.durability(Durability.POWER_LOSS)`를 지정한다. [ADR 0014](docs/adr/0014-default-durability-survives-process-crash.md)
+- **내구성**은 프로세스 크래시까지다. 성공한 발행과 정산은 프로세스가 죽어도 남는다. 전원 또는 OS 장애가 나면 가장 최근 커밋을 잃을 수 있으며, smq는 이 경우를 보장하지 않는다. [ADR 0027](docs/adr/0027-durability-is-fixed-to-process-crash.md)
 
 ## 큐 선언과 옵션
 

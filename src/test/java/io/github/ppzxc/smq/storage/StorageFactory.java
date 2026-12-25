@@ -2,7 +2,6 @@ package io.github.ppzxc.smq.storage;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.storage.memory.MemoryStorage;
 import io.github.ppzxc.smq.storage.sqlite.SqliteStorage;
 import java.io.IOException;
@@ -21,18 +20,18 @@ public interface StorageFactory {
 
     Storage open(Path dir);
 
-    static StorageFactory sqliteNew(final Durability durability) {
-        return dir -> SqliteStorage.open(dir.resolve("smq.db"), durability);
+    static StorageFactory sqliteNew() {
+        return dir -> SqliteStorage.open(dir.resolve("smq.db"));
     }
 
-    static StorageFactory sqliteV1Sample(final Durability durability) {
+    static StorageFactory sqliteV1Sample() {
         return dir -> {
             final Path db;
             db = dir.resolve("smq.db");
             if (Files.notExists(db)) {
                 copyV1Sample(db);
             }
-            return SqliteStorage.open(db, durability);
+            return SqliteStorage.open(db);
         };
     }
 

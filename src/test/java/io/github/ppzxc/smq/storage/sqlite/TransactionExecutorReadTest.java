@@ -3,7 +3,6 @@ package io.github.ppzxc.smq.storage.sqlite;
 import static io.github.ppzxc.smq.CallResults.captureThrowable;
 import static io.github.ppzxc.smq.CallResults.evaluate;
 
-import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.SmqStorageException;
 import io.github.ppzxc.smq.storage.sqlite.Deadline.Interrupted;
 import java.nio.file.Path;
@@ -36,7 +35,7 @@ class TransactionExecutorReadTest {
 
     @BeforeEach
     void setUp() throws SQLException {
-        this.connection = SqliteStorage.connect(this.dir.resolve("t.db"), Durability.POWER_LOSS);
+        this.connection = SqliteStorage.connect(this.dir.resolve("t.db"));
 
         try (Statement s = this.connection.createStatement()) {
             s.execute("PRAGMA journal_mode=WAL");

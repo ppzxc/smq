@@ -156,11 +156,6 @@ class NullnessPolicyTest {
                 () -> Smq.inMemory().leaseDuration(nullOf(Duration.class)));
         expectNull(
                 problems,
-                "SqliteBuilder.durability(null)",
-                NullPointerException.class,
-                () -> Smq.sqlite(Path.of("unused.db")).durability(nullOf(Durability.class)));
-        expectNull(
-                problems,
                 "SqliteBuilder.lockWaitFloor(null)",
                 NullPointerException.class,
                 () -> Smq.sqlite(Path.of("unused.db")).lockWaitFloor(nullOf(Duration.class)));

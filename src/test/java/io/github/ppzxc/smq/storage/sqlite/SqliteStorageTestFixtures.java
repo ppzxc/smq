@@ -3,7 +3,6 @@ package io.github.ppzxc.smq.storage.sqlite;
 import static io.github.ppzxc.smq.TypeCasts.proxyOf;
 import static io.github.ppzxc.smq.TypeCasts.requireType;
 
-import io.github.ppzxc.smq.Durability;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.nio.file.Path;
@@ -22,14 +21,12 @@ final class SqliteStorageTestFixtures {
         inserts = new AtomicInteger();
         return SqliteStorage.open(
                 directory.resolve("atomic.db"),
-                Durability.POWER_LOSS,
                 Deadline.DEFAULT_LOCK_WAIT_FLOOR,
-                (path, durability) -> failingConnection(path, durability, inserts));
+                path -> failingConnection(path, inserts));
     }
 
-    private static Connection failingConnection(
-            final Path path, final Durability durability, final AtomicInteger inserts) throws SQLException {
-        return failingConnection(SqliteStorage.connect(path, durability), inserts);
+    private static Connection failingConnection(final Path path, final AtomicInteger inserts) throws SQLException {
+        return failingConnection(SqliteStorage.connect(path), inserts);
     }
 
     private static Connection failingConnection(final Connection real, final AtomicInteger inserts) {

@@ -38,22 +38,14 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.Parameter;
-import org.junit.jupiter.params.ParameterizedClass;
-import org.junit.jupiter.params.provider.EnumSource;
 
-@ParameterizedClass
-@EnumSource(Durability.class)
 class SqliteSmqTest extends SmqConformanceFixture {
-
-    @Parameter
-    Durability durability = Durability.POWER_LOSS;
 
     private final List<Smq> direct = new ArrayList<>();
 
     @Override
     StorageFactory factory() {
-        return StorageFactory.sqliteNew(this.durability);
+        return StorageFactory.sqliteNew();
     }
 
     @AfterEach
@@ -71,10 +63,10 @@ class SqliteSmqTest extends SmqConformanceFixture {
         final Path path;
         Assumptions.assumeFalse(System.getProperty("os.name").startsWith("Windows"));
         path = this.dir.resolve(":memory:");
-        try (Smq smq = Smq.sqlite(path).durability(this.durability).open()) {
+        try (Smq smq = Smq.sqlite(path).open()) {
             smq.declare("q", QueueOptions.defaults()).publish(msg("saved"));
         }
-        try (Smq smq = Smq.sqlite(path).durability(this.durability).open()) {
+        try (Smq smq = Smq.sqlite(path).open()) {
             Assertions.assertEquals(
                     "saved",
                     text(smq.queue("q").pull(1, Duration.ZERO).messages().getFirst()),
@@ -185,7 +177,6 @@ class SqliteSmqTest extends SmqConformanceFixture {
         release = new CountDownLatch(1);
         hold = new AtomicBoolean();
         try (Smq smq = this.builder()
-                .durability(this.durability)
                 .clock(() -> {
                     if (hold.get()) {
                         locked.countDown();
@@ -249,7 +240,6 @@ class SqliteSmqTest extends SmqConformanceFixture {
         release = new CountDownLatch(1);
         hold = new AtomicBoolean();
         try (Smq smq = this.builder()
-                .durability(this.durability)
                 .clock(() -> {
                     if (hold.get()) {
                         locked.countDown();
@@ -314,7 +304,6 @@ class SqliteSmqTest extends SmqConformanceFixture {
         release = new CountDownLatch(1);
         hold = new AtomicBoolean();
         try (Smq smq = this.builder()
-                .durability(this.durability)
                 .clock(() -> {
                     if (hold.get()) {
                         locked.countDown();
@@ -378,7 +367,6 @@ class SqliteSmqTest extends SmqConformanceFixture {
         release = new CountDownLatch(1);
         hold = new AtomicBoolean();
         try (Smq smq = this.builder()
-                .durability(this.durability)
                 .clock(() -> {
                     if (hold.get()) {
                         locked.countDown();
@@ -445,7 +433,6 @@ class SqliteSmqTest extends SmqConformanceFixture {
         release = new CountDownLatch(1);
         hold = new AtomicBoolean();
         try (Smq smq = this.builder()
-                .durability(this.durability)
                 .clock(() -> {
                     if (hold.get()) {
                         locked.countDown();
@@ -509,7 +496,6 @@ class SqliteSmqTest extends SmqConformanceFixture {
         release = new CountDownLatch(1);
         hold = new AtomicBoolean();
         try (Smq smq = this.builder()
-                .durability(this.durability)
                 .clock(() -> {
                     if (hold.get()) {
                         locked.countDown();
@@ -573,7 +559,6 @@ class SqliteSmqTest extends SmqConformanceFixture {
         release = new CountDownLatch(1);
         hold = new AtomicBoolean();
         try (Smq smq = this.builder()
-                .durability(this.durability)
                 .clock(() -> {
                     if (hold.get()) {
                         locked.countDown();
@@ -634,7 +619,6 @@ class SqliteSmqTest extends SmqConformanceFixture {
         reads = new AtomicInteger();
         pulling = new AtomicBoolean();
         try (Smq smq = this.builder()
-                .durability(this.durability)
                 .clock(() -> {
                     if (pulling.get() && reads.incrementAndGet() == 2) {
                         Thread.currentThread().interrupt();
@@ -666,7 +650,6 @@ class SqliteSmqTest extends SmqConformanceFixture {
         reads = new AtomicInteger();
         pulling = new AtomicBoolean();
         try (Smq smq = this.builder()
-                .durability(this.durability)
                 .clock(() -> {
                     if (pulling.get() && reads.incrementAndGet() == 2) {
                         Thread.currentThread().interrupt();
@@ -1046,15 +1029,15 @@ class SqliteSmqTest extends SmqConformanceFixture {
     }
 
     @Test
-    @DisplayName("호출 순서와 상관없이 durability와 공용 설정을 체인할 수 있다 — check 1")
-    void durabilityAndCommonSettingsCanBeChainedRegardlessOfTheOrderOfCallsCheck1() {
+    @DisplayName("호출 순서와 상관없이 lock 대기 하한과 공용 설정을 체인할 수 있다 — check 1")
+    void lockWaitFloorAndCommonSettingsCanBeChainedRegardlessOfTheOrderOfCallsCheck1() {
         try (Smq a = Smq.sqlite(this.dir.resolve("a.db"))
                         .clock(this.clock)
-                        .durability(Durability.PROCESS_CRASH)
+                        .lockWaitFloor(Duration.ofMillis(50L))
                         .leaseDuration(Duration.ofSeconds(1L))
                         .open();
                 Smq b = Smq.sqlite(this.dir.resolve("b.db"))
-                        .durability(Durability.PROCESS_CRASH)
+                        .lockWaitFloor(Duration.ofMillis(50L))
                         .clock(this.clock)
                         .leaseDuration(Duration.ofSeconds(1L))
                         .open()) {
@@ -1066,15 +1049,15 @@ class SqliteSmqTest extends SmqConformanceFixture {
     }
 
     @Test
-    @DisplayName("호출 순서와 상관없이 durability와 공용 설정을 체인할 수 있다 — check 2")
-    void durabilityAndCommonSettingsCanBeChainedRegardlessOfTheOrderOfCallsCheck2() {
+    @DisplayName("호출 순서와 상관없이 lock 대기 하한과 공용 설정을 체인할 수 있다 — check 2")
+    void lockWaitFloorAndCommonSettingsCanBeChainedRegardlessOfTheOrderOfCallsCheck2() {
         try (Smq a = Smq.sqlite(this.dir.resolve("a.db"))
                         .clock(this.clock)
-                        .durability(Durability.PROCESS_CRASH)
+                        .lockWaitFloor(Duration.ofMillis(50L))
                         .leaseDuration(Duration.ofSeconds(1L))
                         .open();
                 Smq b = Smq.sqlite(this.dir.resolve("b.db"))
-                        .durability(Durability.PROCESS_CRASH)
+                        .lockWaitFloor(Duration.ofMillis(50L))
                         .clock(this.clock)
                         .leaseDuration(Duration.ofSeconds(1L))
                         .open()) {
@@ -1083,15 +1066,6 @@ class SqliteSmqTest extends SmqConformanceFixture {
             assertionValue2Argument1 = b.declare("q", QueueOptions.defaults());
             Assertions.assertNotNull(assertionValue2Argument1, "Declare should be present.");
         }
-    }
-
-    @Test
-    @DisplayName("기본 내구성 수준은 PROCESS CRASH다")
-    void theDefaultDurabilityLevelIsPROCESSCRASH() {
-        Assertions.assertEquals(
-                Durability.PROCESS_CRASH,
-                Smq.sqlite(this.dir.resolve("default.db")).durability(),
-                "Durability should match the expected value.");
     }
 
     @Test
@@ -1157,7 +1131,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
                 .filter(method -> method.getDeclaringClass() == SqliteBuilder.class)
                 .map(Method::getName)
                 .collect(Collectors.toSet());
-        expectedPublicMethods = Set.of("durability", "lockWaitFloor", "clock", "leaseDuration", "autoVacuum", "open");
+        expectedPublicMethods = Set.of("lockWaitFloor", "clock", "leaseDuration", "autoVacuum", "open");
         Assertions.assertEquals(
                 expectedPublicMethods, publicMethods, "Public methods should match the expected value.");
     }
@@ -1166,20 +1140,6 @@ class SqliteSmqTest extends SmqConformanceFixture {
     @DisplayName("SQLite 빌더에는 공개 필드가 없다")
     void sqliteBuilderHasNoPublicFields() {
         Assertions.assertEquals(0, SqliteBuilder.class.getFields().length, "Length should match the expected value.");
-    }
-
-    @Test
-    @DisplayName("두 내구성 수준 모두 발행과 꺼내기가 동작한다")
-    void bothDurabilityLevelsSupportIssuingAndRetrieving() throws InterruptedException {
-        for (final Durability d : Durability.values()) {
-            try (Smq smq = Smq.sqlite(this.dir.resolve(d + ".db")).durability(d).open()) {
-                final Queue q;
-                q = smq.declare("q", QueueOptions.defaults());
-                q.publish(msg("a"));
-                Assertions.assertEquals(
-                        1, q.pull(1, Duration.ZERO).messages().size(), "Size should match the expected value.");
-            }
-        }
     }
 
     @Test

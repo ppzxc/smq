@@ -6,7 +6,6 @@ import static io.github.ppzxc.smq.CallResults.evaluatePmdArgument;
 import static io.github.ppzxc.smq.TypeCasts.requireType;
 import static java.util.Objects.requireNonNull;
 
-import io.github.ppzxc.smq.Durability;
 import io.github.ppzxc.smq.IncompatibleStorageException;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -156,7 +155,7 @@ class SqliteSchemaModuleTest {
     @Test
     @DisplayName("버전 1만 지원하면 버전 2 파일을 거부한다 — check 1")
     void ifOnlyVersion1IsSupportedVersion2FilesAreRejected() throws SQLException {
-        SqliteStorage.open(this.dir.resolve("smq.db"), Durability.PROCESS_CRASH).close();
+        SqliteStorage.open(this.dir.resolve("smq.db")).close();
         try (Connection c = this.connect()) {
             final IncompatibleStorageException e;
             final var assertionValue3 = captureThrowable(() -> establishInTransaction(production(), c));
@@ -175,7 +174,7 @@ class SqliteSchemaModuleTest {
     @Test
     @DisplayName("버전 1만 지원하면 버전 2 파일을 거부한다 — check 2")
     void ifOnlyVersion1IsSupportedVersion2FilesAreRejectedCheck2() throws SQLException {
-        SqliteStorage.open(this.dir.resolve("smq.db"), Durability.PROCESS_CRASH).close();
+        SqliteStorage.open(this.dir.resolve("smq.db")).close();
         try (Connection c = this.connect()) {
             final IncompatibleStorageException e;
             final var assertionValue3 = captureThrowable(() -> establishInTransaction(production(), c));
@@ -193,7 +192,7 @@ class SqliteSchemaModuleTest {
     @Test
     @DisplayName("버전 1만 지원하면 버전 2 파일을 거부한다 — check 3")
     void ifOnlyVersion1IsSupportedVersion2FilesAreRejectedCheck3() throws SQLException {
-        SqliteStorage.open(this.dir.resolve("smq.db"), Durability.PROCESS_CRASH).close();
+        SqliteStorage.open(this.dir.resolve("smq.db")).close();
         try (Connection c = this.connect()) {
             final IncompatibleStorageException e;
             final var assertionValue3 = captureThrowable(() -> establishInTransaction(production(), c));

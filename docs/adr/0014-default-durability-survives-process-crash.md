@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR-0027
 date: 2026-11-03
 decision-makers: ppzxc
 ---
@@ -28,8 +28,8 @@ We chose option "기본 `PROCESS_CRASH`, 필요 시 `POWER_LOSS` 선택", becaus
 
 ### Confirmation
 
-`SqliteSmqTest`가 기본 `PROCESS_CRASH`를, `SqliteStorageTest`가 `synchronous` 값(FULL/NORMAL)을, `SqliteSigkillTest`가 SIGKILL 뒤 응답받은 발행의 생존을 확인한다. 전원·OS 장애와 장치 fsync는 자동 검증하지 않고, 성능 하한을 재는 현재 하네스도 없다.
+당시 `SqliteSmqTest`가 기본 `PROCESS_CRASH`를, `SqliteStorageTest`가 `synchronous` 값(FULL/NORMAL)을, `SqliteSigkillTest`가 SIGKILL 뒤 응답받은 발행의 생존을 확인했다. 전원·OS 장애와 장치 fsync는 자동 검증하지 않았고, 성능 하한을 재는 하네스도 없었다.
 
 ## More Information
 
-이 결정은 [ADR-0005](0005-default-durability-survives-power-loss.md)를 대체한다. README는 두 수준이 견디는 장애를 함께 설명한다.
+이 결정은 [ADR-0005](0005-default-durability-survives-power-loss.md)를 대체한다. `POWER_LOSS` 선택은 더 이상 없다. 현재 결정은 [ADR-0027](0027-durability-is-fixed-to-process-crash.md)을 따른다.

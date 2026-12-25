@@ -26,8 +26,8 @@ We chose option "기본 `POWER_LOSS`, 명시적 `PROCESS_CRASH` 선택", because
 
 ### Confirmation
 
-`SqliteStorageTest.connectionUsesFullSynchronousMode`는 명시적 `POWER_LOSS`의 `FULL` 설정을 확인한다. 현재 기본값은 `SqliteSmqTest.theDefaultDurabilityLevelIsPROCESSCRASH`가 확인하며, 실제 전원 차단 시험은 자동화하지 않는다.
+당시 `SqliteStorageTest`가 `POWER_LOSS`의 `FULL` 설정을 확인했다. 이 수준과 시험은 [ADR-0027](0027-durability-is-fixed-to-process-crash.md)에서 삭제했다. 실제 전원 차단 시험은 자동화한 적이 없다.
 
 ## More Information
 
-이 문서의 `POWER_LOSS` 기본값은 역사적 결정이다. 현재 결정은 [ADR-0014](0014-default-durability-survives-process-crash.md)를 따른다.
+이 문서의 `POWER_LOSS` 기본값은 역사적 결정이다. [ADR-0014](0014-default-durability-survives-process-crash.md)가 기본값을 바꿨고, 현재 결정은 [ADR-0027](0027-durability-is-fixed-to-process-crash.md)을 따른다.

@@ -211,6 +211,16 @@ class NullnessPolicyTest {
                     problems, "Smq.queue(null)", IllegalArgumentException.class, () -> smq.queue(nullOf(String.class)));
             expectNull(
                     problems,
+                    "Smq.alter(null)",
+                    IllegalArgumentException.class,
+                    () -> smq.alter(nullOf(String.class), QueueOptions.defaults()));
+            expectNull(
+                    problems,
+                    "Smq.alter(null options)",
+                    NullPointerException.class,
+                    () -> smq.alter("q", nullOf(QueueOptions.class)));
+            expectNull(
+                    problems,
                     "Smq.delete(null)",
                     IllegalArgumentException.class,
                     () -> smq.delete(nullOf(String.class)));

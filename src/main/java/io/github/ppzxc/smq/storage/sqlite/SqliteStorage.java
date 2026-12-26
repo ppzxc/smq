@@ -280,6 +280,14 @@ public final class SqliteStorage implements Storage {
     }
 
     @Override
+    public void alter(final String queue, final QueueOptions options) {
+        inTransaction(c -> {
+            SqliteQueues.alter(c, queue, options);
+            return true;
+        });
+    }
+
+    @Override
     public boolean delete(final String queue) {
         return inCountingTransaction((c, tx) -> SqliteQueues.delete(c, queue, tx));
     }

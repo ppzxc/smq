@@ -45,6 +45,8 @@ void main() throws InterruptedException {
 
 같은 이름과 같은 옵션으로 큐를 다시 선언하면 아무 일도 일어나지 않는다. 옵션이 다르면 `QueueDeclarationConflictException`이 발생한다. 이미 선언한 큐는 `smq.queue(name)`으로 열고, `smq.delete(name)`으로 삭제한다.
 
+`smq.alter(name, options)`는 메시지를 그대로 두고 최대 전달 횟수와 dead letter 큐를 바꾼다. 새 옵션은 이미 연 핸들의 다음 꺼내기와 정산에도 적용된다. 다만 그 핸들의 `options()`는 열 때의 값을 보여 준다. 낮춘 한도를 이미 다 쓴 메시지는 다음 꺼내기에서 dead letter 큐로 옮겨진다. 단일 활성 컨슈머는 바꿀 수 없고, dead letter 큐가 순환하는 변경은 거부한다. 시작할 때 큐를 선언하는 코드가 있으면 그 옵션도 함께 고친다. 옛 옵션으로 선언하면 충돌한다. [ADR 0035](docs/adr/0035-queue-options-change-only-through-alter.md)
+
 `QueueOptions`에서 최대 전달 횟수, dead letter 큐, 단일 활성 컨슈머를 지정한다.
 
 - `maxDeliveries(limit, deadLetterQueue)`: 한도를 다 쓴 메시지는 다음 꺼내기에서 dead letter 큐로 옮겨진다. 한도를 지정하지 않으면 기본값은 무제한이다. 한도를 지정할 때는 dead letter 큐도 함께 지정해야 한다. [ADR 0001](docs/adr/0001-no-default-delivery-limit.md)

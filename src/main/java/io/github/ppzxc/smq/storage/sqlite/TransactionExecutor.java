@@ -22,6 +22,8 @@ final class TransactionExecutor {
 
     static final int CHECKPOINT_FAILURE_LOG_EVERY = 64;
 
+    private static final long WAITING_NANOS = 20_000_000L;
+
     static final long CHECKPOINT_WAL_BYTES = 8L * 1024 * 1024;
 
     static final long WAL_FILE_KEEP_BYTES = 12L * 1024 * 1024;
@@ -164,15 +166,32 @@ final class TransactionExecutor {
         return operation.result();
     }
 
+    void runWaitingOperations() {
+        final long start;
+        boolean inTime;
+        List<Operation<?>> group;
+        start = System.nanoTime();
+        inTime = true;
+        group = new ArrayList<>();
+        while (inTime && lanes.claimWaiting(group)) {
+            inTime = System.nanoTime() - start < WAITING_NANOS;
+            runClaimed(group);
+            group = new ArrayList<>();
+        }
+    }
+
     private void runGroup(final Operation<?> leader) {
         final List<Operation<?>> group;
+        group = new ArrayList<>();
+        if (lanes.claimFirst(group, leader)) {
+            runClaimed(group);
+        }
+    }
+
+    private void runClaimed(final List<Operation<?>> group) {
         final boolean transactional;
         boolean succeeded;
-        group = new ArrayList<>();
         succeeded = false;
-        if (!lanes.claimFirst(group, leader)) {
-            return;
-        }
         transactional = group.getFirst().kind().startsTransaction();
         try {
             if (transactional) {

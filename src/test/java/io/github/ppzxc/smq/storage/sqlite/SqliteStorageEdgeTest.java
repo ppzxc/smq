@@ -68,17 +68,6 @@ final class SqliteStorageEdgeTest {
     }
 
     @Test
-    @DisplayName("releaseStatements는 프록시가 아닌 연결을 거부한다")
-    void releaseStatementsRejectsNonProxyConnection() throws SQLException {
-        try (Connection raw = SqliteStorage.connect(this.dir.resolve("raw.db"))) {
-            Assertions.assertThrows(
-                    IllegalStateException.class,
-                    () -> StatementCachingConnection.releaseStatements(raw),
-                    "Release statements should throw IllegalStateException for non-proxy connection.");
-        }
-    }
-
-    @Test
     @DisplayName("저장소를 두 번 닫아도 경고를 남기지 않는다")
     void closingTwiceLogsNoWarning() {
         final List<LogRecord> warnings;

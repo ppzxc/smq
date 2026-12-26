@@ -1310,4 +1310,20 @@ class SqliteSmqTest extends SmqConformanceFixture {
             }
         }
     }
+
+    @Test
+    @DisplayName("alter로 바꾼 옵션은 다시 열어도 남는다")
+    void alteredOptionsSurviveReopening() {
+        final QueueOptions altered;
+        altered = QueueOptions.defaults().maxDeliveries(2, "dead");
+        try (Smq smq = this.builder().open()) {
+            smq.declare("dead", QueueOptions.defaults());
+            smq.declare("orders", QueueOptions.defaults());
+            smq.alter("orders", altered);
+        }
+        try (Smq smq = this.builder().open()) {
+            Assertions.assertEquals(
+                    altered, smq.queue("orders").options(), "The altered options should be stored in the file.");
+        }
+    }
 }

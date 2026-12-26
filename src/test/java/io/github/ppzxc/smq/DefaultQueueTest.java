@@ -67,6 +67,11 @@ class DefaultQueueTest {
         }
 
         @Override
+        public void alter(String queue, QueueOptions options) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public boolean exists(String queue) {
             throw new UnsupportedOperationException();
         }

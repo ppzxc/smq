@@ -3,6 +3,7 @@ package io.github.ppzxc.smq.testing;
 import io.github.ppzxc.smq.Chunk;
 import io.github.ppzxc.smq.OutgoingMessage;
 import io.github.ppzxc.smq.Queue;
+import io.github.ppzxc.smq.QueueOptions;
 import io.github.ppzxc.smq.Smq;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -15,6 +16,12 @@ public enum ClosedOperation {
         @Override
         public Executable call(final Smq smq, final Queue q, final Chunk chunk, final Chunk empty, final Path dir) {
             return () -> smq.queue("q");
+        }
+    },
+    ALTER(IllegalStateException.class) {
+        @Override
+        public Executable call(final Smq smq, final Queue q, final Chunk chunk, final Chunk empty, final Path dir) {
+            return () -> smq.alter("q", QueueOptions.defaults());
         }
     },
     DELETE(IllegalStateException.class) {

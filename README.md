@@ -77,6 +77,8 @@ try (var listener = queue.listen(ListenerOptions.defaults(), message -> process(
 
 `listenAsync`에서 stage를 기다리는 메시지는 OS 스레드를 잡지 않으므로 동시 처리 수를 크게 정해도 된다. 핸들러와 결과 관찰자는 리스너가 필요할 때 만드는 플랫폼 스레드에서 돈다. 핸들러가 stage를 돌려주지 않고 막혀 있으면 그동안 스레드 하나를 잡는다. 그런 핸들러에는 동시 처리 수만큼 OS 스레드가 필요하다. 프로세스의 스레드 한도에 걸리면 리스너가 멈출 수 있다. 가상 스레드에서 CPU를 오래 쓰는 애플리케이션에서는 그동안 `listenAsync`도 멈추므로 `listen`을 쓴다. stage를 완료한 스레드는 정산을 기다리지 않으므로, stage가 완료된 직후에는 메시지가 아직 정산되지 않았을 수 있다. [ADR 0029](docs/adr/0029-async-listeners-use-virtual-threads-and-idle-workers-share-one-pull.md)
 
+다시 처리해도 소용없는 메시지는 `listen`이나 `listenAsync`의 핸들러에서 `RejectMessageException`을 던져 reject한다. 비동기 핸들러는 stage를 이 예외로 끝내도 된다. 메시지는 재시도 없이 바로 dead letter 큐로 간다. dead letter 큐가 없는 큐에서는 재시도 지연을 붙여 NACK한다. [ADR 0032](docs/adr/0032-listener-rejects-a-message-by-exception.md)
+
 실패는 결과 관찰자의 `onError`로 큐 이름, 메시지 id, 예외와 함께 온다. 관찰자를 지정하지 않으면 `ListenerObserver.logging()`이 `System.Logger`에 WARNING으로 쓴다. 로거 이름은 `io.github.ppzxc.smq.QueueListener`다. 큐 삭제나 예상하지 못한 오류로 워커가 끝나면 관찰자와 상관없이 ERROR 로그가 남는다. [ADR 0031](docs/adr/0031-listener-failures-are-logged-by-default.md)
 
 꺼내는 중에 저장소 오류가 나면 리스너는 결과 관찰자에 알리고 잠시 뒤 다시 꺼낸다. `Smq`를 닫으면 리스너도 알림 없이 끝난다. 그때 처리 중이던 메시지는 정산하지 못하고 다시 전달될 수 있으며, 이 실패는 `onError`로 알린다. `stop()`은 종료만 요청하고 진행 중인 처리를 기다리지 않는다. 콜백 안에서 부른 `close()`도 같다. 비동기 핸들러가 돌려주는 `CompletionStage` 안에서는 `work.thenRun(listener::stop)`처럼 `stop()`을 부른다. 거기서 `close()`를 부르면 stage와 `close()`가 서로 기다려 끝나지 않는다.

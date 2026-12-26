@@ -9,6 +9,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -526,17 +527,19 @@ class QueueListenerTest {
     @Test
     void synchronousListenerReportsStaleSettlement() {
         final Smq smq;
+        final MutableClock clock;
         final Queue queue;
         final CountDownLatch stale;
         final CountDownLatch handled;
         final ListenerOptions options;
         final QueueListener listener;
-        smq = Smq.inMemory().open();
+        clock = new MutableClock(Instant.EPOCH);
+        smq = Smq.inMemory().clock(clock).open();
         try (smq) {
             queue = smq.declare("q", QueueOptions.defaults());
             stale = new CountDownLatch(1);
             handled = new CountDownLatch(1);
-            options = options(Duration.ofMillis(50), new ListenerObserver() {
+            options = options(Duration.ofSeconds(30), new ListenerObserver() {
                 @Override
                 public void onOutcomes(final @NonNull Outcomes outcomes) {
                     if (!outcomes.allOk()) {
@@ -548,7 +551,7 @@ class QueueListenerTest {
             listener = queue.listen(options, message -> {
                 final Chunk replacement;
                 try {
-                    Thread.sleep(Duration.ofMillis(100));
+                    clock.advance(Duration.ofSeconds(30));
                     replacement = queue.pull(1, Duration.ZERO, Duration.ofSeconds(1));
                     queue.settle(replacement.ackAll());
                 } catch (final InterruptedException e) {

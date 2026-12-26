@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -20,7 +19,6 @@ import org.junit.jupiter.api.Timeout;
 class QueueListenerCloseTest {
 
     private static final Duration SHORT = Duration.ofMillis(50L);
-    private static final Duration LEASE = Duration.ofSeconds(30L);
 
     @Test
     void closeWithTimeoutReturnsTrueAfterTheRunningMessageIsSettled() {
@@ -146,36 +144,38 @@ class QueueListenerCloseTest {
 
     @Test
     void messageOfAStuckHandlerIsDeliveredAgainAfterItsLease() throws InterruptedException {
-        final MutableClock clock;
         final Queue queue;
-        final CountDownLatch started;
+        final CountDownLatch extended;
         final CountDownLatch release;
+        final ListenerObserver observer;
         final boolean ended;
-        final Chunk early;
-        final Chunk late;
-        clock = new MutableClock(Instant.EPOCH);
-        started = new CountDownLatch(1);
+        final Chunk redelivered;
+        extended = new CountDownLatch(1);
         release = new CountDownLatch(1);
-        try (Smq smq = Smq.inMemory().clock(clock).open()) {
+        observer = new ListenerObserver() {
+            @Override
+            public void onOutcomes(final @NonNull Outcomes outcomes) {
+                extended.countDown();
+            }
+        };
+        try (Smq smq = Smq.inMemory().open()) {
             queue = smq.declare("q", QueueOptions.defaults());
             queue.publish(OutgoingMessage.of(new byte[] {1}));
-            try (QueueListener listener = queue.listen(options(ListenerObserver.ignoring()), message -> {
-                started.countDown();
-                ignoreInterruptsUntil(release);
-            })) {
-                await(started);
-                ended = listener.close(SHORT);
-                early = queue.pull(1, Duration.ZERO);
-                clock.advance(LEASE);
-                late = queue.pull(1, Duration.ZERO);
-                release.countDown();
+            try (QueueListener listener = queue.listen(
+                    new ListenerOptions(1, 1, Duration.ZERO, Duration.ofMillis(200L), observer),
+                    message -> ignoreInterruptsUntil(release))) {
+                try {
+                    await(extended);
+                    ended = listener.close(SHORT);
+                    redelivered = queue.pull(1, Duration.ofSeconds(5L));
+                } finally {
+                    release.countDown();
+                }
                 listener.close();
-            } finally {
-                release.countDown();
             }
             assertEquals(
-                    List.of(false, 0, 1),
-                    List.of(ended, early.messages().size(), late.messages().size()),
+                    List.of(false, 1),
+                    List.of(ended, redelivered.messages().size()),
                     "a stuck handler must keep its message only until the lease ends");
         }
     }
@@ -244,7 +244,7 @@ class QueueListenerCloseTest {
     }
 
     private static ListenerOptions options(final ListenerObserver observer) {
-        return new ListenerOptions(1, 1, Duration.ofMinutes(1L), LEASE, observer);
+        return new ListenerOptions(1, 1, Duration.ofMinutes(1L), Duration.ofSeconds(30L), observer);
     }
 
     private static void blockUntilInterrupted() {

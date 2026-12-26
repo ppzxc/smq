@@ -11,7 +11,6 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -47,7 +46,6 @@ public final class QueueListener implements AutoCloseable {
             TimeUnit.MINUTES,
             new SynchronousQueue<>(),
             (callback, stopped) -> Thread.ofPlatform().start(callback));
-    private final Executor callbacks;
     private final AtomicBoolean stopping = new AtomicBoolean();
     private final AtomicBoolean forced = new AtomicBoolean();
     private final ScopedValue<Boolean> insideListener = ScopedValue.newInstance();
@@ -59,7 +57,6 @@ public final class QueueListener implements AutoCloseable {
         final ThreadFactory workerThreads;
         this.queue = queue;
         this.options = options;
-        this.callbacks = async ? callbackThreads : Runnable::run;
         workerThreads = async ? Thread.ofVirtual().factory() : Executors.defaultThreadFactory();
         this.extensions = new ScheduledThreadPoolExecutor(1);
         this.extensions.setRemoveOnCancelPolicy(true);
@@ -162,8 +159,13 @@ public final class QueueListener implements AutoCloseable {
     }
 
     private void handleMessage(final Chunk chunk, final MessageHandler handler) {
+        final LeaseExtension extension;
+        extension = new LeaseExtension(chunk);
         CompletableFuture.runAsync(() -> handler.handle(chunk.messages().getFirst()), Runnable::run)
-                .handle((ignored, failure) -> settleMessage(chunk, failure))
+                .handle((ignored, failure) -> {
+                    extension.end();
+                    return settleMessage(chunk, failure);
+                })
                 .join();
         clearInterruptFlag();
     }
@@ -207,56 +209,67 @@ public final class QueueListener implements AutoCloseable {
         clearInterruptFlag();
     }
 
-    private void processAsync(final Chunk chunk, final AsyncMessageHandler handler) {
-        final Object leaseLock;
-        final AtomicBoolean settled;
-        final Semaphore extending;
-        final long period;
-        final ScheduledFuture<?> extension;
-        final CompletableFuture<?> stage;
-        leaseLock = new Object();
-        settled = new AtomicBoolean();
-        extending = new Semaphore(RUNNING_AND_NEXT);
-        period = Math.max(1L, options.leaseDuration().toMillis() / 2L);
-        extension = extensions.scheduleAtFixedRate(
-                () -> {
-                    if (extending.tryAcquire()) {
-                        Thread.startVirtualThread(() -> {
-                            try {
-                                synchronized (leaseLock) {
-                                    if (!settled.get() && !forced.get()) {
-                                        extend(chunk);
-                                    }
-                                }
-                            } finally {
-                                extending.release();
-                            }
-                        });
+    private final class LeaseExtension {
+
+        private final Chunk chunk;
+        private final Object lock = new Object();
+        private final AtomicBoolean ended = new AtomicBoolean();
+        private final Semaphore extending = new Semaphore(RUNNING_AND_NEXT);
+        private final ScheduledFuture<?> schedule;
+
+        private LeaseExtension(final Chunk chunk) {
+            final long period;
+            this.chunk = chunk;
+            period = Math.max(1L, options.leaseDuration().toMillis() / 2L);
+            this.schedule = extensions.scheduleAtFixedRate(this::start, period, period, TimeUnit.MILLISECONDS);
+        }
+
+        private void start() {
+            if (extending.tryAcquire()) {
+                Thread.startVirtualThread(this::run);
+            }
+        }
+
+        private void run() {
+            try {
+                synchronized (lock) {
+                    if (!ended.get() && !forced.get() && !extend(chunk)) {
+                        end();
                     }
-                },
-                period,
-                period,
-                TimeUnit.MILLISECONDS);
+                }
+            } finally {
+                extending.release();
+            }
+        }
+
+        private void end() {
+            synchronized (lock) {
+                ended.set(true);
+            }
+            schedule.cancel(false);
+        }
+    }
+
+    private void processAsync(final Chunk chunk, final AsyncMessageHandler handler) {
+        final LeaseExtension extension;
+        final CompletableFuture<?> stage;
+        extension = new LeaseExtension(chunk);
         try {
             stage = CompletableFuture.supplyAsync(
                             () -> ScopedValue.where(insideListener, true).call(() -> stageOf(chunk, handler)),
-                            callbacks)
+                            callbackThreads)
                     .thenCompose(Function.identity());
             stage.handle((ignored, failure) -> (Void) null).get();
-            synchronized (leaseLock) {
-                settled.set(true);
-            }
+            extension.end();
             stage.handle((ignored, failure) -> settleMessage(chunk, failure)).get();
         } catch (final InterruptedException e) {
             Thread.currentThread().interrupt();
-            synchronized (leaseLock) {
-                settled.set(true);
-            }
+            extension.end();
             settle(chunk.nackAll(Duration.ZERO));
         } catch (final ExecutionException e) {
             notifyError(chunk.messageIds(), unwrap(e));
         } finally {
-            extension.cancel(false);
+            extension.end();
         }
     }
 
@@ -339,7 +352,7 @@ public final class QueueListener implements AutoCloseable {
         }
     }
 
-    private void extend(final Chunk chunk) {
+    private boolean extend(final Chunk chunk) {
         final Extension result;
         try {
             result = queue.extend(chunk, options.leaseDuration());
@@ -350,8 +363,13 @@ public final class QueueListener implements AutoCloseable {
                         new SmqException("listener lease extension is stale: "
                                 + result.outcomes().stale()));
             }
-        } catch (final SmqException | IllegalArgumentException | IllegalStateException e) {
+            return result.outcomes().allOk();
+        } catch (final SmqException e) {
             notifyError(chunk.messageIds(), e);
+            return true;
+        } catch (final IllegalArgumentException | IllegalStateException e) {
+            notifyError(chunk.messageIds(), e);
+            return false;
         }
     }
 
@@ -373,7 +391,7 @@ public final class QueueListener implements AutoCloseable {
         CompletableFuture.runAsync(
                         () -> ScopedValue.where(insideListener, true)
                                 .run(() -> notification.accept(options.observer())),
-                        callbacks)
+                        Thread.currentThread().isVirtual() ? callbackThreads : Runnable::run)
                 .exceptionally(failure -> {
                     LOG.log(System.Logger.Level.WARNING, "listener observer failed", unwrap(failure));
                     return null;

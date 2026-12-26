@@ -67,13 +67,17 @@ final class OperationLanes {
 
     private boolean mayLead(final Operation<?> operation) {
         final Operation<?> next;
-        if (!operation.deadline().bounded()) {
-            return true;
-        }
         synchronized (monitor) {
             next = next();
         }
-        return next == null || next.kind() == Operation.Kind.WRITE || next.kind() == Operation.Kind.READ;
+        if (next == null || next.equals(operation)) {
+            return true;
+        }
+        return switch (next.kind()) {
+            case WRITE, READ -> true;
+            case PUBLISH -> !operation.deadline().bounded();
+            case ALONE -> false;
+        };
     }
 
     private @Nullable Operation<?> next() {
@@ -86,9 +90,32 @@ final class OperationLanes {
         synchronized (monitor) {
             final Operation<?> first;
             first = leader.deadline().bounded() && others.contains(leader) ? leader : next();
+            if (first == null || (first.kind() == Operation.Kind.ALONE && !first.equals(leader))) {
+                return false;
+            }
+            publishOwed = true;
+            return claim(first, group);
+        }
+    }
+
+    boolean claimWaiting(final List<Operation<?>> group) {
+        synchronized (monitor) {
+            final Operation<?> first;
+            first = nextNotAlone();
             publishOwed = true;
             return first != null && claim(first, group);
         }
+    }
+
+    private @Nullable Operation<?> nextNotAlone() {
+        if (!publishOwed || publishes.isEmpty()) {
+            for (final Operation<?> operation : others) {
+                if (operation.kind() != Operation.Kind.ALONE) {
+                    return operation;
+                }
+            }
+        }
+        return publishes.isEmpty() ? null : publishes.getFirst();
     }
 
     boolean claimNext(final List<Operation<?>> group, final boolean othersAllowed, final boolean publishAllowed) {

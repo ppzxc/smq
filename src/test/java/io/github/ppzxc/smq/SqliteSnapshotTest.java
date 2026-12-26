@@ -16,6 +16,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -606,6 +607,70 @@ class SqliteSnapshotTest {
             evaluate(Files.exists(target));
             assertionValue3Argument2 = names(this.dir);
             Assertions.assertEquals(before, assertionValue3Argument2, "Names should match the expected value.");
+        }
+    }
+
+    @Test
+    @DisplayName("사본은 WAL이 아닌 파일 하나라서 읽기만 해도 옆에 파일이 생기지 않는다")
+    void theSnapshotDoesNotUseAWal() throws SQLException {
+        final Path target;
+        target = this.dir.resolve("snapshot.db");
+        try (Smq smq = this.open()) {
+            smq.declare("orders", QueueOptions.defaults()).publish(msg("a"));
+            smq.snapshot(target);
+        }
+        try (Connection c = external(target)) {
+            Assertions.assertEquals(
+                    "delete", scalar(c, "PRAGMA journal_mode"), "The snapshot should be a single plain file.");
+        }
+    }
+
+    @Test
+    @DisplayName("ACK한 메시지의 내용은 사본에 남지 않고 임시 파일도 남지 않는다")
+    void theSnapshotHoldsNoDeletedPayload() throws IOException, InterruptedException {
+        final Path target;
+        final Path live;
+        final String copied;
+        final Set<String> added;
+        target = this.dir.resolve("snapshot.db");
+        live = this.dir.resolve("live.db");
+        try (Smq smq = Smq.sqlite(live).autoVacuum(false).open()) {
+            final Queue queue;
+            final Set<String> before;
+            queue = smq.declare("orders", QueueOptions.defaults());
+            queue.publish(Collections.nCopies(100, msg("deleted-payload")));
+            queue.settle(queue.pull(100, Duration.ZERO).ackAll());
+            queue.publish(msg("kept-payload"));
+            before = names(this.dir);
+            smq.snapshot(target);
+            added = names(this.dir);
+            added.removeAll(before);
+        }
+        copied = Files.readString(target, StandardCharsets.ISO_8859_1);
+        Assertions.assertEquals(
+                List.of(false, true, Set.of("snapshot.db")),
+                List.of(copied.contains("deleted-payload"), copied.contains("kept-payload"), added),
+                "The snapshot should hold live messages only and leave no other file.");
+    }
+
+    @Test
+    @DisplayName("인터럽트된 스레드도 스냅샷을 만들고 인터럽트 상태는 남는다")
+    void anInterruptedCallerCanTakeASnapshot() throws SQLException {
+        final Path target;
+        final boolean interrupted;
+        target = this.dir.resolve("snapshot.db");
+        try (Smq smq = this.open()) {
+            smq.declare("orders", QueueOptions.defaults())
+                    .publish(Collections.nCopies(100, OutgoingMessage.of(new byte[102_400])));
+            Thread.currentThread().interrupt();
+            smq.snapshot(target);
+            interrupted = Thread.interrupted();
+        }
+        try (Connection c = external(target)) {
+            Assertions.assertEquals(
+                    List.of(true, "100"),
+                    List.of(interrupted, scalar(c, "SELECT count(*) FROM message")),
+                    "The interrupt should neither stop the copy nor be lost.");
         }
     }
 }

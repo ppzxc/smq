@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR-0039
 date: 2026-12-07
 decision-makers: ppzxc
 ---
@@ -32,4 +32,4 @@ We chose option "자바 lock을 쥔 채 임시 파일 `VACUUM INTO` + 하드 링
 
 ## More Information
 
-ADR-0012의 `EXCLUSIVE` 잠금이 만든 제약을 전제로 한다. `Smq.snapshot(Path)`는 0.0.1 호출 호환을 위해 기본 메서드로 추가했다(ADR-0023).
+ADR-0012의 `EXCLUSIVE` 잠금이 만든 제약을 전제로 한다. `Smq.snapshot(Path)`는 0.0.1 호출 호환을 위해 기본 메서드로 추가했다(ADR-0023). [ADR-0039](0039-snapshot-copies-in-steps-and-runs-other-operations-between-them.md)가 이 결정을 대체한다.

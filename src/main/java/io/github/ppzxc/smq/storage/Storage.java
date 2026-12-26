@@ -82,6 +82,8 @@ public interface Storage extends AutoCloseable {
 
     Extended extend(LeaseToken token, List<MessageId> ids, Duration d, InstantSource clock);
 
+    long purge(String queue);
+
     void snapshot(Path target);
 
     default Optional<ChangeHint> changeHint() {

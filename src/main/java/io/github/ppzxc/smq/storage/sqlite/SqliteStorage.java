@@ -33,6 +33,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.concurrent.ForkJoinTask;
 import java.util.function.Consumer;
@@ -136,6 +137,7 @@ public final class SqliteStorage implements Storage {
                     return Boolean.TRUE;
                 }
             });
+            SqliteRemoval.finishDeletions(executor);
             counters = new QueueCounters();
             executor.execute(c -> {
                 SqliteQueues.loadCounters(c, counters);
@@ -289,7 +291,18 @@ public final class SqliteStorage implements Storage {
 
     @Override
     public boolean delete(final String queue) {
-        return inCountingTransaction((c, tx) -> SqliteQueues.delete(c, queue, tx));
+        final OptionalLong deleted;
+        deleted = inCountingTransaction((c, tx) -> SqliteQueues.markDeleted(c, queue, tx));
+        deleted.ifPresent(queueId -> SqliteRemoval.finishDeletion(executor, queueId));
+        return deleted.isPresent();
+    }
+
+    @Override
+    public long purge(final String queue) {
+        final long lastId;
+        lastId = executor.read(c -> SqliteRemoval.lastMessage(c, queue));
+        return SqliteRemoval.repeat(
+                executor, () -> inCountingTransaction((c, tx) -> SqliteRemoval.purgeBatch(c, tx, queue, lastId)));
     }
 
     @Override
@@ -499,9 +512,9 @@ public final class SqliteStorage implements Storage {
             try (PreparedStatement ps = c.prepareStatement("""
                     UPDATE message SET lease_deadline = ?
                     WHERE id = ? AND lease_token = ?
-                      AND (lease_deadline > ?
-                           OR NOT EXISTS (SELECT 1 FROM queue q
-                                          WHERE q.id = message.queue_id AND q.single_active_consumer = 1))""")) {
+                      AND EXISTS (SELECT 1 FROM queue q
+                                  WHERE q.id = message.queue_id AND q.name >= '$'
+                                    AND (q.single_active_consumer = 0 OR message.lease_deadline > ?))""")) {
                 for (final MessageId id : ids) {
                     ps.setLong(1, toNanos(deadline));
                     ps.setLong(2, id.value());

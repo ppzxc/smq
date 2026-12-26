@@ -117,6 +117,11 @@ class DefaultQueueTest {
         }
 
         @Override
+        public long purge(String queue) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public void close() {}
     }
 
@@ -286,6 +291,15 @@ class DefaultQueueTest {
         before = hint.wakes;
         queue.settle(chunk.ackAll());
         assertTrue(hint.wakes > before, "Settling should wake waiting consumers.");
+    }
+
+    @Test
+    @DisplayName("purge는 기다리는 소비자를 깨운다")
+    void purgeWakesWaitingConsumers() {
+        final CountingHint hint;
+        hint = new CountingHint();
+        memoryQueue(hint).purge();
+        assertTrue(hint.wakes > 0, "Purging should wake waiting consumers.");
     }
 
     private static PullResult delivered() {

@@ -1,11 +1,11 @@
 ---
 name: verify-sqlite-lease
-description: Model-check the SQLite storage's lease protocol (pull, promotion, settle, extend, dead-lettering, counts) with TLA+/TLC. Use when a change touches SqliteStorage pull/settle/extend/publish SQL, QueueCounters deltas, single active consumer rules, max deliveries, or ADR-0018/0019 behavior.
+description: Model-check the SQLite storage's lease protocol (pull, promotion, settle, extend, dead-lettering, redrive, counts) with TLA+/TLC. Use when a change touches SqliteStorage pull/settle/extend/publish SQL, QueueCounters deltas, single active consumer rules, max deliveries, or ADR-0018/0019 behavior.
 ---
 
 # Verify the SQLite lease protocol
 
-`docs/verification/tla/SqliteLease.tla` models `SqliteStorage`'s stored state (ADR-0019) and its counters (ADR-0018). TLC explores every order of publish, pull, ACK, NACK, reject, extend and clock ticks within small bounds. Each step is one storage operation.
+`docs/verification/tla/SqliteLease.tla` models `SqliteStorage`'s stored state (ADR-0019) and its counters (ADR-0018). TLC explores every order of publish, pull, ACK, NACK, reject, redrive, extend and clock ticks within small bounds. Each step is one storage operation.
 
 Operations that wait at the same time share one SQLite transaction and one commit (ADR-0028). A step is still atomic, so the model has no commit step:
 
@@ -27,15 +27,16 @@ Each invariant is a promise to users. If it breaks, users see the harm listed.
 | `DeliveryBound` | `delivery_count` never exceeds `maxDeliveries`. | A poison message is redelivered past its limit. |
 | `StaleLeaseRejected` | A settle or extend with an older delivery's token returns `STALE`. Lease tokens are never reused. | An old consumer ACKs a message that a newer consumer is still processing. |
 | `CountersMatchStored` | `counts()` equals the stored state. Token means leased. No token with `available_at` means delayed. Everything else is ready. | `counts()` drifts until the file is reopened. |
-| `NoMessageLost` | Every published message is in exactly one place: live in its queue, ACKed, or as one dead letter copy. | A message disappears or is duplicated in the dead letter queue. |
+| `NoMessageLost` | Every published message is in exactly one place: live in its queue, ACKed, or as one dead letter copy. A redriven message is live again. | A message disappears, or it is in a queue twice or in both queues. |
 
 ### Bounds and assumptions
 
 The config files hold the bounds.
 
-- `SqliteLeaseSac.cfg`: 3 messages, clock 0..3, lease 1, delays {0, 1}, chunk size {1, 2}, `maxDeliveries` 2, move cap 1, up to 3 lease tokens. A run takes about 1–2 min.
-- `SqliteLeaseShared.cfg`: the same, with 2 messages and no single active consumer. A run takes about 20 s. With 3 messages the run takes more than 8 minutes.
-- The model has one source queue with a dead letter queue. The dead letter queue is never pulled.
+- `SqliteLeaseSac.cfg`: 3 messages, clock 0..3, lease 1, delays {0, 1}, chunk size {1, 2}, `maxDeliveries` 2, move cap 1, up to 3 lease tokens, no redrive. A run takes about 1–2 min.
+- `SqliteLeaseSacRedrive.cfg`: the same, with 2 messages and 1 redrive. A run takes about 1 min. With 3 messages the run takes more than 9 minutes.
+- `SqliteLeaseShared.cfg`: 2 messages, 1 redrive and no single active consumer. A run takes about 20 s. Without a redrive, 3 messages take more than 8 minutes.
+- The model has one source queue with a dead letter queue. The dead letter queue is an ordinary queue without limits. It is pulled only when the config allows a redrive.
 - Each settle covers one disposition. The code settles a whole list in one operation. Splitting the list only adds interleavings, so invariants still hold, but a counterexample may not be reachable in the code. If TLC reports one, check it against the real operation.
 
 The model does not cover:
@@ -52,7 +53,7 @@ The model does not cover:
 
 ## Coverage and sync
 
-Last confirmed in sync at commit **9297a74**.
+Last confirmed in sync at commit **6706327**.
 
 | Code (`src/main/java/io/github/ppzxc/smq/storage/sqlite/`) | Model operator |
 |---|---|
@@ -65,14 +66,15 @@ Last confirmed in sync at commit **9297a74**.
 | `SqliteStorage.pull` (operation body) | `Pull` |
 | `SqliteSettle.settleAck` | `Ack` |
 | `SqliteSettle.settleNack` | `Nack` |
-| `SqliteSettle.reject` | `Reject` |
+| `SqliteSettle.move` with `deadLetterQueue` | `Reject` |
+| `SqliteSettle.move` with `originalQueue`, `DeadLetters.originalQueue` | `Redrive` |
 | `extend` (UPDATE ... single active consumer clause) | `Extend` |
 | `QueueCounters.Tx` deltas | `cnt`, `AddCnt`, `Counts` |
 
 ### Check whether the model needs another look
 
 ```sh
-git diff --stat 0422173 -- \
+git diff --stat 6706327 -- \
   src/main/java/io/github/ppzxc/smq/storage/sqlite/SqliteStorage.java \
   src/main/java/io/github/ppzxc/smq/storage/sqlite/SqlitePull.java \
   src/main/java/io/github/ppzxc/smq/storage/sqlite/SqliteQueues.java \
@@ -88,12 +90,13 @@ This compares the sync commit with your working tree, so uncommitted edits show 
 ## Run
 
 ```sh
-docs/verification/tla/check.sh          # both configs
+docs/verification/tla/check.sh          # all configs
 docs/verification/tla/check.sh sac      # single active consumer only
+docs/verification/tla/check.sh redrive  # single active consumer with a redrive
 docs/verification/tla/check.sh shared   # shared queue only
 ```
 
-The script downloads `tla2tools.jar` v1.7.4 once to `~/.cache/smq-tla/` and checks its sha256. It runs TLC on JDK 25 in a temp folder. A non-zero exit or `Invariant X is violated` means failure. `Model checking completed. No error has been found.` for both configs means pass.
+The script downloads `tla2tools.jar` v1.7.4 once to `~/.cache/smq-tla/` and checks its sha256. It runs TLC on JDK 25 in a temp folder. A non-zero exit or `Invariant X is violated` means failure. `Model checking completed. No error has been found.` for every config means pass.
 
 ## When you change covered code
 
@@ -119,6 +122,7 @@ Each invariant has been seen to fail. Use these to check that the checker still 
 | Drop `delivery_count < ?` from `PULLABLE_FROM_WHERE` | `DeliveryBound` |
 | Swap the `e.leased()` branch in `moveExhausted` | `CountersMatchStored` |
 | `delayBarrier` always returns `Long.MAX_VALUE` | `SingleActiveFifo` (sac) |
-| Ack/NACK/reject/extend `WHERE lease_token IS NOT NULL` instead of `= ?` | `StaleLeaseRejected` |
+| Ack/NACK/reject/redrive/extend `WHERE lease_token IS NOT NULL` instead of `= ?` | `StaleLeaseRejected` |
 | `nextLeaseToken` reuses the previous value | `StaleLeaseRejected` |
 | Reject inserts a dead letter row that does not reference its source | `NoMessageLost` |
+| Redrive inserts a row that does not carry the dead letter's message | `NoMessageLost` |

@@ -113,7 +113,7 @@ final class DefaultQueue implements Queue {
                             leaseDuration,
                             clock,
                             remaining,
-                            destination -> wakeDeadLetter(destination.orElse(null)));
+                            destination -> wakeDestination(destination.orElse(null)));
                     if (!r.messages().isEmpty()) {
                         return PullWaiter.Attempt.found(new Chunk(
                                 session,
@@ -151,7 +151,7 @@ final class DefaultQueue implements Queue {
                 Objects.requireNonNull(settlement.token(), "non-empty settlement must have a lease token"),
                 settlement.items(),
                 clock,
-                destination -> wakeDeadLetter(destination.orElse(null)))) {
+                destination -> wakeDestination(destination.orElse(null)))) {
             byMessage.put(r.id(), r.outcome());
         }
 
@@ -193,7 +193,7 @@ final class DefaultQueue implements Queue {
         }
     }
 
-    private void wakeDeadLetter(final @Nullable String destination) {
+    private void wakeDestination(final @Nullable String destination) {
         if (destination == null) {
             waiter.wake();
         } else {

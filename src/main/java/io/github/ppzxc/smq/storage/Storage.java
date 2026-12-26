@@ -71,11 +71,11 @@ public interface Storage extends AutoCloseable {
             final LeaseToken token,
             final List<Disposition> items,
             final InstantSource clock,
-            final Consumer<Optional<String>> deadLetter) {
+            final Consumer<Optional<String>> movedTo) {
         final List<Result> results;
         results = settle(token, items, clock);
-        if (items.stream().anyMatch(item -> item.kind() == Disposition.Kind.REJECT)) {
-            deadLetter.accept(Optional.empty());
+        if (items.stream().anyMatch(item -> item.kind().movesMessage())) {
+            movedTo.accept(Optional.empty());
         }
         return results;
     }

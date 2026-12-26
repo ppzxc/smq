@@ -12,6 +12,7 @@ import io.github.ppzxc.smq.Payload;
 import io.github.ppzxc.smq.QueueCounts;
 import io.github.ppzxc.smq.QueueNotFoundException;
 import io.github.ppzxc.smq.QueueOptions;
+import io.github.ppzxc.smq.storage.DeadLetters;
 import io.github.ppzxc.smq.storage.Disposition;
 import io.github.ppzxc.smq.storage.Disposition.Kind;
 import io.github.ppzxc.smq.storage.PullResult;
@@ -246,7 +247,7 @@ class SqliteStorageCountersTest {
         final Instant at;
         final PullResult pulled;
         at = now.plusSeconds(random.nextInt(13));
-        pulled = s.pull("q", 1 + random.nextInt(4), LEASE, InstantSource.fixed(at));
+        pulled = s.pull(random.nextInt(3) == 0 ? "dead" : "q", 1 + random.nextInt(4), LEASE, InstantSource.fixed(at));
         if (!pulled.messages().isEmpty()) {
             held.add(pulled);
         }
@@ -260,17 +261,21 @@ class SqliteStorageCountersTest {
             final List<Disposition> items;
             settled = held.remove(random.nextInt(held.size()));
             items = new ArrayList<>();
-            settled.messages().forEach(m -> items.add(randomDisposition(random, m.id())));
+            settled.messages().forEach(m -> items.add(randomDisposition(random, m)));
             s.settle(requireNonNull(settled.token()), items, InstantSource.fixed(now));
         }
     }
 
-    private static Disposition randomDisposition(final Random random, final MessageId id) {
+    private static Disposition randomDisposition(final Random random, final Message message) {
+        final MessageId id;
+        id = message.id();
         return switch (random.nextInt(4)) {
             case 0 -> new Disposition(id, Kind.ACK);
             case 1 -> new Disposition(id, Kind.NACK);
             case 2 -> new Disposition(id, Kind.NACK, Duration.ofSeconds(7L));
-            default -> new Disposition(id, Kind.REJECT);
+            default ->
+                new Disposition(
+                        id, message.headers().containsKey(DeadLetters.ORIGINAL_QUEUE) ? Kind.REDRIVE : Kind.REJECT);
         };
     }
 

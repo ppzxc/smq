@@ -1,9 +1,12 @@
 package io.github.ppzxc.smq.storage.memory;
 
+import io.github.ppzxc.smq.NoDeadLetterQueueException;
 import io.github.ppzxc.smq.QueueDeclarationConflictException;
 import io.github.ppzxc.smq.QueueInUseException;
 import io.github.ppzxc.smq.QueueNotFoundException;
 import io.github.ppzxc.smq.QueueOptions;
+import io.github.ppzxc.smq.storage.DeadLetters;
+import io.github.ppzxc.smq.storage.Disposition;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,6 +63,16 @@ final class Declarations {
 
     Optional<QueueOptions> find(final String queue) {
         return Optional.ofNullable(optionsByQueue.get(queue));
+    }
+
+    String destination(final Disposition.Kind kind, final String queue, final Map<String, String> headers) {
+        final String original;
+        if (kind == Disposition.Kind.REJECT) {
+            return require(queue).deadLetterQueue().orElseThrow(() -> new NoDeadLetterQueueException(queue));
+        }
+        original = DeadLetters.originalQueue(headers);
+        require(original);
+        return original;
     }
 
     QueueOptions require(final String queue) {

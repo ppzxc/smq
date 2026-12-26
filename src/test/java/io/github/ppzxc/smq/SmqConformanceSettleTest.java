@@ -490,8 +490,8 @@ abstract class SmqConformanceSettleTest extends SmqConformanceFixture {
     }
 
     @ParameterizedTest
-    @CsvSource({"ACK, PT1S", "REJECT, PT1S", "NACK, PT-1S"})
-    @DisplayName("정산 지연은 NACK에만 허용하고 0은 즉시 재전달한다 — ACK·REJECT 지연과 음수 NACK 지연은 거부한다")
+    @CsvSource({"ACK, PT1S", "REJECT, PT1S", "REDRIVE, PT1S", "NACK, PT-1S"})
+    @DisplayName("정산 지연은 NACK에만 허용하고 0은 즉시 재전달한다 — NACK이 아닌 정산의 지연과 음수 NACK 지연은 거부한다")
     void aSettlementDelayIsOnlyAllowedAsANonNegativeNackDelay(final Disposition.Kind kind, final Duration delay)
             throws InterruptedException {
         final Queue q;

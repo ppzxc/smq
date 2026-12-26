@@ -488,13 +488,13 @@ public final class SqliteStorage implements Storage {
             final LeaseToken token,
             final List<Disposition> items,
             final InstantSource clock,
-            final Consumer<Optional<String>> deadLetter) {
+            final Consumer<Optional<String>> movedTo) {
         final Set<String> destinations;
         final List<Result> settled;
         destinations = new HashSet<>();
         settled = inCountingTransaction(
                 (c, tx) -> SqliteSettle.apply(c, tx, token, items, clock.instant(), destinations));
-        destinations.forEach(name -> deadLetter.accept(Optional.of(name)));
+        destinations.forEach(name -> movedTo.accept(Optional.of(name)));
         return settled;
     }
 

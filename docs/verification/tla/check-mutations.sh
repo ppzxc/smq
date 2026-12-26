@@ -46,25 +46,28 @@ mutate() {
     case "$name" in
         extend-sac)
             # Extend without the single active consumer clause.
-            replace "$file" 's|Gt(row\[i\]\.deadline, now) \\/ ~SAC|TRUE|' ;;
+            replace "$file" 's|Gt(row\[i\]\.deadline, now) \\/ ~Serial(row\[i\]\.q)|TRUE|' ;;
         pullable-dc)
             # Drop delivery_count < ? from PULLABLE_FROM_WHERE.
-            replace "$file" 's|rs\[i\]\.dc < Limit|TRUE|' ;;
+            replace "$file" 's|rs\[i\]\.dc < Limit(q)|TRUE|' ;;
         move-leased)
             # Swap the e.leased() branch in moveExhausted.
-            replace "$file" 's|PromotedDelays - (Cardinality(mv) - mvL)|PromotedDelays - mvL|; s|0 - mvL, 0 - PromotedDelays|0 - (Cardinality(mv) - mvL), 0 - PromotedDelays|' ;;
+            replace "$file" 's|PromotedDelays(q) - (Cardinality(mv) - mvL)|PromotedDelays(q) - mvL|; s|0 - mvL, 0 - PromotedDelays|0 - (Cardinality(mv) - mvL), 0 - PromotedDelays|' ;;
         barrier-inf)
             # delayBarrier always returns Long.MAX_VALUE.
             replace "$file" 's|Min(D) - 1|INF|' ;;
         holds-token)
-            # Ack/NACK/reject/extend use lease_token IS NOT NULL instead of = ?.
+            # Ack/NACK/reject/redrive/extend use lease_token IS NOT NULL instead of = ?.
             replace "$file" 's|row\[i\]\.token = t|row[i].token # NULL|' ;;
         token-reuse)
             # nextLeaseToken reuses the previous value.
             replace "$file" 's|tok == leaseSeq + 1|tok == IF leaseSeq = 0 THEN 1 ELSE leaseSeq|' ;;
         reject-origin)
             # Reject inserts a dead letter row that does not reference its source.
-            replace "$file" 's|!\.origin = i|!.origin = 0|' ;;
+            replace "$file" 's|!\.q = "dlq", !\.origin = row\[i\]\.origin|!.q = "dlq", !.origin = 0|' ;;
+        redrive-origin)
+            # Redrive inserts a row that does not carry the dead letter's message.
+            replace "$file" 's|!\.q = "src", !\.origin = row\[i\]\.origin|!.q = "src", !.origin = 0|' ;;
         *)
             echo "unknown mutation: $name" >&2
             return 2 ;;
@@ -110,9 +113,10 @@ check_mutation barrier-inf SingleActiveFifo SqliteLeaseSac || failed=1
 check_mutation holds-token StaleLeaseRejected SqliteLeaseSac SqliteLeaseShared || failed=1
 check_mutation token-reuse StaleLeaseRejected SqliteLeaseSac SqliteLeaseShared || failed=1
 check_mutation reject-origin NoMessageLost SqliteLeaseSac SqliteLeaseShared || failed=1
+check_mutation redrive-origin NoMessageLost SqliteLeaseSacRedrive SqliteLeaseShared || failed=1
 
 if [ "$failed" -ne 0 ]; then
     echo "FAIL: a mutation survived or failed for the wrong reason" >&2
     exit 1
 fi
-echo "All 7 mutations were killed by their expected invariants."
+echo "All 8 mutations were killed by their expected invariants."

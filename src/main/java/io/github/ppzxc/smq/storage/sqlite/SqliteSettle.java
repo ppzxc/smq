@@ -51,7 +51,7 @@ final class SqliteSettle {
                 updated = switch (d.kind()) {
                     case ACK -> settleAck(ackFrom, tx, token, d);
                     case NACK -> settleNack(nack, tx, token, d, now);
-                    case REJECT -> reject(find, insert, ack, tx, token, d, now, destinations);
+                    case REJECT, REDRIVE -> move(c, find, insert, ack, tx, token, d, now, destinations);
                 };
                 results.add(new Result(d.id(), updated == 1 ? Outcome.OK : Outcome.STALE));
             }
@@ -101,7 +101,10 @@ final class SqliteSettle {
         }
     }
 
-    private static int reject(
+    private record Destination(long queueId, String queue, Map<String, String> headers) {}
+
+    private static int move(
+            final Connection c,
             final PreparedStatement find,
             final PreparedStatement insert,
             final PreparedStatement delete,
@@ -112,12 +115,8 @@ final class SqliteSettle {
             final Set<String> destinations)
             throws SQLException {
         final long sourceId;
-        final String queueName;
-        final String destination;
-        final long dlqId;
+        final Destination destination;
         final byte[] payload;
-        final Map<String, String> headers;
-        final int deliveryCount;
         final int deleted;
         find.setLong(1, d.id().value());
         find.setLong(2, token.value());
@@ -127,34 +126,49 @@ final class SqliteSettle {
                 return 0;
             }
             sourceId = rs.getLong(1);
-            queueName = rs.getString(2);
-            dlqId = rs.getLong(3);
-            if (rs.wasNull()) {
-                throw new NoDeadLetterQueueException(queueName);
-            }
             payload = rs.getBytes(4);
-            headers = MessageHeaders.decode(rs.getBytes(5));
-            deliveryCount = rs.getInt(6);
-            destination = rs.getString(7);
+            destination = d.kind() == Disposition.Kind.REDRIVE ? originalQueue(c, rs) : deadLetterQueue(rs, d, now);
         }
-        insert.setLong(1, dlqId);
+        insert.setLong(1, destination.queueId());
         insert.setBytes(2, payload);
-        insert.setBytes(
-                3,
-                MessageHeaders.encode(DeadLetters.headers(
-                        new DeadLetters.Origin(queueName, d.id(), headers, deliveryCount),
-                        DeadLetters.Reason.REJECTED,
-                        now)));
+        insert.setBytes(3, MessageHeaders.encode(destination.headers()));
         insert.setLong(4, SqliteStorage.toNanos(now));
         insert.executeUpdate();
         delete.setLong(1, d.id().value());
         delete.setLong(2, token.value());
         deleted = delete.executeUpdate();
         if (deleted == 1) {
-            destinations.add(destination);
+            destinations.add(destination.queue());
             tx.leased(sourceId, -1);
-            tx.ready(dlqId, 1);
+            tx.ready(destination.queueId(), 1);
         }
         return deleted;
+    }
+
+    private static Destination deadLetterQueue(final ResultSet rs, final Disposition d, final Instant now)
+            throws SQLException {
+        final String queueName;
+        final long dlqId;
+        queueName = rs.getString(2);
+        dlqId = rs.getLong(3);
+        if (rs.wasNull()) {
+            throw new NoDeadLetterQueueException(queueName);
+        }
+        return new Destination(
+                dlqId,
+                rs.getString(7),
+                DeadLetters.headers(
+                        new DeadLetters.Origin(queueName, d.id(), MessageHeaders.decode(rs.getBytes(5)), rs.getInt(6)),
+                        DeadLetters.Reason.REJECTED,
+                        now));
+    }
+
+    private static Destination originalQueue(final Connection c, final ResultSet rs) throws SQLException {
+        final Map<String, String> headers;
+        final String queue;
+        headers = MessageHeaders.decode(rs.getBytes(5));
+        queue = DeadLetters.originalQueue(headers);
+        return new Destination(
+                SqliteQueues.requireQueue(c, queue), queue, DeadLetters.withoutDeadLetterHeaders(headers));
     }
 }

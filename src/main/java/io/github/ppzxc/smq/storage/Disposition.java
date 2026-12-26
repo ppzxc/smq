@@ -12,7 +12,13 @@ public record Disposition(MessageId id, Kind kind, Duration delay) {
         ACK,
         NACK,
 
-        REJECT
+        REJECT,
+
+        REDRIVE;
+
+        public boolean movesMessage() {
+            return this == REJECT || this == REDRIVE;
+        }
     }
 
     public Disposition {

@@ -1,13 +1,12 @@
 package io.github.ppzxc.smq;
 
+import io.github.ppzxc.smq.storage.DeadLetters;
 import io.github.ppzxc.smq.storage.Disposition;
 import io.github.ppzxc.smq.storage.LeaseToken;
 import java.time.Duration;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 public final class Settlement {
@@ -45,12 +44,12 @@ public final class Settlement {
     public static final class Builder {
 
         private final Chunk chunk;
-        private final Set<MessageId> chunkIds;
+        private final Map<MessageId, Message> messages = new LinkedHashMap<>();
         private final Map<MessageId, Disposition> items = new LinkedHashMap<>();
 
         Builder(final Chunk chunk) {
             this.chunk = chunk;
-            this.chunkIds = new LinkedHashSet<>(chunk.messageIds());
+            chunk.messages().forEach(message -> messages.put(message.id(), message));
         }
 
         public Builder ack(final MessageId id) {
@@ -69,8 +68,17 @@ public final class Settlement {
             return put(new Disposition(id, Disposition.Kind.REJECT));
         }
 
+        public Builder redrive(final MessageId id) {
+            final Message message;
+            message = messages.get(id);
+            if (message != null) {
+                Validation.queueName(DeadLetters.originalQueue(message.headers()));
+            }
+            return put(new Disposition(id, Disposition.Kind.REDRIVE));
+        }
+
         private Builder put(final Disposition d) {
-            if (!chunkIds.contains(d.id())) {
+            if (!messages.containsKey(d.id())) {
                 throw new IllegalArgumentException("message is not in the chunk: " + d.id());
             }
             if (items.putIfAbsent(d.id(), d) != null) {
@@ -80,7 +88,7 @@ public final class Settlement {
         }
 
         public Settlement ackRest() {
-            for (final MessageId id : chunkIds) {
+            for (final MessageId id : messages.keySet()) {
                 items.putIfAbsent(id, new Disposition(id, Disposition.Kind.ACK));
             }
             return build();
@@ -88,7 +96,7 @@ public final class Settlement {
 
         public Settlement nackRest(final Duration delay) {
             Validation.nonNegative(delay, "delay");
-            for (final MessageId id : chunkIds) {
+            for (final MessageId id : messages.keySet()) {
                 items.putIfAbsent(id, new Disposition(id, Disposition.Kind.NACK, delay));
             }
             return build();

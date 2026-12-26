@@ -63,7 +63,7 @@ void main() throws InterruptedException {
 
 ## 리스너
 
-동기 단건 리스너는 정상 반환 때 ACK하고 예외 때 재시도 지연을 붙여 NACK한다. 청크 리스너는 콜백에서 반환한 `Settlement`만 적용한다. 비동기 단건 리스너는 `CompletionStage` 완료 뒤 정산하고 작업 중 리스를 연장한다.
+동기 단건 리스너는 정상 반환 때 ACK하고 예외 때 재시도 지연을 붙여 NACK한다. 청크 리스너는 콜백에서 반환한 `Settlement`만 적용한다. 비동기 단건 리스너는 `CompletionStage` 완료 뒤 정산한다. 단건 리스너는 모두 작업 중 리스를 연장한다.
 
 ```java
 try (var listener = queue.listen(ListenerOptions.defaults(), message -> process(message))) {
@@ -71,11 +71,15 @@ try (var listener = queue.listen(ListenerOptions.defaults(), message -> process(
 }
 ```
 
-`ListenerOptions`에서 동시 처리 수, 청크 상한, 재시도 지연과 최대 재시도 지연, 리스 길이와 결과 관찰자를 지정한다. 청크 리스너는 `listenChunks`, 비동기 단건 리스너는 `listenAsync`로 시작한다. 처리가 리스보다 오래 걸리면 `listenAsync`만 리스를 자동으로 연장한다. 연장에 실패하거나 다른 컨슈머가 먼저 가져간 메시지는 `STALE`이 될 수 있다. 동기 단건 리스너와 청크 리스너에는 처리 시간보다 긴 리스를 지정한다. 리스가 더 짧으면 처리가 끝나기 전에 다른 컨슈머나 같은 리스너의 다른 스레드가 같은 메시지를 다시 받을 수 있다.
+`ListenerOptions`에서 동시 처리 수, 청크 상한, 재시도 지연과 최대 재시도 지연, 리스 길이와 결과 관찰자를 지정한다. 청크 리스너는 `listenChunks`, 비동기 단건 리스너는 `listenAsync`로 시작한다.
+
+`listen`과 `listenAsync`는 핸들러나 stage가 끝날 때까지 리스를 자동으로 연장한다. 연장에 실패하거나 다른 컨슈머가 먼저 가져간 메시지는 `STALE`이 될 수 있다. 연장 결과도 관찰자의 `onOutcomes`로 오고, 핸들러가 도는 동안 다른 스레드에서 올 수 있다. 끝나지 않는 핸들러는 리스너나 프로세스가 끝날 때까지 메시지를 잡으며, 단일 활성 컨슈머 큐에서는 큐 전체를 막는다. 그러므로 핸들러 안의 외부 호출에는 시간 제한을 둔다. [ADR 0034](docs/adr/0034-synchronous-listener-extends-leases.md)
+
+청크 리스너는 리스를 연장하지 않으므로 처리 시간보다 긴 리스를 지정한다. 리스가 더 짧으면 처리가 끝나기 전에 다른 컨슈머나 같은 리스너의 다른 스레드가 같은 메시지를 다시 받을 수 있다.
 
 `listen`과 `listenAsync`의 재시도 지연은 전달할 때마다 두 배로 늘고 최대 재시도 지연에서 멈춘다. `ListenerOptions.defaults()`는 1초에서 시작해 5분에서 멈춘다. 최대 재시도 지연을 지정하지 않는 생성자는 고정 지연을 쓴다. 최대 전달 횟수를 다 쓴 메시지에는 지연을 붙이지 않으므로 바로 dead letter 큐로 옮겨진다. 보통 큐에서는 뒤의 메시지가 지연된 메시지를 앞지른다. 단일 활성 컨슈머 큐에서는 순서를 지키려고 지연이 끝날 때까지 뒤의 메시지도 기다린다. [ADR 0030](docs/adr/0030-listener-retry-delay-grows-with-each-delivery.md)
 
-`listenAsync`에서 stage를 기다리는 메시지는 OS 스레드를 잡지 않으므로 동시 처리 수를 크게 정해도 된다. 핸들러와 결과 관찰자는 리스너가 필요할 때 만드는 플랫폼 스레드에서 돈다. 핸들러가 stage를 돌려주지 않고 막혀 있으면 그동안 스레드 하나를 잡는다. 그런 핸들러에는 동시 처리 수만큼 OS 스레드가 필요하다. 프로세스의 스레드 한도에 걸리면 리스너가 멈출 수 있다. 가상 스레드에서 CPU를 오래 쓰는 애플리케이션에서는 그동안 `listenAsync`도 멈추므로 `listen`을 쓴다. stage를 완료한 스레드는 정산을 기다리지 않으므로, stage가 완료된 직후에는 메시지가 아직 정산되지 않았을 수 있다. [ADR 0029](docs/adr/0029-async-listeners-use-virtual-threads-and-idle-workers-share-one-pull.md)
+`listenAsync`에서 stage를 기다리는 메시지는 OS 스레드를 잡지 않으므로 동시 처리 수를 크게 정해도 된다. 핸들러와 결과 관찰자는 리스너가 필요할 때 만드는 플랫폼 스레드에서 돈다. 핸들러가 stage를 돌려주지 않고 막혀 있으면 그동안 스레드 하나를 잡는다. 그런 핸들러에는 동시 처리 수만큼 OS 스레드가 필요하다. 프로세스의 스레드 한도에 걸리면 리스너가 멈출 수 있다. 가상 스레드에서 CPU를 오래 쓰는 애플리케이션에서는 그동안 `listenAsync`도 멈추므로 `listen`을 쓴다. 그동안은 `listen`의 리스 연장도 멈추고, 연장 중이던 메시지의 정산도 기다릴 수 있다. 이런 애플리케이션에서는 처리 시간의 두 배보다 긴 리스를 지정한다. stage를 완료한 스레드는 정산을 기다리지 않으므로, stage가 완료된 직후에는 메시지가 아직 정산되지 않았을 수 있다. [ADR 0029](docs/adr/0029-async-listeners-use-virtual-threads-and-idle-workers-share-one-pull.md)
 
 다시 처리해도 소용없는 메시지는 `listen`이나 `listenAsync`의 핸들러에서 `RejectMessageException`을 던져 reject한다. 비동기 핸들러는 stage를 이 예외로 끝내도 된다. 메시지는 재시도 없이 바로 dead letter 큐로 간다. dead letter 큐가 없는 큐에서는 재시도 지연을 붙여 NACK한다. [ADR 0032](docs/adr/0032-listener-rejects-a-message-by-exception.md)
 

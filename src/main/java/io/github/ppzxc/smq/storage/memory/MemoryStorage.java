@@ -194,6 +194,7 @@ public final class MemoryStorage implements Storage {
             final List<MessageId> ids;
             now = clock.instant();
             messages = require(queue);
+            declarations.requireRoom(queue, (long) messages.size() + batch.size());
 
             entries = new ArrayList<>(batch.size());
             next = nextMessageId;

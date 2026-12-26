@@ -45,15 +45,16 @@ void main() throws InterruptedException {
 
 같은 이름과 같은 옵션으로 큐를 다시 선언하면 아무 일도 일어나지 않는다. 옵션이 다르면 `QueueDeclarationConflictException`이 발생한다. 이미 선언한 큐는 `smq.queue(name)`으로 열고, `smq.delete(name)`으로 삭제한다.
 
-`smq.alter(name, options)`는 메시지를 그대로 두고 최대 전달 횟수와 dead letter 큐를 바꾼다. 새 옵션은 이미 연 핸들의 다음 꺼내기와 정산에도 적용된다. 다만 그 핸들의 `options()`는 열 때의 값을 보여 준다. 낮춘 한도를 이미 다 쓴 메시지는 다음 꺼내기에서 dead letter 큐로 옮겨진다. 단일 활성 컨슈머는 바꿀 수 없고, dead letter 큐가 순환하는 변경은 거부한다. 시작할 때 큐를 선언하는 코드가 있으면 그 옵션도 함께 고친다. 옛 옵션으로 선언하면 충돌한다. [ADR 0035](docs/adr/0035-queue-options-change-only-through-alter.md)
+`smq.alter(name, options)`는 메시지를 그대로 두고 최대 전달 횟수, dead letter 큐, 최대 메시지 수를 바꾼다. 새 옵션은 이미 연 핸들의 다음 발행, 꺼내기, 정산에도 적용된다. 다만 그 핸들의 `options()`는 열 때의 값을 보여 준다. 낮춘 한도를 이미 다 쓴 메시지는 다음 꺼내기에서 dead letter 큐로 옮겨진다. 단일 활성 컨슈머는 바꿀 수 없고, dead letter 큐가 순환하는 변경은 거부한다. 시작할 때 큐를 선언하는 코드가 있으면 그 옵션도 함께 고친다. 옛 옵션으로 선언하면 충돌한다. [ADR 0035](docs/adr/0035-queue-options-change-only-through-alter.md)
 
 `smq.delete(name)`은 큐를 먼저 없애고 메시지는 나눠서 지운다. 메시지가 많으면 오래 걸리지만 그동안 다른 큐를 쓸 수 있고, 같은 이름으로 다시 선언할 수도 있다. 중간에 끊기면 남은 메시지는 다음에 저장소를 열 때 지운다. `queue.purge()`는 큐를 두고 메시지만 지운다. 시작할 때 큐에 있던 메시지를 리스 중이거나 지연된 것까지 모두 지우고 그 수를 돌려준다. 지운 메시지의 정산은 `STALE`이다. 원자적이지 않으므로, 중간에 예외가 나면 일부만 지워졌을 수 있다. [ADR 0036](docs/adr/0036-queue-deletion-hides-the-queue-then-removes-messages-in-parts.md)
 
-`QueueOptions`에서 최대 전달 횟수, dead letter 큐, 단일 활성 컨슈머를 지정한다.
+`QueueOptions`에서 최대 전달 횟수, dead letter 큐, 단일 활성 컨슈머, 최대 메시지 수를 지정한다.
 
 - `maxDeliveries(limit, deadLetterQueue)`: 한도를 다 쓴 메시지는 다음 꺼내기에서 dead letter 큐로 옮겨진다. 한도를 지정하지 않으면 기본값은 무제한이다. 한도를 지정할 때는 dead letter 큐도 함께 지정해야 한다. [ADR 0001](docs/adr/0001-no-default-delivery-limit.md)
 - `deadLetterQueue(name)`: reject한 메시지를 옮길 큐를 지정한다. 옮겨진 메시지에는 원래 큐와 메시지 id, 이동 사유를 담은 `smq-` 헤더가 붙는다.
 - `singleActiveConsumer(true)`: 한 번에 하나의 청크만 리스한다. 순서가 필요한 소비에 쓴다. 지연 중인 메시지가 있으면 그 뒤의 메시지도 지연이 끝날 때까지 꺼내지 않는다.
+- `maxMessages(limit)`: 큐에 쌓을 수 있는 메시지 수를 정한다. 리스 중이거나 지연된 메시지도 센다. 한도를 넘는 발행은 `QueueFullException`으로 거부되고 하나도 저장되지 않는다. 동시에 발행하면 커밋 하나에 담긴 만큼 한도를 넘을 수 있다. dead letter 큐로 옮기기와 재투입은 한도와 상관없이 된다. 지정하지 않으면 무제한이다. [ADR 0038](docs/adr/0038-a-full-queue-refuses-publishes.md)
 
 메시지는 `OutgoingMessage`에 헤더(`withHeaders`)와 발행 지연(`withDelay`)을 붙일 수 있다. `publish(List<OutgoingMessage>)`는 배치 전체를 한 번에 발행한다.
 

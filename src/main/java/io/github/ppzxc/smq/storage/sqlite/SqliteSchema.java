@@ -127,6 +127,12 @@ final class SqliteSchema {
         }
     }
 
+    static void upgradeV2ToV3(final Connection c) throws SQLException {
+        try (Statement s = c.createStatement()) {
+            s.execute("ALTER TABLE queue ADD COLUMN max_messages INTEGER");
+        }
+    }
+
     static void ensureDelayedIdIndex(final Connection c) throws SQLException {
         try (Statement s = c.createStatement()) {
             s.execute("""

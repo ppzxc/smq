@@ -1315,7 +1315,7 @@ class SqliteSmqTest extends SmqConformanceFixture {
     @DisplayName("alter로 바꾼 옵션은 다시 열어도 남는다")
     void alteredOptionsSurviveReopening() {
         final QueueOptions altered;
-        altered = QueueOptions.defaults().maxDeliveries(2, "dead");
+        altered = QueueOptions.defaults().maxDeliveries(2, "dead").maxMessages(5);
         try (Smq smq = this.builder().open()) {
             smq.declare("dead", QueueOptions.defaults());
             smq.declare("orders", QueueOptions.defaults());
@@ -1324,6 +1324,20 @@ class SqliteSmqTest extends SmqConformanceFixture {
         try (Smq smq = this.builder().open()) {
             Assertions.assertEquals(
                     altered, smq.queue("orders").options(), "The altered options should be stored in the file.");
+        }
+    }
+
+    @Test
+    @DisplayName("다시 연 저장소도 이미 있는 메시지를 한도에 넣는다")
+    void storedMessagesCountTowardsTheLimitAfterReopening() {
+        try (Smq smq = this.builder().open()) {
+            smq.declare("orders", QueueOptions.defaults().maxMessages(1)).publish(msg("a"));
+        }
+        try (Smq smq = this.builder().open()) {
+            Assertions.assertThrows(
+                    QueueFullException.class,
+                    () -> smq.queue("orders").publish(msg("b")),
+                    "The stored message should take up the only place.");
         }
     }
 }

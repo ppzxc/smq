@@ -77,6 +77,16 @@ class DefaultQueueTest {
         }
 
         @Override
+        public List<String> queues() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Optional<Instant> oldestReadyPublishedAt(String queue) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public Optional<QueueOptions> options(String queue) {
             throw new UnsupportedOperationException();
         }

@@ -5,6 +5,7 @@ import io.github.ppzxc.smq.storage.sqlite.SqliteStorage;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.InstantSource;
+import java.util.List;
 import java.util.Objects;
 
 public interface Smq extends AutoCloseable {
@@ -23,6 +24,10 @@ public interface Smq extends AutoCloseable {
     Queue queue(String name);
 
     boolean delete(String name);
+
+    default List<String> queues() {
+        throw new UnsupportedOperationException();
+    }
 
     default void snapshot(final Path target) {
         Objects.requireNonNull(target, "target");

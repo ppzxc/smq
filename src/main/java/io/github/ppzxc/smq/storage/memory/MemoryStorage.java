@@ -130,6 +130,16 @@ public final class MemoryStorage implements Storage {
     }
 
     @Override
+    public List<String> queues() {
+        lock.lock();
+        try {
+            return queues.keySet().stream().sorted().toList();
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    @Override
     public Optional<QueueOptions> options(final String queue) {
         lock.lock();
         try {
@@ -160,6 +170,19 @@ public final class MemoryStorage implements Storage {
                 }
             }
             return new QueueCounts(ready, leased, delayed);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    @Override
+    public Optional<Instant> oldestReadyPublishedAt(final String queue) {
+        lock.lock();
+        try {
+            return require(queue).values().stream()
+                    .filter(e -> e.leaseDeadline == null && e.availableAt == null)
+                    .findFirst()
+                    .map(e -> e.publishedAt);
         } finally {
             lock.unlock();
         }
@@ -275,7 +298,7 @@ public final class MemoryStorage implements Storage {
             deadLettersRemain = false;
             blocked = false;
             moves = options.maxDeliveries().isPresent();
-            clearReadyDelays(entries, now);
+            promote(entries, now);
             for (final Entry e : entries.values()) {
                 if (selectionComplete(picked, max, moves)) {
                     break;
@@ -311,8 +334,11 @@ public final class MemoryStorage implements Storage {
             return true;
         }
 
-        private static void clearReadyDelays(final Map<Long, Entry> entries, final Instant now) {
+        private static void promote(final Map<Long, Entry> entries, final Instant now) {
             for (final Entry e : entries.values()) {
+                if (e.leaseDeadline != null && !e.leaseDeadline.isAfter(now)) {
+                    e.leaseDeadline = null;
+                }
                 if (e.availableAt != null && !e.availableAt.isAfter(now)) {
                     e.availableAt = null;
                 }

@@ -93,7 +93,9 @@ try (var listener = queue.listen(ListenerOptions.defaults(), message -> process(
 
 ## 관찰과 스냅샷
 
-`queue.counts()`는 `ready`, `leased`, `delayed` 수를 돌려준다. 시각을 보지 않고 기록된 상태 전환을 따라 센 근사값이므로, 기한이 지난 리스와 끝난 지연은 다음에 꺼낼 때 반영된다. [ADR 0018](docs/adr/0018-counts-is-an-approximation-from-recorded-transitions.md)
+`smq.queues()`는 선언된 큐 이름을 이름순으로 돌려준다. `queue.counts()`는 `ready`, `leased`, `delayed` 수를 돌려준다. 시각을 보지 않고 기록된 상태 전환을 따라 센 근사값이므로, 기한이 지난 리스와 끝난 지연은 다음에 꺼낼 때 반영된다. [ADR 0018](docs/adr/0018-counts-is-an-approximation-from-recorded-transitions.md)
+
+`queue.oldestReadyPublishedAt()`은 맨 앞 준비 메시지의 발행 시각을 돌려준다. 준비 메시지가 없으면 비어 있다. 지금 시각에서 이 값을 빼면 소비가 발행보다 얼마나 늦는지 알 수 있다. 이 차이가 계속 커지면 소비가 발행을 따라가지 못하는 것이다. 이 값도 기한이 지난 리스와 끝난 지연을 다음에 꺼낼 때 반영한다. 지연하거나 NACK한 메시지도 처음 발행한 시각으로 센다.
 
 SQLite 저장소는 `smq.snapshot(target)`으로 실행 중인 파일의 일관된 사본을 만들 수 있다. 이미 있는 파일은 덮어쓰지 않고, 스냅샷이 끝날 때까지 다른 연산이 기다린다. [ADR 0013](docs/adr/0013-snapshot-via-vacuum-into-under-the-java-lock.md) 인메모리 저장소는 스냅샷을 지원하지 않는다.
 

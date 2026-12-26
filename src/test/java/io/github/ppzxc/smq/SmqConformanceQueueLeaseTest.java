@@ -2,7 +2,10 @@ package io.github.ppzxc.smq;
 
 import io.github.ppzxc.smq.testing.InvalidPull;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -251,5 +254,75 @@ abstract class SmqConformanceQueueLeaseTest extends SmqConformanceFixture {
                 2,
                 q.pull(1, Duration.ZERO).messages().getFirst().deliveryCount(),
                 "Delivery count should match the expected value.");
+    }
+
+    @Test
+    @DisplayName("oldestReadyPublishedAt은 맨 앞 준비 메시지의 발행 시각이고 리스 중이거나 지연된 메시지는 건너뛴다")
+    void oldestReadyPublishedAtSkipsLeasedAndDelayedMessages() throws InterruptedException {
+        final Queue q;
+        final List<Optional<Instant>> observed;
+        final Chunk first;
+        observed = new ArrayList<>();
+        q = this.open().declare("q", QueueOptions.defaults());
+        observed.add(q.oldestReadyPublishedAt());
+        q.publish(msg("delayed").withDelay(Duration.ofHours(1L)));
+        observed.add(q.oldestReadyPublishedAt());
+        this.clock.advance(Duration.ofSeconds(1L));
+        q.publish(msg("a"));
+        this.clock.advance(Duration.ofSeconds(1L));
+        q.publish(msg("b"));
+        observed.add(q.oldestReadyPublishedAt());
+        first = q.pull(1, Duration.ZERO);
+        observed.add(q.oldestReadyPublishedAt());
+        q.settle(first.nackAll(Duration.ZERO));
+        observed.add(q.oldestReadyPublishedAt());
+        Assertions.assertEquals(
+                List.of(
+                        Optional.empty(),
+                        Optional.empty(),
+                        Optional.of(T0.plusSeconds(1L)),
+                        Optional.of(T0.plusSeconds(2L)),
+                        Optional.of(T0.plusSeconds(1L))),
+                observed,
+                "The oldest ready message should follow publishes, pulls and NACKs.");
+    }
+
+    @Test
+    @DisplayName("oldestReadyPublishedAt은 만료된 리스와 끝난 지연을 다음 꺼내기에서 반영한다")
+    void oldestReadyPublishedAtFollowsPromotionAtTheNextPull() throws InterruptedException {
+        final Queue q;
+        final List<Optional<Instant>> observed;
+        observed = new ArrayList<>();
+        q = this.open(Duration.ofSeconds(10L)).declare("q", QueueOptions.defaults());
+        q.publish(msg("a"));
+        this.clock.advance(Duration.ofSeconds(1L));
+        q.publish(msg("b"));
+        this.clock.advance(Duration.ofSeconds(1L));
+        q.publish(msg("delayed").withDelay(Duration.ofSeconds(5L)));
+        q.pull(2, Duration.ZERO);
+        this.clock.advance(Duration.ofSeconds(10L));
+        observed.add(q.oldestReadyPublishedAt());
+        q.pull(1, Duration.ZERO);
+        observed.add(q.oldestReadyPublishedAt());
+        q.pull(1, Duration.ZERO);
+        observed.add(q.oldestReadyPublishedAt());
+        Assertions.assertEquals(
+                List.of(Optional.empty(), Optional.of(T0.plusSeconds(1L)), Optional.of(T0.plusSeconds(2L))),
+                observed,
+                "Expired leases and finished delays should count as ready once a pull has seen them.");
+    }
+
+    @Test
+    @DisplayName("삭제한 큐의 oldestReadyPublishedAt은 QueueNotFoundException이다")
+    void oldestReadyPublishedAtRejectsADeletedQueue() {
+        final Queue q;
+        try (Smq smq = this.open(); ) {
+            q = smq.declare("q", QueueOptions.defaults());
+            smq.delete("q");
+            Assertions.assertThrows(
+                    QueueNotFoundException.class,
+                    q::oldestReadyPublishedAt,
+                    "A deleted queue should not be inspected.");
+        }
     }
 }

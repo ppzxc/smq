@@ -12,6 +12,8 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import org.jspecify.annotations.Nullable;
@@ -92,6 +94,18 @@ final class SqliteQueues {
 
     static boolean exists(final Connection c, final String queue) throws SQLException {
         return findQueue(c, queue) != null;
+    }
+
+    static List<String> names(final Connection c) throws SQLException {
+        final List<String> names;
+        names = new ArrayList<>();
+        try (Statement s = c.createStatement();
+                ResultSet rs = s.executeQuery("SELECT name FROM queue ORDER BY name")) {
+            while (rs.next()) {
+                names.add(rs.getString(1));
+            }
+        }
+        return List.copyOf(names);
     }
 
     static Optional<QueueOptions> options(final Connection c, final String queue) throws SQLException {

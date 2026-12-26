@@ -32,19 +32,20 @@ final class SqliteSettle {
         results = new ArrayList<>(items.size());
         try (PreparedStatement ack = c.prepareStatement("DELETE FROM message WHERE id = ? AND lease_token = ?");
                 PreparedStatement ackFrom =
-                        c.prepareStatement("DELETE FROM message WHERE id = ? AND lease_token = ? RETURNING queue_id");
+                        c.prepareStatement("DELETE FROM message WHERE id = ? AND lease_token = ? AND "
+                                + SqliteQueues.OF_LIVE_QUEUE + " RETURNING queue_id");
                 PreparedStatement find = c.prepareStatement("""
                         SELECT m.queue_id, q.name, q.dead_letter_queue_id, m.payload, m.headers, m.delivery_count, dlq.name
                         FROM message m JOIN queue q ON q.id = m.queue_id
                         LEFT JOIN queue dlq ON dlq.id = q.dead_letter_queue_id
-                        WHERE m.id = ? AND m.lease_token = ?""");
+                        WHERE m.id = ? AND m.lease_token = ? AND q.name >= '$'""");
                 PreparedStatement insert = c.prepareStatement("""
                         INSERT INTO message(queue_id, payload, headers, delivery_count, published_at)
                         VALUES (?, ?, ?, 0, ?)""");
                 PreparedStatement nack = c.prepareStatement("""
                         UPDATE message SET lease_token = NULL, lease_deadline = NULL, available_at = ?
-                        WHERE id = ? AND lease_token = ?
-                        RETURNING queue_id""")) {
+                        WHERE id = ? AND lease_token = ? AND \
+                        """ + SqliteQueues.OF_LIVE_QUEUE + " RETURNING queue_id")) {
             for (final Disposition d : items) {
                 final int updated;
                 updated = switch (d.kind()) {

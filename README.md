@@ -47,6 +47,8 @@ void main() throws InterruptedException {
 
 `smq.alter(name, options)`는 메시지를 그대로 두고 최대 전달 횟수와 dead letter 큐를 바꾼다. 새 옵션은 이미 연 핸들의 다음 꺼내기와 정산에도 적용된다. 다만 그 핸들의 `options()`는 열 때의 값을 보여 준다. 낮춘 한도를 이미 다 쓴 메시지는 다음 꺼내기에서 dead letter 큐로 옮겨진다. 단일 활성 컨슈머는 바꿀 수 없고, dead letter 큐가 순환하는 변경은 거부한다. 시작할 때 큐를 선언하는 코드가 있으면 그 옵션도 함께 고친다. 옛 옵션으로 선언하면 충돌한다. [ADR 0035](docs/adr/0035-queue-options-change-only-through-alter.md)
 
+`smq.delete(name)`은 큐를 먼저 없애고 메시지는 나눠서 지운다. 메시지가 많으면 오래 걸리지만 그동안 다른 큐를 쓸 수 있고, 같은 이름으로 다시 선언할 수도 있다. 중간에 끊기면 남은 메시지는 다음에 저장소를 열 때 지운다. `queue.purge()`는 큐를 두고 메시지만 지운다. 시작할 때 큐에 있던 메시지를 리스 중이거나 지연된 것까지 모두 지우고 그 수를 돌려준다. 지운 메시지의 정산은 `STALE`이다. 원자적이지 않으므로, 중간에 예외가 나면 일부만 지워졌을 수 있다. [ADR 0036](docs/adr/0036-queue-deletion-hides-the-queue-then-removes-messages-in-parts.md)
+
 `QueueOptions`에서 최대 전달 횟수, dead letter 큐, 단일 활성 컨슈머를 지정한다.
 
 - `maxDeliveries(limit, deadLetterQueue)`: 한도를 다 쓴 메시지는 다음 꺼내기에서 dead letter 큐로 옮겨진다. 한도를 지정하지 않으면 기본값은 무제한이다. 한도를 지정할 때는 dead letter 큐도 함께 지정해야 한다. [ADR 0001](docs/adr/0001-no-default-delivery-limit.md)

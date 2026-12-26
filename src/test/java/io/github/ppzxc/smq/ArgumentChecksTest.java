@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -111,5 +113,48 @@ class ArgumentChecksTest {
                 IllegalArgumentException.class,
                 () -> new ListenerOptions(1, 1, Validation.MAX_DELAY_OR_LEASE.plusNanos(1)),
                 "Retry delay above the maximum must be rejected.");
+    }
+
+    @Test
+    @DisplayName("리스너 최대 재시도 지연이 재시도 지연보다 짧으면 거부한다")
+    void listenerOptionsRejectMaximumRetryDelayShorterThanRetryDelay() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> listenerOptions(Duration.ofSeconds(2), Duration.ofSeconds(1)),
+                "A maximum retry delay below the retry delay must be rejected.");
+    }
+
+    @Test
+    @DisplayName("리스너 최대 재시도 지연이 최대치를 넘으면 거부한다")
+    void listenerOptionsRejectMaximumRetryDelayAboveMaximum() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> listenerOptions(Duration.ZERO, Validation.MAX_DELAY_OR_LEASE.plusNanos(1)),
+                "A maximum retry delay above the limit must be rejected.");
+    }
+
+    @Test
+    @DisplayName("리스너 최대 재시도 지연이 null이면 거부한다")
+    void listenerOptionsRejectNullMaximumRetryDelay() {
+        assertThrows(
+                NullPointerException.class,
+                () -> listenerOptions(Duration.ZERO, nullOf(Duration.class)),
+                "A null maximum retry delay must be rejected.");
+    }
+
+    @Test
+    @DisplayName("재시도 지연은 전달마다 두 배로 늘고 최대 재시도 지연에서 멈춘다")
+    void retryDelayDoublesUpToItsMaximum() {
+        final ListenerOptions options;
+        options = listenerOptions(Duration.ofNanos(1), Duration.ofNanos(5));
+        assertEquals(
+                List.of(Duration.ofNanos(1), Duration.ofNanos(2), Duration.ofNanos(4), Duration.ofNanos(5)),
+                Stream.of(1, 2, 3, 4).map(options::retryDelayAfter).toList(),
+                "The retry delay must double with each delivery and stop at its maximum.");
+    }
+
+    private static ListenerOptions listenerOptions(final Duration retryDelay, final Duration maxRetryDelay) {
+        return new ListenerOptions(
+                1, 1, retryDelay, maxRetryDelay, Duration.ofSeconds(30), ListenerObserver.ignoring());
     }
 }

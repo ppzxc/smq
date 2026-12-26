@@ -3,6 +3,7 @@ package io.github.ppzxc.smq;
 import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.Objects;
+import java.util.OptionalInt;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
@@ -139,9 +140,15 @@ public final class QueueListener implements AutoCloseable {
             settle(chunk.ackAll());
         } else {
             notifyError(unwrap(failure));
-            settle(chunk.nackAll(options.retryDelay()));
+            settle(chunk.nackAll(retryDelay(chunk.messages().getFirst())));
         }
         return null;
+    }
+
+    private Duration retryDelay(final Message message) {
+        final boolean lastDelivery;
+        lastDelivery = queue.options().maxDeliveries().equals(OptionalInt.of(message.deliveryCount()));
+        return lastDelivery ? Duration.ZERO : options.retryDelayAfter(message.deliveryCount());
     }
 
     private void handleChunk(final Chunk chunk, final ChunkHandler handler) {

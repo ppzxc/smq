@@ -2,11 +2,14 @@ package io.github.ppzxc.smq;
 
 import io.github.ppzxc.smq.storage.Disposition;
 import java.time.Duration;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
@@ -15,6 +18,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -36,9 +40,16 @@ public final class QueueListener implements AutoCloseable {
     private final ListenerOptions options;
     private final ExecutorService workers;
     private final ScheduledThreadPoolExecutor extensions;
-    private final ExecutorService callbackThreads = Executors.newCachedThreadPool();
+    private final ExecutorService callbackThreads = new ThreadPoolExecutor(
+            0,
+            Integer.MAX_VALUE,
+            1L,
+            TimeUnit.MINUTES,
+            new SynchronousQueue<>(),
+            (callback, stopped) -> Thread.ofPlatform().start(callback));
     private final Executor callbacks;
     private final AtomicBoolean stopping = new AtomicBoolean();
+    private final AtomicBoolean forced = new AtomicBoolean();
     private final ScopedValue<Boolean> insideListener = ScopedValue.newInstance();
     private final ReentrantLock sharing = new ReentrantLock();
     private final AtomicInteger waiting = new AtomicInteger();
@@ -132,7 +143,9 @@ public final class QueueListener implements AutoCloseable {
                 handler.accept(chunk);
             }
         } catch (final InterruptedException e) {
-            endAbnormally(e);
+            if (!stopping.get()) {
+                endAbnormally(e);
+            }
             Thread.currentThread().interrupt();
         } catch (final SmqException | IllegalArgumentException | IllegalStateException e) {
             endAbnormally(e);
@@ -169,7 +182,7 @@ public final class QueueListener implements AutoCloseable {
                 && !(settle(chunk.settle().reject(message.id()).build()) instanceof NoDeadLetterQueueException)) {
             return null;
         }
-        settle(chunk.nackAll(retryDelay(message)));
+        settle(chunk.nackAll(forced.get() ? Duration.ZERO : retryDelay(message)));
         return null;
     }
 
@@ -211,7 +224,7 @@ public final class QueueListener implements AutoCloseable {
                         Thread.startVirtualThread(() -> {
                             try {
                                 synchronized (leaseLock) {
-                                    if (!settled.get()) {
+                                    if (!settled.get() && !forced.get()) {
                                         extend(chunk);
                                     }
                                 }
@@ -226,9 +239,7 @@ public final class QueueListener implements AutoCloseable {
                 TimeUnit.MILLISECONDS);
         try {
             stage = CompletableFuture.supplyAsync(
-                            () -> ScopedValue.where(insideListener, true)
-                                    .call(() -> Objects.requireNonNull(
-                                            handler.handle(chunk.messages().getFirst()), "handler completion stage")),
+                            () -> ScopedValue.where(insideListener, true).call(() -> stageOf(chunk, handler)),
                             callbacks)
                     .thenCompose(Function.identity());
             stage.handle((ignored, failure) -> (Void) null).get();
@@ -247,6 +258,13 @@ public final class QueueListener implements AutoCloseable {
         } finally {
             extension.cancel(false);
         }
+    }
+
+    private CompletionStage<?> stageOf(final Chunk chunk, final AsyncMessageHandler handler) {
+        if (forced.get()) {
+            throw new CancellationException("listener ended before the handler started");
+        }
+        return Objects.requireNonNull(handler.handle(chunk.messages().getFirst()), "handler completion stage");
     }
 
     private @Nullable Chunk pullShared() throws InterruptedException {
@@ -369,23 +387,34 @@ public final class QueueListener implements AutoCloseable {
 
     @Override
     public void close() {
-        stop();
-        if (insideListener.isBound()) {
-            return;
-        }
-        awaitEnd(workers);
-        awaitEnd(callbackThreads);
-        awaitEnd(extensions);
+        close(ChronoUnit.FOREVER.getDuration());
     }
 
-    private static void awaitEnd(final ExecutorService threads) {
+    public boolean close(final Duration timeout) {
+        final long deadline;
+        Validation.wait(timeout);
+        stop();
+        if (insideListener.isBound()) {
+            return false;
+        }
+        deadline = System.nanoTime() + Validation.saturatedWaitNanos(timeout);
+        if (awaitEnd(workers, deadline) && awaitEnd(callbackThreads, deadline) && awaitEnd(extensions, deadline)) {
+            return true;
+        }
+        forced.set(true);
+        workers.shutdownNow();
+        callbackThreads.shutdownNow();
+        return false;
+    }
+
+    private static boolean awaitEnd(final ExecutorService threads, final long deadline) {
+        boolean ended;
         boolean interrupted;
+        ended = threads.isTerminated();
         interrupted = false;
-        while (!threads.isTerminated()) {
+        while (!ended && deadline - System.nanoTime() > 0L) {
             try {
-                if (threads.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS)) {
-                    break;
-                }
+                ended = threads.awaitTermination(deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
             } catch (final InterruptedException e) {
                 interrupted = true;
             }
@@ -393,5 +422,6 @@ public final class QueueListener implements AutoCloseable {
         if (interrupted) {
             Thread.currentThread().interrupt();
         }
+        return ended;
     }
 }

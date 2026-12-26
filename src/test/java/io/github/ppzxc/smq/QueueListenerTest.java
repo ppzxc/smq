@@ -189,7 +189,10 @@ class QueueListenerTest {
             errors = new AtomicInteger();
             options = options(Duration.ofMillis(100), new ListenerObserver() {
                 @Override
-                public void onError(final @NonNull Throwable error) {
+                public void onError(
+                        final @NonNull String name,
+                        final @NonNull List<MessageId> messages,
+                        final @NonNull Throwable error) {
                     errors.incrementAndGet();
                 }
             });
@@ -410,7 +413,10 @@ class QueueListenerTest {
             });
             options = options(Duration.ofSeconds(30), new ListenerObserver() {
                 @Override
-                public void onError(final @NonNull Throwable error) {
+                public void onError(
+                        final @NonNull String name,
+                        final @NonNull List<MessageId> messages,
+                        final @NonNull Throwable error) {
                     errors.add(error.getClass());
                 }
             });
@@ -477,13 +483,16 @@ class QueueListenerTest {
             staleSettlement = new CountDownLatch(1);
             options = options(Duration.ofMillis(100), new ListenerObserver() {
                 @Override
-                public void onError(final @NonNull Throwable error) {
+                public void onError(
+                        final @NonNull String name,
+                        final @NonNull List<MessageId> messages,
+                        final @NonNull Throwable error) {
                     final String message;
                     message = String.valueOf(error.getMessage());
-                    if (message.startsWith("listener lease extension is stale")) {
+                    if (messages.size() == 1 && message.startsWith("listener lease extension is stale")) {
                         staleExtension.countDown();
                     }
-                    if (message.startsWith("listener settlement is stale")) {
+                    if (messages.size() == 1 && message.startsWith("listener settlement is stale")) {
                         staleSettlement.countDown();
                     }
                 }
@@ -571,7 +580,10 @@ class QueueListenerTest {
             failed = new CountDownLatch(1);
             options = options(Duration.ofSeconds(30), new ListenerObserver() {
                 @Override
-                public void onError(final @NonNull Throwable error) {
+                public void onError(
+                        final @NonNull String name,
+                        final @NonNull List<MessageId> messages,
+                        final @NonNull Throwable error) {
                     failed.countDown();
                 }
             });
@@ -648,11 +660,17 @@ class QueueListenerTest {
                     if ("options".equals(method.getName())) {
                         return QueueOptions.defaults();
                     }
+                    if ("name".equals(method.getName())) {
+                        return "q";
+                    }
                     throw new InterruptedException("pull interrupted");
                 });
         options = options(Duration.ofSeconds(30), new ListenerObserver() {
             @Override
-            public void onError(final @NonNull Throwable error) {
+            public void onError(
+                    final @NonNull String name,
+                    final @NonNull List<MessageId> messages,
+                    final @NonNull Throwable error) {
                 failed.countDown();
             }
         });
@@ -742,7 +760,10 @@ class QueueListenerTest {
             });
             options = options(Duration.ofSeconds(30), new ListenerObserver() {
                 @Override
-                public void onError(final @NonNull Throwable error) {
+                public void onError(
+                        final @NonNull String name,
+                        final @NonNull List<MessageId> messages,
+                        final @NonNull Throwable error) {
                     errors.add(error.getClass());
                 }
             });
@@ -777,7 +798,10 @@ class QueueListenerTest {
             handled = new CountDownLatch(1);
             options = options(Duration.ofSeconds(30), new ListenerObserver() {
                 @Override
-                public void onError(final @NonNull Throwable error) {
+                public void onError(
+                        final @NonNull String name,
+                        final @NonNull List<MessageId> messages,
+                        final @NonNull Throwable error) {
                     throw new UnsupportedOperationException("observer");
                 }
             });
@@ -895,7 +919,10 @@ class QueueListenerTest {
                 }
 
                 @Override
-                public void onError(final @NonNull Throwable error) {
+                public void onError(
+                        final @NonNull String name,
+                        final @NonNull List<MessageId> messages,
+                        final @NonNull Throwable error) {
                     notifications.add(error.getClass());
                 }
             });
@@ -909,9 +936,9 @@ class QueueListenerTest {
                 listener.close();
             }
             assertEquals(
-                    List.of(true, true, List.of(IllegalStateException.class)),
+                    List.of(true, true, List.of()),
                     List.of(ended, pullsAfterClose < 5, notifications),
-                    "worker must report the closed queue once and end, pulls after close: " + pullsAfterClose);
+                    "worker must end without a notification, pulls after close: " + pullsAfterClose);
         }
     }
 
@@ -1176,7 +1203,10 @@ class QueueListenerTest {
                 }
 
                 @Override
-                public void onError(final @NonNull Throwable error) {
+                public void onError(
+                        final @NonNull String name,
+                        final @NonNull List<MessageId> messages,
+                        final @NonNull Throwable error) {
                     errors.add(error.getClass());
                 }
             });
@@ -1222,7 +1252,10 @@ class QueueListenerTest {
             errors = new CopyOnWriteArrayList<>();
             options = new ListenerOptions(1, 1, Duration.ofMinutes(1), Duration.ofSeconds(30), new ListenerObserver() {
                 @Override
-                public void onError(final @NonNull Throwable error) {
+                public void onError(
+                        final @NonNull String name,
+                        final @NonNull List<MessageId> messages,
+                        final @NonNull Throwable error) {
                     errors.add(error.getClass());
                 }
             });
@@ -1279,7 +1312,10 @@ class QueueListenerTest {
             });
             options = options(Duration.ofSeconds(30), new ListenerObserver() {
                 @Override
-                public void onError(final @NonNull Throwable error) {
+                public void onError(
+                        final @NonNull String name,
+                        final @NonNull List<MessageId> messages,
+                        final @NonNull Throwable error) {
                     errors.add(error.getClass());
                     Thread.currentThread().interrupt();
                 }
@@ -1305,7 +1341,7 @@ class QueueListenerTest {
         return observing(delegate, "pull", beforePull);
     }
 
-    private static Queue observing(final Queue delegate, final String operation, final Runnable before) {
+    static Queue observing(final Queue delegate, final String operation, final Runnable before) {
         return (Queue) Proxy.newProxyInstance(
                 Queue.class.getClassLoader(), new Class<?>[] {Queue.class}, (proxy, method, arguments) -> {
                     if (operation.equals(method.getName())) {
@@ -1418,7 +1454,10 @@ class QueueListenerTest {
             calls = new AtomicInteger();
             options = options(Duration.ofSeconds(30), new ListenerObserver() {
                 @Override
-                public void onError(final @NonNull Throwable error) {
+                public void onError(
+                        final @NonNull String name,
+                        final @NonNull List<MessageId> messages,
+                        final @NonNull Throwable error) {
                     failed.countDown();
                 }
             });
@@ -1529,7 +1568,10 @@ class QueueListenerTest {
             calls = new AtomicInteger();
             options = new ListenerOptions(1, 1, Duration.ofMillis(200), Duration.ofSeconds(30), new ListenerObserver() {
                 @Override
-                public void onError(final @NonNull Throwable error) {
+                public void onError(
+                        final @NonNull String name,
+                        final @NonNull List<MessageId> messages,
+                        final @NonNull Throwable error) {
                     failed.countDown();
                 }
             });
@@ -1568,7 +1610,10 @@ class QueueListenerTest {
             listener = queue.listen(
                     options(Duration.ofSeconds(30), new ListenerObserver() {
                         @Override
-                        public void onError(final @NonNull Throwable error) {
+                        public void onError(
+                                final @NonNull String name,
+                                final @NonNull List<MessageId> messages,
+                                final @NonNull Throwable error) {
                             failedTwice.countDown();
                         }
                     }),
@@ -1605,7 +1650,10 @@ class QueueListenerTest {
             calls = new AtomicInteger();
             options = options(Duration.ofMillis(50), new ListenerObserver() {
                 @Override
-                public void onError(final @NonNull Throwable error) {
+                public void onError(
+                        final @NonNull String name,
+                        final @NonNull List<MessageId> messages,
+                        final @NonNull Throwable error) {
                     failed.countDown();
                 }
             });
@@ -1802,7 +1850,7 @@ class QueueListenerTest {
         }
     }
 
-    private static void await(final CountDownLatch latch) {
+    static void await(final CountDownLatch latch) {
         try {
             if (!latch.await(5, TimeUnit.SECONDS)) {
                 throw new AssertionError("latch did not open before timeout");

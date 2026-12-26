@@ -321,7 +321,7 @@ class QueueListenerSharedPullTest {
     }
 
     private static ListenerOptions options(final ListenerObserver observer) {
-        return new ListenerOptions(WORKERS, 1, Duration.ZERO, Duration.ofSeconds(30L), observer);
+        return new ListenerOptions(WORKERS, 1, Duration.ofMinutes(1L), Duration.ofSeconds(30L), observer);
     }
 
     private static List<OutgoingMessage> messages(final int count) {

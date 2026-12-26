@@ -41,27 +41,74 @@ final class SqliteQueues {
 
     private static void insertQueue(final Connection c, final String queue, final QueueOptions options)
             throws SQLException {
-        Long dlqId;
-        dlqId = null;
-        if (options.deadLetterQueue().isPresent()) {
-            dlqId = requireQueue(c, options.deadLetterQueue().get());
-        }
+        final Long dlqId;
+        dlqId = deadLetterQueueId(c, options);
         try (PreparedStatement ps = c.prepareStatement("""
             INSERT INTO queue(name, max_deliveries, dead_letter_queue_id, single_active_consumer)
             VALUES (?, ?, ?, ?)""")) {
             ps.setString(1, queue);
-            if (options.maxDeliveries().isPresent()) {
-                ps.setInt(2, options.maxDeliveries().getAsInt());
-            } else {
-                ps.setNull(2, Types.INTEGER);
-            }
-            if (dlqId != null) {
-                ps.setLong(3, dlqId);
-            } else {
-                ps.setNull(3, Types.INTEGER);
-            }
+            setLimits(ps, 2, options, dlqId);
             ps.setInt(4, options.singleActiveConsumer() ? 1 : 0);
             ps.executeUpdate();
+        }
+    }
+
+    private static @Nullable Long deadLetterQueueId(final Connection c, final QueueOptions options)
+            throws SQLException {
+        return options.deadLetterQueue().isPresent()
+                ? requireQueue(c, options.deadLetterQueue().get())
+                : null;
+    }
+
+    private static void setLimits(
+            final PreparedStatement ps, final int index, final QueueOptions options, final @Nullable Long dlqId)
+            throws SQLException {
+        if (options.maxDeliveries().isPresent()) {
+            ps.setInt(index, options.maxDeliveries().getAsInt());
+        } else {
+            ps.setNull(index, Types.INTEGER);
+        }
+        if (dlqId != null) {
+            ps.setLong(index + 1, dlqId);
+        } else {
+            ps.setNull(index + 1, Types.INTEGER);
+        }
+    }
+
+    static void alter(final Connection c, final String queue, final QueueOptions options) throws SQLException {
+        final long queueId;
+        final Long dlqId;
+        queueId = requireQueue(c, queue);
+        if (readOptions(c, queue).singleActiveConsumer() != options.singleActiveConsumer()) {
+            throw new IllegalArgumentException("singleActiveConsumer cannot be changed: " + queue);
+        }
+        dlqId = deadLetterQueueId(c, options);
+        if (dlqId != null && deadLettersReach(c, dlqId, queueId)) {
+            throw new IllegalArgumentException("dead letter queues must not form a cycle: " + queue);
+        }
+        try (PreparedStatement ps =
+                c.prepareStatement("UPDATE queue SET max_deliveries = ?, dead_letter_queue_id = ? WHERE id = ?")) {
+            setLimits(ps, 1, options, dlqId);
+            ps.setLong(3, queueId);
+            ps.executeUpdate();
+        }
+    }
+
+    private static boolean deadLettersReach(final Connection c, final long from, final long target)
+            throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("""
+                WITH RECURSIVE chain(id) AS (
+                  VALUES (?)
+                  UNION
+                  SELECT q.dead_letter_queue_id FROM chain JOIN queue q ON q.id = chain.id
+                  WHERE q.dead_letter_queue_id IS NOT NULL
+                )
+                SELECT 1 FROM chain WHERE id = ?""")) {
+            ps.setLong(1, from);
+            ps.setLong(2, target);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
         }
     }
 

@@ -47,7 +47,7 @@ The model does not cover:
 - crash durability
 - schema upgrade
 - snapshot
-- declare and delete
+- declare, alter and delete. After `alter` lowers `maxDeliveries`, a stored `delivery_count` can be above the new limit. The next pull moves that message to the dead letter queue and does not deliver it.
 - the counters' commit-failure gap that ADR-0018 accepts
 
 ## Coverage and sync

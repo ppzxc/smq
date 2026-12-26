@@ -23,6 +23,10 @@ public interface Smq extends AutoCloseable {
 
     Queue queue(String name);
 
+    default Queue alter(final String name, final QueueOptions options) {
+        throw new UnsupportedOperationException();
+    }
+
     boolean delete(String name);
 
     default List<String> queues() {

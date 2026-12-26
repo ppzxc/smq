@@ -156,12 +156,20 @@ public final class QueueListener implements AutoCloseable {
     }
 
     private @Nullable Void settleMessage(final Chunk chunk, final @Nullable Throwable failure) {
+        final Throwable error;
+        final Message message;
         if (failure == null) {
             settle(chunk.ackAll());
-        } else {
-            notifyError(chunk.messageIds(), unwrap(failure));
-            settle(chunk.nackAll(retryDelay(chunk.messages().getFirst())));
+            return null;
         }
+        error = unwrap(failure);
+        message = chunk.messages().getFirst();
+        notifyError(chunk.messageIds(), error);
+        if (error instanceof RejectMessageException
+                && !(settle(chunk.settle().reject(message.id()).build()) instanceof NoDeadLetterQueueException)) {
+            return null;
+        }
+        settle(chunk.nackAll(retryDelay(message)));
         return null;
     }
 
@@ -298,7 +306,7 @@ public final class QueueListener implements AutoCloseable {
         }
     }
 
-    private void settle(final Settlement settlement) {
+    private @Nullable RuntimeException settle(final Settlement settlement) {
         final Outcomes outcomes;
         try {
             outcomes = queue.settle(settlement);
@@ -306,8 +314,10 @@ public final class QueueListener implements AutoCloseable {
             if (!outcomes.allOk()) {
                 notifyError(outcomes.stale(), new SmqException("listener settlement is stale: " + outcomes.stale()));
             }
+            return null;
         } catch (final SmqException | IllegalArgumentException | IllegalStateException e) {
             notifyError(settlement.items().stream().map(Disposition::id).toList(), e);
+            return e;
         }
     }
 

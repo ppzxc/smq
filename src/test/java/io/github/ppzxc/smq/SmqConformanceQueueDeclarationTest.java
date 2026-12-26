@@ -6,6 +6,8 @@ import static io.github.ppzxc.smq.TypeCasts.requireType;
 
 import io.github.ppzxc.smq.testing.ClosedOperation;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Assertions;
@@ -660,6 +662,23 @@ abstract class SmqConformanceQueueDeclarationTest extends SmqConformanceFixture 
                     QueueDeclarationConflictException.class,
                     assertionValue1,
                     "Declare should throw QueueDeclarationConflictException.");
+        }
+    }
+
+    @Test
+    @DisplayName("queues는 선언된 큐 이름을 이름순으로 돌려주고 삭제한 큐는 뺀다")
+    void queuesListsDeclaredNamesInOrder() {
+        final List<String> expected;
+        try (Smq smq = this.open(); ) {
+            expected = new ArrayList<>(smq.queues());
+            smq.declare("b", QueueOptions.defaults());
+            smq.declare("a", QueueOptions.defaults().deadLetterQueue("b"));
+            smq.declare("B", QueueOptions.defaults());
+            smq.declare("gone", QueueOptions.defaults());
+            smq.delete("gone");
+            expected.addAll(List.of("B", "a", "b"));
+            expected.sort(Comparator.naturalOrder());
+            Assertions.assertEquals(expected, smq.queues(), "Every declared queue should be listed once, in order.");
         }
     }
 }

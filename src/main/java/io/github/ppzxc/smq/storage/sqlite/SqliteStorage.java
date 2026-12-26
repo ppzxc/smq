@@ -70,6 +70,8 @@ public final class SqliteStorage implements Storage {
             + STORED_READY_FROM_WHERE
             + " AND delivery_count > 0 AND delivery_count >= ? ORDER BY delivery_count, id LIMIT ?";
 
+    static final String SELECT_OLDEST_READY = "SELECT published_at" + STORED_READY_FROM_WHERE + " ORDER BY id LIMIT 1";
+
     private static final SqliteSchema SCHEMA = new SqliteSchema(SCHEMA_VERSION, Map.of(1, SqliteSchema::upgradeV1ToV2));
 
     private final TransactionExecutor executor;
@@ -288,6 +290,11 @@ public final class SqliteStorage implements Storage {
     }
 
     @Override
+    public List<String> queues() {
+        return executor.read(SqliteQueues::names);
+    }
+
+    @Override
     public Optional<QueueOptions> options(final String queue) {
         return executor.read(c -> SqliteQueues.options(c, queue));
     }
@@ -303,6 +310,18 @@ public final class SqliteStorage implements Storage {
             throw new QueueNotFoundException(queue);
         }
         return counts;
+    }
+
+    @Override
+    public Optional<Instant> oldestReadyPublishedAt(final String queue) {
+        return executor.read(c -> {
+            try (PreparedStatement ps = c.prepareStatement(SELECT_OLDEST_READY)) {
+                ps.setLong(1, SqliteQueues.requireQueue(c, queue));
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next() ? Optional.of(fromNanos(rs.getLong(1))) : Optional.empty();
+                }
+            }
+        });
     }
 
     @Override

@@ -23,6 +23,12 @@ public enum ClosedOperation {
             return () -> smq.delete("q");
         }
     },
+    QUEUES(IllegalStateException.class) {
+        @Override
+        public Executable call(final Smq smq, final Queue q, final Chunk chunk, final Chunk empty, final Path dir) {
+            return smq::queues;
+        }
+    },
     SNAPSHOT(IllegalStateException.class) {
         @Override
         public Executable call(final Smq smq, final Queue q, final Chunk chunk, final Chunk empty, final Path dir) {
@@ -33,6 +39,12 @@ public enum ClosedOperation {
         @Override
         public Executable call(final Smq smq, final Queue q, final Chunk chunk, final Chunk empty, final Path dir) {
             return q::counts;
+        }
+    },
+    OLDEST_READY(IllegalStateException.class) {
+        @Override
+        public Executable call(final Smq smq, final Queue q, final Chunk chunk, final Chunk empty, final Path dir) {
+            return q::oldestReadyPublishedAt;
         }
     },
     PUBLISH(IllegalStateException.class) {

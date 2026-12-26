@@ -612,6 +612,13 @@ class SqliteStorageTest {
                         false),
                 Arguments.of(
                         (SqlPreparedQuery)
+                                c -> c.prepareStatement("EXPLAIN QUERY PLAN " + SqliteStorage.SELECT_OLDEST_READY),
+                        List.of(1L),
+                        "message_stored_ready",
+                        "(queue_id=?)",
+                        false),
+                Arguments.of(
+                        (SqlPreparedQuery)
                                 c -> c.prepareStatement(
                                         "EXPLAIN QUERY PLAN "
                                                 + "SELECT 1 FROM message INDEXED BY message_lease_deadline WHERE queue_id = ? AND lease_deadline > ? LIMIT 1"),

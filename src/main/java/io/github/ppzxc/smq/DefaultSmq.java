@@ -4,6 +4,7 @@ import io.github.ppzxc.smq.storage.Storage;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.InstantSource;
+import java.util.List;
 import java.util.Objects;
 
 final class DefaultSmq implements Smq {
@@ -47,6 +48,12 @@ final class DefaultSmq implements Smq {
         Validation.queueName(name);
         waiter.requireOpen();
         return storage.delete(name);
+    }
+
+    @Override
+    public List<String> queues() {
+        waiter.requireOpen();
+        return storage.queues();
     }
 
     @Override

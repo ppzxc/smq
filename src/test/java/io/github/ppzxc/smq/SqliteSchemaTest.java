@@ -8,6 +8,7 @@ import static java.util.Objects.requireNonNull;
 
 import io.github.ppzxc.smq.storage.StorageFactory;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,10 +17,13 @@ import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class SqliteSchemaTest {
 
@@ -454,13 +458,39 @@ class SqliteSchemaTest {
         Assertions.assertEquals(1, userVersion(copy), "User version should match the expected value.");
     }
 
-    @Test
-    @DisplayName("버전 1 견본을 열면 버전 2로 올라간다")
-    void openingAVersion1SampleUpgradesItToVersion2() throws SQLException {
+    private Path copySample(final String name) throws IOException {
+        try (InputStream sample =
+                requireNonNull(this.getClass().getResourceAsStream("/schema-samples/" + name + ".db"), name)) {
+            Files.copy(sample, this.db());
+        }
+        return this.db();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"schema-v1", "schema-v2-before-delayed-index", "schema-v2", "schema-v3"})
+    @DisplayName("견본을 열면 버전 3이 된다")
+    void openingASampleUpgradesItToVersion3(final String sample) throws IOException, SQLException {
         final Path copy;
-        copy = StorageFactory.copyV1Sample(this.db());
+        copy = this.copySample(sample);
         Smq.sqlite(copy).open().close();
-        Assertions.assertEquals(2, userVersion(copy), "User version should match the expected value.");
+        Assertions.assertEquals(3, userVersion(copy), "The sample should be at the supported version.");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"schema-v1", "schema-v2-before-delayed-index", "schema-v2", "schema-v3"})
+    @DisplayName("견본의 큐에는 최대 메시지 수가 없고 새로 지정할 수 있다")
+    void aSampleQueueHasNoMessageLimitUntilItIsAltered(final String sample) throws IOException {
+        final QueueOptions before;
+        before = QueueOptions.defaults().maxDeliveries(3, "v1-dead");
+        try (Smq smq = Smq.sqlite(this.copySample(sample)).open()) {
+            Assertions.assertEquals(
+                    List.of(before, before.maxMessages(5), new QueueCounts(2L, 2L, 1L)),
+                    List.of(
+                            smq.queue("v1-orders").options(),
+                            smq.alter("v1-orders", before.maxMessages(5)).options(),
+                            smq.queue("v1-orders").counts()),
+                    "The upgrade should keep the options and the messages.");
+        }
     }
 
     @Test
@@ -518,6 +548,6 @@ class SqliteSchemaTest {
         jdbc(copy, s -> s.execute("DROP TRIGGER fail_upgrade"));
         Smq.sqlite(copy).open().close();
         assertionValue3Argument2 = userVersion(copy);
-        Assertions.assertEquals(2, assertionValue3Argument2, "User version should match the expected value.");
+        Assertions.assertEquals(3, assertionValue3Argument2, "User version should match the expected value.");
     }
 }

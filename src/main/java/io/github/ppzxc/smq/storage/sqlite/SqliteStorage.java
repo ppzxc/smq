@@ -48,7 +48,7 @@ public final class SqliteStorage implements Storage {
 
     public static final int APPLICATION_ID = SqliteSchema.APPLICATION_ID;
 
-    public static final int SCHEMA_VERSION = 2;
+    public static final int SCHEMA_VERSION = 3;
 
     private static final String STORED_READY = "lease_deadline IS NULL AND available_at IS NULL";
 
@@ -73,7 +73,8 @@ public final class SqliteStorage implements Storage {
 
     static final String SELECT_OLDEST_READY = "SELECT published_at" + STORED_READY_FROM_WHERE + " ORDER BY id LIMIT 1";
 
-    private static final SqliteSchema SCHEMA = new SqliteSchema(SCHEMA_VERSION, Map.of(1, SqliteSchema::upgradeV1ToV2));
+    private static final SqliteSchema SCHEMA =
+            new SqliteSchema(SCHEMA_VERSION, Map.of(1, SqliteSchema::upgradeV1ToV2, 2, SqliteSchema::upgradeV2ToV3));
 
     private final TransactionExecutor executor;
     private final Duration lockWaitFloor;
@@ -352,7 +353,7 @@ public final class SqliteStorage implements Storage {
             final long queueId;
             final List<MessageId> ids;
             now = clock.instant();
-            queueId = SqliteQueues.requireQueue(c, queue);
+            queueId = SqliteQueues.requireRoom(c, queue, batch.size(), counters);
             ids = new ArrayList<>(batch.size());
             try (PreparedStatement ps = c.prepareStatement(
                     "INSERT INTO message(queue_id, payload, headers, published_at, available_at) VALUES (?, ?, ?, ?, ?)",

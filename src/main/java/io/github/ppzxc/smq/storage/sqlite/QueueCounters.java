@@ -43,6 +43,17 @@ final class QueueCounters {
         return slot == null ? null : slot.value;
     }
 
+    long stored(final long queueId) {
+        final Slot slot;
+        final QueueCounts counts;
+        slot = byId.get(queueId);
+        if (slot == null) {
+            return 0;
+        }
+        counts = slot.value;
+        return counts.ready() + counts.leased() + counts.delayed();
+    }
+
     Tx begin() {
         return new Tx();
     }

@@ -16,9 +16,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.OptionalLong;
 import org.jspecify.annotations.Nullable;
 
 final class SqliteQueues {
+
+    static final String OF_LIVE_QUEUE =
+            "EXISTS (SELECT 1 FROM queue q WHERE q.id = message.queue_id AND q.name >= '$')";
 
     static final String SELECT_ACTIVE_LEASE = "SELECT 1 FROM message INDEXED BY message_lease_deadline"
             + " WHERE queue_id = ? AND lease_deadline > ? LIMIT 1";
@@ -112,11 +116,12 @@ final class SqliteQueues {
         }
     }
 
-    static boolean delete(final Connection c, final String queue, final QueueCounters.Tx tx) throws SQLException {
+    static OptionalLong markDeleted(final Connection c, final String queue, final QueueCounters.Tx tx)
+            throws SQLException {
         final Long queueId;
         queueId = findQueue(c, queue);
         if (queueId == null) {
-            return false;
+            return OptionalLong.empty();
         }
         try (PreparedStatement ps =
                 c.prepareStatement("SELECT name FROM queue WHERE dead_letter_queue_id = ? ORDER BY id LIMIT 1")) {
@@ -127,16 +132,13 @@ final class SqliteQueues {
                 }
             }
         }
-        try (PreparedStatement ps = c.prepareStatement("DELETE FROM message WHERE queue_id = ?")) {
-            ps.setLong(1, queueId);
-            ps.executeUpdate();
-        }
-        try (PreparedStatement ps = c.prepareStatement("DELETE FROM queue WHERE id = ?")) {
+        try (PreparedStatement ps =
+                c.prepareStatement("UPDATE queue SET name = '#' || id, dead_letter_queue_id = NULL WHERE id = ?")) {
             ps.setLong(1, queueId);
             ps.executeUpdate();
         }
         tx.deleted(queue, queueId);
-        return true;
+        return OptionalLong.of(queueId);
     }
 
     static boolean exists(final Connection c, final String queue) throws SQLException {
@@ -147,7 +149,7 @@ final class SqliteQueues {
         final List<String> names;
         names = new ArrayList<>();
         try (Statement s = c.createStatement();
-                ResultSet rs = s.executeQuery("SELECT name FROM queue ORDER BY name")) {
+                ResultSet rs = s.executeQuery("SELECT name FROM queue WHERE name >= '$' ORDER BY name")) {
             while (rs.next()) {
                 names.add(rs.getString(1));
             }
@@ -221,7 +223,8 @@ final class SqliteQueues {
                                    SUM(lease_token IS NULL AND available_at IS NOT NULL) AS delayed
                             FROM message
                             GROUP BY queue_id
-                        ) m ON m.queue_id = q.id""")) {
+                        ) m ON m.queue_id = q.id
+                        WHERE q.name >= '$'""")) {
             while (rs.next()) {
                 counters.register(
                         rs.getString(2), rs.getLong(1), new QueueCounts(rs.getLong(3), rs.getLong(4), rs.getLong(5)));

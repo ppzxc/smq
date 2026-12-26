@@ -47,7 +47,7 @@ The model does not cover:
 - crash durability
 - schema upgrade
 - snapshot
-- declare, alter and delete. After `alter` lowers `maxDeliveries`, a stored `delivery_count` can be above the new limit. The next pull moves that message to the dead letter queue and does not deliver it.
+- declare, alter, delete and purge. The model's queue is never deleted, so the `q.name >= '$'` condition in the settle and extend SQL is always true in the model. `SqliteRemovalTest` checks it. After `alter` lowers `maxDeliveries`, a stored `delivery_count` can be above the new limit. The next pull moves that message to the dead letter queue and does not deliver it.
 - the counters' commit-failure gap that ADR-0018 accepts
 
 ## Coverage and sync

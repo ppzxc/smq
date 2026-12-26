@@ -183,6 +183,16 @@ final class DefaultQueue implements Queue {
         return new Extension(extended.leaseDeadline(), new Outcomes(byMessage));
     }
 
+    @Override
+    public long purge() {
+        waiter.requireOpen();
+        try {
+            return storage.purge(name);
+        } finally {
+            waiter.wake(name);
+        }
+    }
+
     private void wakeDeadLetter(final @Nullable String destination) {
         if (destination == null) {
             waiter.wake();

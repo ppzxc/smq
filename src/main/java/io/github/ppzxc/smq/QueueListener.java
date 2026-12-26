@@ -1,7 +1,9 @@
 package io.github.ppzxc.smq;
 
+import io.github.ppzxc.smq.storage.Disposition;
 import java.time.Duration;
 import java.util.ArrayDeque;
+import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
 import java.util.concurrent.CompletableFuture;
@@ -25,7 +27,7 @@ import org.jspecify.annotations.Nullable;
 
 public final class QueueListener implements AutoCloseable {
 
-    private static final System.Logger LOG = System.getLogger(QueueListener.class.getName());
+    static final System.Logger LOG = System.getLogger(QueueListener.class.getName());
     private static final Duration PULL_WAIT = Duration.ofMillis(250);
     private static final int SHARED_PULL_MAX = 100;
     private static final int RUNNING_AND_NEXT = 2;
@@ -58,6 +60,13 @@ public final class QueueListener implements AutoCloseable {
                         TimeUnit.MILLISECONDS,
                         new LinkedBlockingQueue<>(),
                         workerThreads) {
+                    @Override
+                    protected void afterExecute(final Runnable worker, final @Nullable Throwable failure) {
+                        if (failure != null) {
+                            logEnd(failure);
+                        }
+                    }
+
                     @Override
                     protected void terminated() {
                         callbackThreads.shutdown();
@@ -123,9 +132,20 @@ public final class QueueListener implements AutoCloseable {
                 handler.accept(chunk);
             }
         } catch (final InterruptedException e) {
-            notifyError(e);
+            endAbnormally(e);
             Thread.currentThread().interrupt();
+        } catch (final SmqException | IllegalArgumentException | IllegalStateException e) {
+            endAbnormally(e);
         }
+    }
+
+    private void endAbnormally(final Exception cause) {
+        notifyError(List.of(), cause);
+        logEnd(cause);
+    }
+
+    private void logEnd(final Throwable cause) {
+        LOG.log(System.Logger.Level.ERROR, "listener worker ended, queue=" + queue.name(), cause);
     }
 
     private void handleMessage(final Chunk chunk, final MessageHandler handler) {
@@ -139,7 +159,7 @@ public final class QueueListener implements AutoCloseable {
         if (failure == null) {
             settle(chunk.ackAll());
         } else {
-            notifyError(unwrap(failure));
+            notifyError(chunk.messageIds(), unwrap(failure));
             settle(chunk.nackAll(retryDelay(chunk.messages().getFirst())));
         }
         return null;
@@ -158,7 +178,7 @@ public final class QueueListener implements AutoCloseable {
                     if (failure == null) {
                         settle(settlement);
                     } else {
-                        notifyError(unwrap(failure));
+                        notifyError(chunk.messageIds(), unwrap(failure));
                     }
                     return (Void) null;
                 })
@@ -215,7 +235,7 @@ public final class QueueListener implements AutoCloseable {
             }
             settle(chunk.nackAll(Duration.ZERO));
         } catch (final ExecutionException e) {
-            notifyError(unwrap(e));
+            notifyError(chunk.messageIds(), unwrap(e));
         } finally {
             extension.cancel(false);
         }
@@ -254,25 +274,27 @@ public final class QueueListener implements AutoCloseable {
     }
 
     private @Nullable Chunk pull(final int size) throws InterruptedException {
-        try {
-            while (!stopping.get()) {
-                try {
-                    final Chunk chunk;
-                    chunk = queue.pull(size, PULL_WAIT, options.leaseDuration());
-                    if (chunk.isEmpty()) {
-                        queue.settle(chunk.ackAll());
-                    }
-                    return chunk;
-                } catch (final SmqStorageException e) {
-                    notifyError(e);
-                    clearInterruptFlag();
-                    Thread.sleep(PULL_WAIT);
-                }
+        while (!stopping.get()) {
+            try {
+                final Chunk chunk;
+                chunk = queue.pull(size, PULL_WAIT, options.leaseDuration());
+                return chunk.isEmpty() && isClosed(chunk) ? null : chunk;
+            } catch (final SmqStorageException e) {
+                notifyError(List.of(), e);
+                clearInterruptFlag();
+                Thread.sleep(PULL_WAIT);
             }
-            return null;
-        } catch (final SmqException | IllegalArgumentException | IllegalStateException e) {
-            notifyError(e);
-            return null;
+        }
+        return null;
+    }
+
+    private boolean isClosed(final Chunk empty) {
+        try {
+            queue.settle(empty.ackAll());
+            return false;
+        } catch (final IllegalStateException e) {
+            LOG.log(System.Logger.Level.DEBUG, "listener worker ends because Smq is closed", e);
+            return true;
         }
     }
 
@@ -282,10 +304,10 @@ public final class QueueListener implements AutoCloseable {
             outcomes = queue.settle(settlement);
             notifyObserver(observer -> observer.onOutcomes(outcomes));
             if (!outcomes.allOk()) {
-                notifyError(new SmqException("listener settlement is stale: " + outcomes.stale()));
+                notifyError(outcomes.stale(), new SmqException("listener settlement is stale: " + outcomes.stale()));
             }
         } catch (final SmqException | IllegalArgumentException | IllegalStateException e) {
-            notifyError(e);
+            notifyError(settlement.items().stream().map(Disposition::id).toList(), e);
         }
     }
 
@@ -295,11 +317,13 @@ public final class QueueListener implements AutoCloseable {
             result = queue.extend(chunk, options.leaseDuration());
             notifyObserver(observer -> observer.onOutcomes(result.outcomes()));
             if (!result.outcomes().allOk()) {
-                notifyError(new SmqException("listener lease extension is stale: "
-                        + result.outcomes().stale()));
+                notifyError(
+                        result.outcomes().stale(),
+                        new SmqException("listener lease extension is stale: "
+                                + result.outcomes().stale()));
             }
         } catch (final SmqException | IllegalArgumentException | IllegalStateException e) {
-            notifyError(e);
+            notifyError(chunk.messageIds(), e);
         }
     }
 
@@ -313,8 +337,8 @@ public final class QueueListener implements AutoCloseable {
         return Objects.requireNonNullElse(failure.getCause(), failure);
     }
 
-    private void notifyError(final Throwable error) {
-        notifyObserver(observer -> observer.onError(error));
+    private void notifyError(final List<MessageId> messages, final Throwable error) {
+        notifyObserver(observer -> observer.onError(queue.name(), messages, error));
     }
 
     private void notifyObserver(final Consumer<ListenerObserver> notification) {

@@ -430,7 +430,7 @@ class SqliteStorageTest {
     }
 
     @Test
-    @DisplayName("새 파일에 스키마 v2와 표식을 기록한다 — new File Has Application Id")
+    @DisplayName("새 파일에 스키마 v3과 표식을 기록한다 — new File Has Application Id")
     void newFileHasApplicationId() throws SQLException {
         final Path db;
         db = this.dir.resolve("smq.db");
@@ -444,18 +444,18 @@ class SqliteStorageTest {
     }
 
     @Test
-    @DisplayName("새 파일에 스키마 v2와 표식을 기록한다 — new File Has Schema Version Two")
-    void newFileHasSchemaVersionTwo() throws SQLException {
+    @DisplayName("새 파일에 스키마 v3과 표식을 기록한다 — new File Has Schema Version Three")
+    void newFileHasSchemaVersionThree() throws SQLException {
         final Path db;
         db = this.dir.resolve("smq.db");
         SqliteStorage.open(db).close();
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + db)) {
-            Assertions.assertEquals("2", pragma(c, "user_version"), "Pragma should match the expected value.");
+            Assertions.assertEquals("3", pragma(c, "user_version"), "Pragma should match the expected value.");
         }
     }
 
     @Test
-    @DisplayName("새 파일에 스키마 v2와 표식을 기록한다 — new File Uses Wal Journal")
+    @DisplayName("새 파일에 스키마 v3과 표식을 기록한다 — new File Uses Wal Journal")
     void newFileUsesWalJournal() throws SQLException {
         final Path db;
         db = this.dir.resolve("smq.db");
@@ -561,12 +561,12 @@ class SqliteStorageTest {
     }
 
     @Test
-    void reopeningV2SamplePreservesSchemaVersion() throws IOException, SQLException {
+    void reopeningV2SampleUpgradesTheSchemaVersion() throws IOException, SQLException {
         final Path db;
         db = this.copyV2SampleAfterIndexRollback();
         try (SqliteStorage storage = SqliteStorage.open(db)) {
             Assertions.assertEquals(
-                    "2", storage.inTransaction(c -> pragma(c, "user_version")), "The schema version should remain 2.");
+                    "3", storage.inTransaction(c -> pragma(c, "user_version")), "The schema version should be 3.");
         }
     }
 

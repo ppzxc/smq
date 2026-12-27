@@ -27,7 +27,7 @@ class QueueDeclarationConflictExceptionTest {
     private static final String SUPPRESSED_METHOD = "close";
     private static final QueueOptions EXISTING =
             QueueOptions.defaults().maxDeliveries(3, "orders.dlq").singleActiveConsumer(true);
-    private static final QueueOptions REQUESTED = QueueOptions.defaults();
+    private static final QueueOptions REQUESTED = QueueOptions.defaults().maxMessages(9);
 
     @Test
     @DisplayName("선언 충돌 예외는 직렬화 왕복 후에도 큐 이름을 유지한다")

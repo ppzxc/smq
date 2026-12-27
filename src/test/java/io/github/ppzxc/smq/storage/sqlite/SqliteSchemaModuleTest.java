@@ -153,8 +153,8 @@ class SqliteSchemaModuleTest {
     }
 
     @Test
-    @DisplayName("버전 1만 지원하면 버전 2 파일을 거부한다 — check 1")
-    void ifOnlyVersion1IsSupportedVersion2FilesAreRejected() throws SQLException {
+    @DisplayName("버전 1만 지원하면 버전 3 파일을 거부한다 — check 1")
+    void ifOnlyVersion1IsSupportedVersion3FilesAreRejected() throws SQLException {
         SqliteStorage.open(this.dir.resolve("smq.db")).close();
         try (Connection c = this.connect()) {
             final IncompatibleStorageException e;
@@ -172,8 +172,8 @@ class SqliteSchemaModuleTest {
     }
 
     @Test
-    @DisplayName("버전 1만 지원하면 버전 2 파일을 거부한다 — check 2")
-    void ifOnlyVersion1IsSupportedVersion2FilesAreRejectedCheck2() throws SQLException {
+    @DisplayName("버전 1만 지원하면 버전 3 파일을 거부한다 — check 2")
+    void ifOnlyVersion1IsSupportedVersion3FilesAreRejectedCheck2() throws SQLException {
         SqliteStorage.open(this.dir.resolve("smq.db")).close();
         try (Connection c = this.connect()) {
             final IncompatibleStorageException e;
@@ -181,7 +181,7 @@ class SqliteSchemaModuleTest {
             e = requireType(assertionValue3, IncompatibleStorageException.class);
             final var assertionValue2Argument2 = e.getMessage();
             Assertions.assertEquals(
-                    "unsupported schema version: found 2, supported 1",
+                    "unsupported schema version: found 3, supported 1",
                     assertionValue2Argument2,
                     "Message should match the expected value.");
             final var assertionValue1Argument2 = query(c, "PRAGMA user_version");
@@ -190,8 +190,8 @@ class SqliteSchemaModuleTest {
     }
 
     @Test
-    @DisplayName("버전 1만 지원하면 버전 2 파일을 거부한다 — check 3")
-    void ifOnlyVersion1IsSupportedVersion2FilesAreRejectedCheck3() throws SQLException {
+    @DisplayName("버전 1만 지원하면 버전 3 파일을 거부한다 — check 3")
+    void ifOnlyVersion1IsSupportedVersion3FilesAreRejectedCheck3() throws SQLException {
         SqliteStorage.open(this.dir.resolve("smq.db")).close();
         try (Connection c = this.connect()) {
             final IncompatibleStorageException e;
@@ -200,7 +200,7 @@ class SqliteSchemaModuleTest {
             final var assertionValue2Argument2 = e.getMessage();
             evaluatePmdArgument(assertionValue2Argument2);
             final var assertionValue1Argument2 = query(c, "PRAGMA user_version");
-            Assertions.assertEquals("2", assertionValue1Argument2, "Query should match the expected value.");
+            Assertions.assertEquals("3", assertionValue1Argument2, "Query should match the expected value.");
         }
     }
 

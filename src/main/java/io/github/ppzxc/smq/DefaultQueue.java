@@ -5,11 +5,13 @@ import io.github.ppzxc.smq.storage.PullResult;
 import io.github.ppzxc.smq.storage.Result;
 import io.github.ppzxc.smq.storage.Storage;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.InstantSource;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 final class DefaultQueue implements Queue {
@@ -53,6 +55,12 @@ final class DefaultQueue implements Queue {
     public QueueCounts counts() {
         waiter.requireOpen();
         return storage.counts(name);
+    }
+
+    @Override
+    public Optional<Instant> oldestReadyPublishedAt() {
+        waiter.requireOpen();
+        return storage.oldestReadyPublishedAt(name);
     }
 
     @Override

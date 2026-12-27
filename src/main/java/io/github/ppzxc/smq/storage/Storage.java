@@ -20,9 +20,13 @@ public interface Storage extends AutoCloseable {
 
     boolean delete(String queue);
 
+    List<String> queues();
+
     Optional<QueueOptions> options(String queue);
 
     QueueCounts counts(String queue);
+
+    Optional<Instant> oldestReadyPublishedAt(String queue);
 
     List<MessageId> publish(String queue, List<OutgoingMessage> batch, InstantSource clock);
 

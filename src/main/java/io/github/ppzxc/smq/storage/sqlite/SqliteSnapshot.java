@@ -25,7 +25,7 @@ final class SqliteSnapshot {
     static final int MAX_STEPS_PER_TURN = 8;
 
     private static final int INSTRUCTIONS_PER_CHECK = 10;
-    private static final long BYTES_PER_SYNC = 4L * 1024 * 1024;
+    static final long BYTES_PER_SYNC = 4L * 1024 * 1024;
 
     private SqliteSnapshot() {}
 

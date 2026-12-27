@@ -252,7 +252,7 @@ class SqliteSnapshotInterleavingTest {
                 "The snapshot should stop running other operations and end.");
     }
 
-    private List<Integer> turnsAt(final int... remainingPages) throws IOException {
+    private List<Integer> turnsAt(final int pageCount, final int... remainingPages) throws IOException {
         final List<Integer> turns;
         final AtomicInteger step;
         turns = new ArrayList<>();
@@ -261,7 +261,7 @@ class SqliteSnapshotInterleavingTest {
             final SqliteSnapshot.StepObserver observer;
             observer = new SqliteSnapshot.StepObserver(() -> turns.add(step.get()), file.getFD());
             for (final int remaining : remainingPages) {
-                observer.progress(remaining, 100_000);
+                observer.progress(remaining, pageCount);
                 step.incrementAndGet();
             }
         }
@@ -273,7 +273,7 @@ class SqliteSnapshotInterleavingTest {
     void theCopyCatchesUpBeforeTheNextTurn() throws IOException {
         Assertions.assertEquals(
                 List.of(0, 4, 6),
-                this.turnsAt(5000, 7000, 6000, 4999, 4488, 3977, 3976),
+                this.turnsAt(100_000, 5000, 7000, 6000, 4999, 4488, 3977, 3976),
                 "A turn should wait until half a step fewer pages remain than at the last turn.");
     }
 
@@ -286,8 +286,17 @@ class SqliteSnapshotInterleavingTest {
                 .toArray();
         Assertions.assertEquals(
                 List.of(0, SqliteSnapshot.MAX_STEPS_PER_TURN, 2 * SqliteSnapshot.MAX_STEPS_PER_TURN),
-                this.turnsAt(growing),
+                this.turnsAt(100_000, growing),
                 "Other operations should not wait for a copy that cannot catch up.");
+    }
+
+    @Test
+    @DisplayName("차례는 처음에 예상한 단계 수의 두 배까지만 준다")
+    void turnsEndAtTwiceTheExpectedSteps() throws IOException {
+        Assertions.assertEquals(
+                List.of(0, 1),
+                this.turnsAt(1024, 5000, 4000, 3000, 2000),
+                "The rest should be copied without turns so that the snapshot ends.");
     }
 
     @Test
@@ -325,22 +334,54 @@ class SqliteSnapshotInterleavingTest {
                 "The failure should not be lost in the native copy loop.");
     }
 
-    private static RandomAccessFile closed(final Path path) throws IOException {
-        try (RandomAccessFile file = new RandomAccessFile(path.toFile(), "rw")) {
-            return file;
+    private static final class SizedFile extends RandomAccessFile {
+
+        private final long size;
+        private final int readsBeforeClose;
+        private int reads;
+
+        SizedFile(final Path path, final long size, final int readsBeforeClose) throws IOException {
+            super(path.toFile(), "rw");
+            this.size = size;
+            this.readsBeforeClose = readsBeforeClose;
+        }
+
+        @Override
+        public long length() throws IOException {
+            if (this.reads == this.readsBeforeClose) {
+                this.close();
+            }
+            this.reads++;
+            return this.size;
+        }
+    }
+
+    private void compactInto(final long size, final int readsBeforeClose) throws IOException {
+        final Path raw;
+        raw = this.dir.resolve("raw.db");
+        this.snapshotTo(raw);
+        try (RandomAccessFile file = new SizedFile(this.target(), size, readsBeforeClose)) {
+            SqliteSnapshot.compact(raw, this.target(), file);
         }
     }
 
     @Test
     @DisplayName("압축 중에 사본을 디스크에 내려쓰지 못하면 SmqStorageException이다")
     void aFailedSyncFailsTheCompaction() {
-        final Path raw;
-        raw = this.dir.resolve("raw.db");
-        this.snapshotTo(raw);
         Assertions.assertThrows(
                 SmqStorageException.class,
-                () -> SqliteSnapshot.compact(raw, this.target(), closed(this.target())),
+                () -> this.compactInto(SqliteSnapshot.BYTES_PER_SYNC, 0),
                 "The failure should not be lost in the native compaction.");
+    }
+
+    @Test
+    @DisplayName("압축은 사본이 정한 크기만큼 커졌을 때만 디스크에 내려쓴다")
+    void theCompactionSyncsOnlyAfterEnoughGrowth() {
+        Assertions.assertAll(() -> this.compactInto(SqliteSnapshot.BYTES_PER_SYNC - 1L, 0), () -> {
+            Files.delete(this.dir.resolve("raw.db"));
+            Files.delete(this.target());
+            this.compactInto(SqliteSnapshot.BYTES_PER_SYNC, 2);
+        });
     }
 
     @Test

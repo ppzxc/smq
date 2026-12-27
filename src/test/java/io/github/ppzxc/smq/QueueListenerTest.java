@@ -1220,7 +1220,7 @@ class QueueListenerTest {
             queue = observing(delegate, "pull", () -> worker.complete(Thread.currentThread()));
             calls = new AtomicInteger();
             errors = new CopyOnWriteArrayList<>();
-            options = options(Duration.ofSeconds(30), new ListenerObserver() {
+            options = new ListenerOptions(1, 1, Duration.ofMinutes(1), Duration.ofSeconds(30), new ListenerObserver() {
                 @Override
                 public void onError(final @NonNull Throwable error) {
                     errors.add(error.getClass());
@@ -1253,7 +1253,7 @@ class QueueListenerTest {
                             errors,
                             delegate.counts().ready(),
                             delegate.counts().leased()),
-                    "an interrupt while waiting must NACK the message, be reported, and end the worker");
+                    "an interrupt while waiting must NACK the message without a delay, be reported, and end the worker");
         }
     }
 

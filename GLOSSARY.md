@@ -140,6 +140,10 @@ _Avoid_: 재시도 횟수, read count
 큐에 선언하는 전달 횟수의 한도. 이를 다 쓴 메시지는 더 전달되지 않고 dead letter 큐로 옮겨진다.
 _Avoid_: 재전달 한도, 재시도 한도, retry limit
 
+**재시도 지연(Retry delay)**:
+리스너가 처리에 실패한 메시지를 NACK할 때 붙이는 지연. 전달할 때마다 두 배로 늘고 최대 재시도 지연에서 멈춘다(ADR-0030). 리스너가 멈출 때 돌려주는 메시지에는 붙이지 않는다.
+_Avoid_: 백오프, backoff, 재시도 간격
+
 **Dead letter 큐(Dead letter queue)**:
 최대 전달 횟수를 넘겼거나 reject된 메시지가 옮겨지는 큐. 그 자체로 평범한 큐다.
 _Avoid_: DLX, 실패 큐

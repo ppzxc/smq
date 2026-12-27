@@ -52,25 +52,33 @@ public class QueueDeclarationConflictException extends SmqException {
     }
 
     private static void writeOptions(final ObjectOutputStream out, final QueueOptions options) throws IOException {
-        final OptionalInt maxDeliveries;
         final Optional<String> deadLetterQueue;
-        maxDeliveries = options.maxDeliveries();
         deadLetterQueue = options.deadLetterQueue();
-        out.writeBoolean(maxDeliveries.isPresent());
-        if (maxDeliveries.isPresent()) {
-            out.writeInt(maxDeliveries.getAsInt());
-        }
+        writeLimit(out, options.maxDeliveries().orElse(0));
         out.writeBoolean(deadLetterQueue.isPresent());
         if (deadLetterQueue.isPresent()) {
             out.writeUTF(deadLetterQueue.get());
         }
         out.writeBoolean(options.singleActiveConsumer());
+        writeLimit(out, options.maxMessages().orElse(0));
+    }
+
+    private static void writeLimit(final ObjectOutputStream out, final int limit) throws IOException {
+        out.writeBoolean(limit > 0);
+        if (limit > 0) {
+            out.writeInt(limit);
+        }
     }
 
     private static QueueOptions readOptions(final ObjectInputStream in) throws IOException {
         return new QueueOptions(
-                in.readBoolean() ? OptionalInt.of(in.readInt()) : OptionalInt.empty(),
+                readLimit(in),
                 in.readBoolean() ? Optional.of(in.readUTF()) : Optional.empty(),
-                in.readBoolean());
+                in.readBoolean(),
+                readLimit(in));
+    }
+
+    private static OptionalInt readLimit(final ObjectInputStream in) throws IOException {
+        return in.readBoolean() ? OptionalInt.of(in.readInt()) : OptionalInt.empty();
     }
 }

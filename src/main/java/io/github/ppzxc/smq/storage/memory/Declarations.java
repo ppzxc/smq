@@ -2,6 +2,7 @@ package io.github.ppzxc.smq.storage.memory;
 
 import io.github.ppzxc.smq.NoDeadLetterQueueException;
 import io.github.ppzxc.smq.QueueDeclarationConflictException;
+import io.github.ppzxc.smq.QueueFullException;
 import io.github.ppzxc.smq.QueueInUseException;
 import io.github.ppzxc.smq.QueueNotFoundException;
 import io.github.ppzxc.smq.QueueOptions;
@@ -11,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 final class Declarations {
 
@@ -73,6 +75,14 @@ final class Declarations {
         original = DeadLetters.originalQueue(headers);
         require(original);
         return original;
+    }
+
+    void requireRoom(final String queue, final long messages) {
+        final OptionalInt limit;
+        limit = require(queue).maxMessages();
+        if (limit.isPresent() && messages > limit.getAsInt()) {
+            throw new QueueFullException(queue, limit.getAsInt());
+        }
     }
 
     QueueOptions require(final String queue) {

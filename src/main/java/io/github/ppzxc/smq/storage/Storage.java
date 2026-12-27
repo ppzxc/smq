@@ -16,6 +16,8 @@ public interface Storage extends AutoCloseable {
 
     void declare(String queue, QueueOptions options);
 
+    void alter(String queue, QueueOptions options);
+
     boolean exists(String queue);
 
     boolean delete(String queue);

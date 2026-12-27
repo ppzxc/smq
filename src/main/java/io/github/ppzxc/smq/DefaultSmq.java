@@ -31,7 +31,7 @@ final class DefaultSmq implements Smq {
         }
         waiter.requireOpen();
         storage.declare(name, options);
-        return new DefaultQueue(storage, clock, leaseDuration, waiter, session, name, options);
+        return handle(name, options);
     }
 
     @Override
@@ -40,6 +40,20 @@ final class DefaultSmq implements Smq {
         Validation.queueName(name);
         waiter.requireOpen();
         options = storage.options(name).orElseThrow(() -> new QueueNotFoundException(name));
+        return handle(name, options);
+    }
+
+    @Override
+    public Queue alter(final String name, final QueueOptions options) {
+        Validation.queueName(name);
+        Objects.requireNonNull(options, "options");
+        waiter.requireOpen();
+        storage.alter(name, options);
+        waiter.wake(name);
+        return handle(name, options);
+    }
+
+    private Queue handle(final String name, final QueueOptions options) {
         return new DefaultQueue(storage, clock, leaseDuration, waiter, session, name, options);
     }
 

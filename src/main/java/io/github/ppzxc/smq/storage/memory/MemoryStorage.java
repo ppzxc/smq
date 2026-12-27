@@ -100,6 +100,28 @@ public final class MemoryStorage implements Storage {
     }
 
     @Override
+    public void alter(final String queue, final QueueOptions options) {
+        lock.lock();
+        try {
+            final QueueOptions existing;
+            existing = requireOptions(queue);
+            if (existing.singleActiveConsumer() != options.singleActiveConsumer()) {
+                throw new IllegalArgumentException("singleActiveConsumer cannot be changed: " + queue);
+            }
+            for (Optional<String> next = options.deadLetterQueue();
+                    next.isPresent();
+                    next = deadLetterQueueOf(next.get())) {
+                if (next.get().equals(queue)) {
+                    throw new IllegalArgumentException("dead letter queues must not form a cycle: " + queue);
+                }
+            }
+            optionsByQueue.put(queue, options);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    @Override
     public boolean delete(final String queue) {
         lock.lock();
         try {

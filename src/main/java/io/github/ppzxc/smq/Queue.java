@@ -29,6 +29,10 @@ public interface Queue {
 
     Extension extend(Chunk chunk, Duration leaseDuration);
 
+    default long purge() {
+        throw new UnsupportedOperationException();
+    }
+
     default QueueListener listen(final ListenerOptions options, final MessageHandler handler) {
         return QueueListener.start(this, options, handler);
     }

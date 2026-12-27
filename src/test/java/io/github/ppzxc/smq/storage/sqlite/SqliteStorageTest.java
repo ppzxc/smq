@@ -619,6 +619,19 @@ class SqliteStorageTest {
                         false),
                 Arguments.of(
                         (SqlPreparedQuery)
+                                c -> c.prepareStatement("EXPLAIN QUERY PLAN " + SqliteRemoval.SELECT_LAST_MESSAGES),
+                        List.of(1L, Long.MAX_VALUE, 10),
+                        "message_ready",
+                        "(queue_id=? AND id<?)",
+                        false),
+                Arguments.of(
+                        (SqlPreparedQuery) c -> c.prepareStatement("EXPLAIN QUERY PLAN " + SqliteRemoval.DELETE_RANGE),
+                        List.of(1L, 0L, Long.MAX_VALUE),
+                        "message_ready",
+                        "(queue_id=? AND id>? AND id<?)",
+                        false),
+                Arguments.of(
+                        (SqlPreparedQuery)
                                 c -> c.prepareStatement(
                                         "EXPLAIN QUERY PLAN "
                                                 + "SELECT 1 FROM message INDEXED BY message_lease_deadline WHERE queue_id = ? AND lease_deadline > ? LIMIT 1"),

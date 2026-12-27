@@ -6,8 +6,6 @@ import io.github.ppzxc.smq.NoDeadLetterQueueException;
 import io.github.ppzxc.smq.Outcome;
 import io.github.ppzxc.smq.OutgoingMessage;
 import io.github.ppzxc.smq.QueueCounts;
-import io.github.ppzxc.smq.QueueDeclarationConflictException;
-import io.github.ppzxc.smq.QueueInUseException;
 import io.github.ppzxc.smq.QueueNotFoundException;
 import io.github.ppzxc.smq.QueueOptions;
 import io.github.ppzxc.smq.storage.ChangeHint;
@@ -25,7 +23,6 @@ import java.time.Instant;
 import java.time.InstantSource;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
@@ -40,7 +37,7 @@ public final class MemoryStorage implements Storage {
     private final ReentrantLock lock = new ReentrantLock();
     private final ConditionChangeHint hint = new ConditionChangeHint();
     private final Map<String, NavigableMap<Long, Entry>> queues = new HashMap<>();
-    private final Map<String, QueueOptions> optionsByQueue = new LinkedHashMap<>();
+    private final Declarations declarations = new Declarations();
     private long nextMessageId = 1;
     private long nextLeaseToken = 1;
 
@@ -79,21 +76,9 @@ public final class MemoryStorage implements Storage {
     public void declare(final String queue, final QueueOptions options) {
         lock.lock();
         try {
-            final QueueOptions existing;
-            existing = optionsByQueue.get(queue);
-            if (existing != null) {
-                if (!existing.equals(options)) {
-                    throw new QueueDeclarationConflictException(queue, existing, options);
-                }
-                return;
+            if (declarations.declare(queue, options)) {
+                queues.put(queue, new TreeMap<>());
             }
-            options.deadLetterQueue().ifPresent(dlq -> {
-                if (!queues.containsKey(dlq)) {
-                    throw new QueueNotFoundException(dlq);
-                }
-            });
-            queues.put(queue, new TreeMap<>());
-            optionsByQueue.put(queue, options);
         } finally {
             lock.unlock();
         }
@@ -103,19 +88,7 @@ public final class MemoryStorage implements Storage {
     public void alter(final String queue, final QueueOptions options) {
         lock.lock();
         try {
-            final QueueOptions existing;
-            existing = requireOptions(queue);
-            if (existing.singleActiveConsumer() != options.singleActiveConsumer()) {
-                throw new IllegalArgumentException("singleActiveConsumer cannot be changed: " + queue);
-            }
-            for (Optional<String> next = options.deadLetterQueue();
-                    next.isPresent();
-                    next = deadLetterQueueOf(next.get())) {
-                if (next.get().equals(queue)) {
-                    throw new IllegalArgumentException("dead letter queues must not form a cycle: " + queue);
-                }
-            }
-            optionsByQueue.put(queue, options);
+            declarations.alter(queue, options);
         } finally {
             lock.unlock();
         }
@@ -125,15 +98,9 @@ public final class MemoryStorage implements Storage {
     public boolean delete(final String queue) {
         lock.lock();
         try {
-            if (!queues.containsKey(queue)) {
+            if (!declarations.delete(queue)) {
                 return false;
             }
-            for (final Map.Entry<String, QueueOptions> e : optionsByQueue.entrySet()) {
-                if (e.getValue().deadLetterQueue().filter(queue::equals).isPresent()) {
-                    throw new QueueInUseException(queue, e.getKey());
-                }
-            }
-            optionsByQueue.remove(queue);
             queues.remove(queue);
             return true;
         } finally {
@@ -155,7 +122,7 @@ public final class MemoryStorage implements Storage {
     public List<String> queues() {
         lock.lock();
         try {
-            return queues.keySet().stream().sorted().toList();
+            return declarations.names();
         } finally {
             lock.unlock();
         }
@@ -165,7 +132,7 @@ public final class MemoryStorage implements Storage {
     public Optional<QueueOptions> options(final String queue) {
         lock.lock();
         try {
-            return Optional.ofNullable(optionsByQueue.get(queue));
+            return declarations.find(queue);
         } finally {
             lock.unlock();
         }
@@ -255,7 +222,7 @@ public final class MemoryStorage implements Storage {
             final List<Message> messages;
             now = clock.instant();
             entries = require(queue);
-            options = requireOptions(queue);
+            options = declarations.require(queue);
 
             if (options.singleActiveConsumer() && entries.values().stream().anyMatch(e -> isLeased(e, now))) {
                 return PullResult.empty();
@@ -422,7 +389,7 @@ public final class MemoryStorage implements Storage {
             found = locate(d.id());
             if (found != null
                     && holds(found.entry, token)
-                    && deadLetterQueueOf(found.queue).isEmpty()) {
+                    && declarations.require(found.queue).deadLetterQueue().isEmpty()) {
                 throw new NoDeadLetterQueueException(found.queue);
             }
         }
@@ -442,7 +409,7 @@ public final class MemoryStorage implements Storage {
                 final long id;
                 final Entry moved;
                 found.messages.remove(d.id().value());
-                dlq = deadLetterQueueOf(found.queue).orElseThrow();
+                dlq = declarations.require(found.queue).deadLetterQueue().orElseThrow();
                 id = nextMessageId;
                 nextMessageId++;
                 moved = found.entry.deadLettered(new MessageId(id), found.queue, DeadLetters.Reason.REJECTED, now);
@@ -468,10 +435,6 @@ public final class MemoryStorage implements Storage {
             }
         }
         return null;
-    }
-
-    private Optional<String> deadLetterQueueOf(final String queue) {
-        return requireOptions(queue).deadLetterQueue();
     }
 
     private static boolean holds(final Entry e, final LeaseToken token) {
@@ -500,7 +463,7 @@ public final class MemoryStorage implements Storage {
 
                         final boolean expiredInSingleActiveQueue;
                         expiredInSingleActiveQueue = !isLeased(e, now)
-                                && requireOptions(queue.getKey()).singleActiveConsumer();
+                                && declarations.require(queue.getKey()).singleActiveConsumer();
                         if (holds(e, token) && !expiredInSingleActiveQueue) {
                             e.leaseDeadline = deadline;
                             outcome = Outcome.OK;
@@ -537,13 +500,19 @@ public final class MemoryStorage implements Storage {
         return messages;
     }
 
-    private QueueOptions requireOptions(final String queue) {
-        final QueueOptions options;
-        options = optionsByQueue.get(queue);
-        if (options == null) {
-            throw new QueueNotFoundException(queue);
+    @Override
+    public long purge(final String queue) {
+        lock.lock();
+        try {
+            final NavigableMap<Long, Entry> messages;
+            final long removed;
+            messages = require(queue);
+            removed = messages.size();
+            messages.clear();
+            return removed;
+        } finally {
+            lock.unlock();
         }
-        return options;
     }
 
     @Override

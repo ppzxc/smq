@@ -90,6 +90,12 @@ public enum ClosedOperation {
             return () -> q.extend(empty, Duration.ofSeconds(1L));
         }
     },
+    PURGE(IllegalStateException.class) {
+        @Override
+        public Executable call(final Smq smq, final Queue q, final Chunk chunk, final Chunk empty, final Path dir) {
+            return q::purge;
+        }
+    },
     INVALID_COUNT(IllegalArgumentException.class) {
         @Override
         public Executable call(final Smq smq, final Queue q, final Chunk chunk, final Chunk empty, final Path dir) {

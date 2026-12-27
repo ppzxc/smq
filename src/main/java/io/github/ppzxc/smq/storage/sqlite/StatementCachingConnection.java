@@ -25,15 +25,6 @@ final class StatementCachingConnection {
                 Proxy.newProxyInstance(Connection.class.getClassLoader(), new Class<?>[] {Connection.class}, handler);
     }
 
-    static void releaseStatements(final Connection wrapped) {
-        if (Proxy.isProxyClass(wrapped.getClass())
-                && Proxy.getInvocationHandler(wrapped) instanceof CacheHandler handler) {
-            closeAll(handler.cache);
-            return;
-        }
-        throw new IllegalStateException("connection is not wrapped by StatementCachingConnection: " + wrapped);
-    }
-
     private record CacheHandler(Connection connection, Map<String, PreparedStatement> cache)
             implements InvocationHandler {
         @Override

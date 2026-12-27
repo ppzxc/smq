@@ -11,7 +11,7 @@
 _Avoid_: 백엔드, 드라이버, repository
 
 **락 파일(Lock file)**:
-SQLite 저장소가 열려 있는 동안 DB 옆(`<DB 파일명>.lock`)에서 OS 배타 락을 쥐어 한 JVM만 파일을 열게 하는 파일. 존재가 아니라 OS 락으로 판단하므로 닫은 뒤에 남아 있어도 된다. 이미 쥐고 있으면 `StorageLockedException`이다(ADR-0012). 실행 중 외부 도구로 보려면 락 파일이 아니라 스냅샷을 쓴다(ADR-0013).
+SQLite 저장소가 열려 있는 동안 DB 옆(`<DB 파일명>.lock`)에서 OS 배타 락을 쥐어 한 JVM만 파일을 열게 하는 파일. 존재가 아니라 OS 락으로 판단하므로 닫은 뒤에 남아 있어도 된다. 이미 쥐고 있으면 `StorageLockedException`이다(ADR-0012). 실행 중 외부 도구로 보려면 락 파일이 아니라 스냅샷을 쓴다(ADR-0039).
 _Avoid_: pid 파일, 잠금 표식
 
 **프로세스 크래시 내구성(Process crash durability)**:
@@ -19,7 +19,7 @@ _Avoid_: pid 파일, 잠금 표식
 _Avoid_: 내구성 수준, synchronous, 영속성 모드, fsync 설정
 
 **스냅샷(Snapshot)**:
-실행 중인 SQLite 저장소의 일관되고 완전한 사본을 새 파일 하나로 만든 것. `Smq.snapshot(Path)`가 자바 락을 쥔 채 `VACUUM INTO`로 만들며, 외부 SQLite 도구로 열 수 있다. 그동안 다른 연산이 멈추고, 이미 있는 파일은 덮어쓰지 않는다(ADR-0013).
+실행 중인 SQLite 저장소의 일관되고 완전한 사본을 새 파일 하나로 만든 것. `Smq.snapshot(Path)`가 조금씩 복사해 만들며, 외부 SQLite 도구로 열 수 있다. 다른 연산은 복사하는 사이에 돌고, 사본은 복사가 끝난 때의 상태다. 이미 있는 파일은 덮어쓰지 않는다(ADR-0039).
 _Avoid_: 백업, 덤프
 
 **큐(Queue)**:

@@ -83,6 +83,10 @@ try (var listener = queue.listen(ListenerOptions.defaults(), message -> process(
 
 꺼내는 중에 저장소 오류가 나면 리스너는 결과 관찰자에 알리고 잠시 뒤 다시 꺼낸다. `Smq`를 닫으면 리스너도 알림 없이 끝난다. 그때 처리 중이던 메시지는 정산하지 못하고 다시 전달될 수 있으며, 이 실패는 `onError`로 알린다. `stop()`은 종료만 요청하고 진행 중인 처리를 기다리지 않는다. 콜백 안에서 부른 `close()`도 같다. 비동기 핸들러가 돌려주는 `CompletionStage` 안에서는 `work.thenRun(listener::stop)`처럼 `stop()`을 부른다. 거기서 `close()`를 부르면 stage와 `close()`가 서로 기다려 끝나지 않는다.
 
+종료 시간이 정해져 있으면 `listener.close(Duration.ofSeconds(20))`처럼 시간 제한을 준다. 그 안에 모두 끝나면 `true`다. 시간이 지나면 리스 연장을 멈추고, 남은 핸들러를 인터럽트하고, `false`를 돌려준다. `listen`과 `listenAsync`는 인터럽트로 실패한 메시지를 지연 없이 돌려준다. `listenChunks`의 메시지는 리스가 끝나면 다시 전달된다. `false`를 받으면 `Smq`를 닫기 전에 `close(Duration.ofSeconds(1))`처럼 한 번 더 불러 메시지를 돌려줄 시간을 준다.
+
+인터럽트를 무시하는 핸들러는 계속 돌면서 JVM을 살려 두고, 그 메시지는 리스가 끝나면 다시 전달된다. `listenAsync`는 stage를 더 기다리지 않고 메시지를 돌려주므로, stage가 아직 도는 동안 같은 메시지가 다시 전달될 수 있다. `false`를 받은 뒤의 `close()`는 남은 핸들러가 끝날 때까지 기다린다. try-with-resources도 `close()`를 부르므로 이때는 쓰지 않는다. [ADR 0033](docs/adr/0033-listener-close-with-timeout-interrupts-handlers.md)
+
 ## 관찰과 스냅샷
 
 `queue.counts()`는 `ready`, `leased`, `delayed` 수를 돌려준다. 시각을 보지 않고 기록된 상태 전환을 따라 센 근사값이므로, 기한이 지난 리스와 끝난 지연은 다음에 꺼낼 때 반영된다. [ADR 0018](docs/adr/0018-counts-is-an-approximation-from-recorded-transitions.md)

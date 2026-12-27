@@ -143,7 +143,10 @@ class QueueListenerSharedPullTest {
             errors = new CopyOnWriteArrayList<>();
             observer = new ListenerObserver() {
                 @Override
-                public void onError(final @NonNull Throwable error) {
+                public void onError(
+                        final @NonNull String name,
+                        final @NonNull List<MessageId> messages,
+                        final @NonNull Throwable error) {
                     errors.add(error.getClass());
                 }
             };

@@ -3,6 +3,7 @@ package io.github.ppzxc.smq.verification;
 import io.github.ppzxc.smq.Chunk;
 import io.github.ppzxc.smq.ListenerObserver;
 import io.github.ppzxc.smq.ListenerOptions;
+import io.github.ppzxc.smq.MessageId;
 import io.github.ppzxc.smq.Outcome;
 import io.github.ppzxc.smq.Outcomes;
 import io.github.ppzxc.smq.OutgoingMessage;
@@ -150,7 +151,7 @@ final class ConcurrentLoad {
                     }
 
                     @Override
-                    public void onError(final Throwable error) {
+                    public void onError(final String name, final List<MessageId> messages, final Throwable error) {
                         fail(String.valueOf(error));
                     }
                 });

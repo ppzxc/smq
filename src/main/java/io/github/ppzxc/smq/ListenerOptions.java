@@ -42,17 +42,12 @@ public record ListenerOptions(
     }
 
     public ListenerOptions(final int concurrency, final int chunkSize, final Duration fixedRetryDelay) {
-        this(concurrency, chunkSize, fixedRetryDelay, Duration.ofSeconds(30), ListenerObserver.ignoring());
+        this(concurrency, chunkSize, fixedRetryDelay, Duration.ofSeconds(30), ListenerObserver.logging());
     }
 
     public static ListenerOptions defaults() {
         return new ListenerOptions(
-                1,
-                1,
-                Duration.ofSeconds(1),
-                Duration.ofMinutes(5),
-                Duration.ofSeconds(30),
-                ListenerObserver.ignoring());
+                1, 1, Duration.ofSeconds(1), Duration.ofMinutes(5), Duration.ofSeconds(30), ListenerObserver.logging());
     }
 
     Duration retryDelayAfter(final int deliveryCount) {

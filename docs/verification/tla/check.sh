@@ -1,6 +1,6 @@
 #!/bin/sh
 # Model-check the SQLite lease protocol (SqliteLease.tla) with TLC.
-# Usage: docs/verification/tla/check.sh [sac|shared|all]   (default: all)
+# Usage: docs/verification/tla/check.sh [sac|redrive|shared|all]   (default: all)
 # Exit status is non-zero when any invariant is violated or TLC does not
 # report "Model checking completed. No error has been found.".
 set -eu
@@ -71,7 +71,8 @@ run() {
 
 case "${1:-all}" in
     sac) run SqliteLeaseSac ;;
+    redrive) run SqliteLeaseSacRedrive ;;
     shared) run SqliteLeaseShared ;;
-    all) run SqliteLeaseSac && run SqliteLeaseShared ;;
-    *) echo "usage: $0 [sac|shared|all]" >&2; exit 2 ;;
+    all) run SqliteLeaseSac && run SqliteLeaseSacRedrive && run SqliteLeaseShared ;;
+    *) echo "usage: $0 [sac|redrive|shared|all]" >&2; exit 2 ;;
 esac

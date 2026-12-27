@@ -21,6 +21,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -553,6 +554,37 @@ abstract class StorageContractDeadLetterTest {
                 .messages()
                 .size();
         Assertions.assertEquals(2, assertionValue3Argument2, "Size should match the expected value.");
+    }
+
+    @Test
+    @DisplayName("재투입한 정산은 메시지를 옮긴 원래 큐를 알린다")
+    void redrivingReportsTheOriginalQueue() {
+        final List<Optional<String>> destinations;
+        final PullResult dead;
+        destinations = new ArrayList<>();
+        dead = this.leaseDeadLetter();
+        this.storage.settle(
+                requireNonNull(dead.token()),
+                List.of(new Disposition(dead.messages().getFirst().id(), Kind.REDRIVE)),
+                InstantSource.fixed(T0),
+                destinations::add);
+        Assertions.assertEquals(
+                List.of("q"),
+                destinations.stream().map(name -> name.orElse("q")).toList(),
+                "Consumers of the original queue should be woken.");
+    }
+
+    private PullResult leaseDeadLetter() {
+        final PullResult pulled;
+        this.storage.declare("dead", QueueOptions.defaults());
+        this.storage.declare("q", QueueOptions.defaults().deadLetterQueue("dead"));
+        this.storage.publish("q", List.of(message(1)), InstantSource.fixed(T0));
+        pulled = this.storage.pull("q", 1, LEASE, InstantSource.fixed(T0));
+        this.storage.settle(
+                requireNonNull(pulled.token()),
+                List.of(new Disposition(pulled.messages().getFirst().id(), Kind.REJECT)),
+                InstantSource.fixed(T0));
+        return this.storage.pull("dead", 1, LEASE, InstantSource.fixed(T0));
     }
 
     private PullResult leaseDelayedMessage() {

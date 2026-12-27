@@ -2,7 +2,6 @@ package io.github.ppzxc.smq.storage.memory;
 
 import io.github.ppzxc.smq.Message;
 import io.github.ppzxc.smq.MessageId;
-import io.github.ppzxc.smq.NoDeadLetterQueueException;
 import io.github.ppzxc.smq.Outcome;
 import io.github.ppzxc.smq.OutgoingMessage;
 import io.github.ppzxc.smq.QueueCounts;
@@ -69,6 +68,13 @@ public final class MemoryStorage implements Storage {
             origin = new DeadLetters.Origin(originalQueue, id, message.headers(), deliveryCount);
             return new Entry(
                     newId, new OutgoingMessage(message.payload(), DeadLetters.headers(origin, reason, now)), now);
+        }
+
+        Entry redriven(final MessageId newId, final Instant now) {
+            return new Entry(
+                    newId,
+                    new OutgoingMessage(message.payload(), DeadLetters.withoutDeadLetterHeaders(message.headers())),
+                    now);
         }
     }
 
@@ -365,7 +371,7 @@ public final class MemoryStorage implements Storage {
             final List<@Nullable Instant> availableAt;
             final List<Result> results;
             now = clock.instant();
-            requireDeadLetterQueues(token, items);
+            requireDestinations(token, items);
             availableAt = new ArrayList<>(items.size());
             for (final Disposition d : items) {
                 availableAt.add(d.kind() == Disposition.Kind.NACK ? d.availableAt(now) : null);
@@ -380,17 +386,15 @@ public final class MemoryStorage implements Storage {
         }
     }
 
-    private void requireDeadLetterQueues(final LeaseToken token, final List<Disposition> items) {
+    private void requireDestinations(final LeaseToken token, final List<Disposition> items) {
         for (final Disposition d : items) {
             final Located found;
-            if (d.kind() != Disposition.Kind.REJECT) {
+            if (!d.kind().movesMessage()) {
                 continue;
             }
             found = locate(d.id());
-            if (found != null
-                    && holds(found.entry, token)
-                    && declarations.require(found.queue).deadLetterQueue().isEmpty()) {
-                throw new NoDeadLetterQueueException(found.queue);
+            if (found != null && holds(found.entry, token)) {
+                declarations.destination(d.kind(), found.queue, found.entry.message.headers());
             }
         }
     }
@@ -404,16 +408,18 @@ public final class MemoryStorage implements Storage {
         }
         switch (d.kind()) {
             case ACK -> found.messages.remove(d.id().value());
-            case REJECT -> {
-                final String dlq;
-                final long id;
+            case REJECT, REDRIVE -> {
+                final String destination;
+                final MessageId id;
                 final Entry moved;
                 found.messages.remove(d.id().value());
-                dlq = declarations.require(found.queue).deadLetterQueue().orElseThrow();
-                id = nextMessageId;
+                destination = declarations.destination(d.kind(), found.queue, found.entry.message.headers());
+                id = new MessageId(nextMessageId);
                 nextMessageId++;
-                moved = found.entry.deadLettered(new MessageId(id), found.queue, DeadLetters.Reason.REJECTED, now);
-                require(dlq).put(moved.id.value(), moved);
+                moved = d.kind() == Disposition.Kind.REJECT
+                        ? found.entry.deadLettered(id, found.queue, DeadLetters.Reason.REJECTED, now)
+                        : found.entry.redriven(id, now);
+                require(destination).put(moved.id.value(), moved);
             }
             case NACK -> {
                 found.entry.leaseToken = null;

@@ -4,6 +4,7 @@ import io.github.ppzxc.smq.MessageId;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 public final class DeadLetters {
 
@@ -14,6 +15,9 @@ public final class DeadLetters {
     public static final String REASON = "smq-reason";
 
     public static final int MAX_MOVES_PER_PULL = 100;
+
+    private static final Set<String> HEADERS =
+            Set.of(ORIGINAL_QUEUE, ORIGINAL_MESSAGE_ID, LAST_DELIVERY_COUNT, MOVED_AT, REASON);
 
     public enum Reason {
         REJECTED("rejected"),
@@ -48,5 +52,21 @@ public final class DeadLetters {
         headers.put(MOVED_AT, movedAt.toString());
         headers.put(REASON, reason.value());
         return headers;
+    }
+
+    public static String originalQueue(final Map<String, String> headers) {
+        final String queue;
+        queue = headers.get(ORIGINAL_QUEUE);
+        if (queue == null) {
+            throw new IllegalArgumentException("message has no " + ORIGINAL_QUEUE + " header");
+        }
+        return queue;
+    }
+
+    public static Map<String, String> withoutDeadLetterHeaders(final Map<String, String> headers) {
+        final Map<String, String> original;
+        original = new LinkedHashMap<>(headers);
+        original.keySet().removeAll(HEADERS);
+        return original;
     }
 }

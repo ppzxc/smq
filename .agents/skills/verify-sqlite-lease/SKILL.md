@@ -54,7 +54,7 @@ The model does not cover:
 
 ## Coverage and sync
 
-Last confirmed in sync at commit **6706327**.
+Last confirmed in sync at commit **a354734**.
 
 | Code (`src/main/java/io/github/ppzxc/smq/storage/sqlite/`) | Model operator |
 |---|---|
@@ -75,7 +75,7 @@ Last confirmed in sync at commit **6706327**.
 ### Check whether the model needs another look
 
 ```sh
-git diff --stat 6706327 -- \
+git diff --stat a354734 -- \
   src/main/java/io/github/ppzxc/smq/storage/sqlite/SqliteStorage.java \
   src/main/java/io/github/ppzxc/smq/storage/sqlite/SqlitePull.java \
   src/main/java/io/github/ppzxc/smq/storage/sqlite/SqliteQueues.java \

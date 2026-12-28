@@ -120,8 +120,9 @@ Portal에 올린 JAR의 manifest에는 `Smq-Release-*` 값이 들어간다. 그�
 version=0.1.0
 directory="io/github/ppzxc/smq/$version"
 token=$(printf '%s:%s' "$CENTRAL_USERNAME" "$CENTRAL_PASSWORD" | base64 | tr -d '\n')
+rm -rf build/candidate
 for extension in pom module jar; do
-  curl -fsS --create-dirs -o "build/candidate/$directory/smq-$version.$extension" \
+  curl -fsSL --create-dirs -o "build/candidate/$directory/smq-$version.$extension" \
     -H "Authorization: Bearer $token" \
     "https://central.sonatype.com/api/v1/publisher/deployments/download/$directory/smq-$version.$extension"
 done
@@ -132,7 +133,9 @@ docs/verification/check-published-artifact.sh
 sha256sum "build/candidate/$directory/smq-$version.jar"
 ```
 
-Windows에서는 Git Bash에서 `SMQ_CONSUMER_REPO`를 `file:///D:/smq/build/candidate` 같은 URI로 지정한다.
+이전 후보가 남아 있으면 내려받기가 실패해도 옛 JAR로 검사가 통과한다. 그래서 `build/candidate`를 먼저 지운다.
+
+Windows에서는 Git Bash를 쓴다. 먼저 `export TMPDIR=$(cygpath -m /tmp)`를 실행하고, 위 명령의 `SMQ_CONSUMER_REPO`를 `"file:///$(pwd -W)/build/candidate"`로 바꾼다.
 
 ## 공개 전 검증
 

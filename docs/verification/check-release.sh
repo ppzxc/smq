@@ -22,7 +22,7 @@ mkdir -p "$report_dir"
 ./gradlew check --no-daemon --console=plain
 
 for ((round = 1; round <= crash_rounds; round++)); do
-  ./gradlew cleanTest test --tests 'io.github.ppzxc.smq.SqliteSigkillTest' --no-daemon --console=plain
+  ./gradlew cleanTest test --no-build-cache --tests 'io.github.ppzxc.smq.SqliteSigkillTest' --no-daemon --console=plain
 done
 
 ./gradlew soak \

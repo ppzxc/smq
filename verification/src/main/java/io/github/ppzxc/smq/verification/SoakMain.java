@@ -40,6 +40,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
@@ -93,13 +94,14 @@ public final class SoakMain {
         private final ScheduledExecutorService samplers = Executors.newSingleThreadScheduledExecutor();
         private final ScheduledExecutorService snapshotters = Executors.newSingleThreadScheduledExecutor();
         private final ExecutorService producers = Executors.newFixedThreadPool(PRODUCERS);
-        private final ExecutorService consumers = Executors.newFixedThreadPool(CONSUMERS);
+        private final ExecutorService consumers = Executors.newFixedThreadPool(CONSUMERS + 1);
         private final List<ScheduledFuture<?>> scheduled = new ArrayList<>();
         private final AtomicLong nextSequence = new AtomicLong();
         private final AtomicLong published = new AtomicLong();
         private final AtomicLong acked = new AtomicLong();
         private final AtomicLong rejected = new AtomicLong();
         private final AtomicLong nacked = new AtomicLong();
+        private final AtomicLong deadLettered = new AtomicLong();
         private final AtomicLong expectedDead = new AtomicLong();
         private final AtomicLong stale = new AtomicLong();
         private final AtomicLong snapshotAttempts = new AtomicLong();
@@ -110,7 +112,6 @@ public final class SoakMain {
         private final List<String> violations = new CopyOnWriteArrayList<>();
         private final List<ResourceSample> samples = new CopyOnWriteArrayList<>();
         private String integrity = "not-run";
-        private long deadLettered;
         private QueueCounts finalWork = new QueueCounts(-1, -1, -1);
         private QueueCounts finalDlq = new QueueCounts(-1, -1, -1);
         private final Instant startedAt = Instant.now();
@@ -149,7 +150,7 @@ public final class SoakMain {
                     pass,
                     published.get(),
                     acked.get(),
-                    deadLettered,
+                    deadLettered.get(),
                     stale.get(),
                     integrity));
             return pass;
@@ -173,8 +174,9 @@ public final class SoakMain {
                     producers.execute(() -> guarded(Executors.callable(() -> produce(work))));
                 }
                 for (int i = 0; i < CONSUMERS; i++) {
-                    consumers.execute(() -> guarded(Executors.callable(() -> consume(work))));
+                    consumers.execute(() -> guarded(Executors.callable(() -> consume(work, this::settleByPolicy))));
                 }
+                consumers.execute(() -> guarded(Executors.callable(() -> consume(dlq, this::settleDead))));
                 Thread.sleep(Duration.ofSeconds(durationSeconds));
                 running.set(false);
                 shutdown(producers, 10L, "producers");
@@ -182,14 +184,14 @@ public final class SoakMain {
                 snapshotters.shutdownNow();
                 awaitTermination(snapshotters, 5L, "snapshotters");
                 drain(work);
-                deadLettered = drainDlq(dlq);
+                drainDlq(dlq);
                 finalWork = work.counts();
                 finalDlq = dlq.counts();
                 sample();
                 samplers.shutdownNow();
                 awaitTermination(samplers, 5L, "samplers");
             }
-            return deadLettered;
+            return deadLettered.get();
         }
 
         private void produce(final Queue queue) {
@@ -214,13 +216,13 @@ public final class SoakMain {
             }
         }
 
-        private void consume(final Queue queue) {
+        private void consume(final Queue queue, final BiConsumer<Queue, Chunk> settle) {
             try {
                 while (running.get()) {
                     final Chunk chunk;
                     chunk = queue.pull(CHUNK_SIZE, Duration.ofMillis(100), LEASE);
                     if (!chunk.isEmpty()) {
-                        settleByPolicy(queue, chunk);
+                        settle.accept(queue, chunk);
                     }
                 }
             } catch (InterruptedException error) {
@@ -258,37 +260,36 @@ public final class SoakMain {
             violations.add("work queue drain timed out");
         }
 
-        private long drainDlq(final Queue queue) throws InterruptedException {
+        private void drainDlq(final Queue queue) throws InterruptedException {
             final long deadline;
-            long count;
             int emptyPolls;
-            count = 0L;
             emptyPolls = 0;
             deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
             while (System.nanoTime() < deadline) {
                 final Chunk chunk;
-                final Outcomes outcomes;
                 chunk = queue.pull(CHUNK_SIZE, Duration.ofMillis(50), LEASE);
                 if (chunk.isEmpty()) {
                     final QueueCounts counts;
                     counts = queue.counts();
                     if (isDrained(counts)) {
-                        return count;
+                        return;
                     }
                     emptyPolls++;
                     if (emptyPolls > 100) {
                         violations.add("dead letter queue did not drain: " + counts);
-                        return count;
+                        return;
                     }
                     continue;
                 }
                 emptyPolls = 0;
-                count += chunk.messages().size();
-                outcomes = queue.settle(chunk.ackAll());
-                recordOutcomes(outcomes, chunk.messages());
+                settleDead(queue, chunk);
             }
             violations.add("dead letter queue drain timed out");
-            return count;
+        }
+
+        private void settleDead(final Queue queue, final Chunk chunk) {
+            recordOutcomes(queue.settle(chunk.ackAll()), chunk.messages());
+            deadLettered.addAndGet(chunk.messages().size());
         }
 
         private void settleByPolicy(final Queue queue, final Chunk chunk) {
@@ -393,12 +394,12 @@ public final class SoakMain {
             if (!isDrained(finalDlq)) {
                 violations.add("final dead letter counts=" + finalDlq);
             }
-            if (published.get() != acked.get() + deadLettered) {
+            if (published.get() != acked.get() + deadLettered.get()) {
                 violations.add("published=" + published.get() + " acked=" + acked.get() + " deadLettered="
-                        + deadLettered);
+                        + deadLettered.get());
             }
-            if (deadLettered != expectedDead.get()) {
-                violations.add("deadLettered=" + deadLettered + " expected=" + expectedDead.get());
+            if (deadLettered.get() != expectedDead.get()) {
+                violations.add("deadLettered=" + deadLettered.get() + " expected=" + expectedDead.get());
             }
             if (stale.get() != 0L) {
                 violations.add("stale=" + stale.get());
@@ -443,7 +444,7 @@ public final class SoakMain {
                     rejected.get(),
                     nacked.get(),
                     stale.get(),
-                    deadLettered,
+                    deadLettered.get(),
                     expectedDead.get(),
                     snapshotAttempts.get(),
                     snapshotCount.get(),

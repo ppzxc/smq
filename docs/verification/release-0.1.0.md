@@ -110,16 +110,43 @@ docs/verification/check-published-artifact.sh
 
 이미 올린 RC를 검사하려면 `SMQ_CONSUMER_REPO`와 `SMQ_CONSUMER_VERSION`을 지정한다. 상대 파일 경로는 저장소 루트 기준으로 해석한다. `SMQ_CONSUMER_REPO`에는 RC 아티팩트가 있는 저장소만 지정한다.
 
+### Portal 후보
+
+Portal에 올린 JAR의 manifest에는 `Smq-Release-*` 값이 들어간다. 그래서 `check-release.sh`가 검사한 로컬 JAR과 SHA-256이 다르다. 업로드가 끝나고 배포가 `VALIDATED`가 되면 후보를 내려받아 다시 검사한다.
+
+`CENTRAL_USERNAME`과 `CENTRAL_PASSWORD`에 Portal 사용자 토큰을 넣고 저장소 루트에서 실행한다.
+
+```sh
+version=0.1.0
+directory="io/github/ppzxc/smq/$version"
+token=$(printf '%s:%s' "$CENTRAL_USERNAME" "$CENTRAL_PASSWORD" | base64 | tr -d '\n')
+rm -rf build/candidate
+for extension in pom module jar; do
+  curl -fsSL --create-dirs -o "build/candidate/$directory/smq-$version.$extension" \
+    -H "Authorization: Bearer $token" \
+    "https://central.sonatype.com/api/v1/publisher/deployments/download/$directory/smq-$version.$extension"
+done
+SMQ_CONSUMER_REPO=build/candidate \
+SMQ_CONSUMER_VERSION="$version" \
+SMQ_ARTIFACT_REPORT=build/candidate/published-artifact.txt \
+docs/verification/check-published-artifact.sh
+sha256sum "build/candidate/$directory/smq-$version.jar"
+```
+
+이전 후보가 남아 있으면 내려받기가 실패해도 옛 JAR로 검사가 통과한다. 그래서 `build/candidate`를 먼저 지운다.
+
+Windows에서는 Git Bash를 쓴다. 먼저 `export TMPDIR=$(cygpath -m /tmp)`를 실행하고, 위 명령의 `SMQ_CONSUMER_REPO`를 `"file:///$(pwd -W)/build/candidate"`로 바꾼다.
+
 ## 공개 전 검증
 
 Maven Central Portal에서 Publish를 누르기 전에 아래 항목을 검증한다.
 
 1. 릴리스 커밋의 Linux CI, Windows CI, 일일 변이 테스트가 통과했다.
 2. `0.1.0` 릴리스 PR이 `api-break-approved` 변경을 기록했다.
-3. RC 아티팩트가 Linux와 Windows의 배포 아티팩트 검사를 통과했다.
+3. 내려받은 Portal 후보가 Linux와 Windows의 배포 아티팩트 검사를 통과했다.
 4. soak 결과가 24시간 이상이고 리소스 누수가 없다.
 5. benchmark 결과가 세 번 있고 기준선을 검토했다.
 6. 릴리스 노트에 지원 범위, 알려진 제한, 업그레이드 안내가 있다.
-7. SBOM과 아티팩트 체크섬을 릴리스 증거에 보관했다. `published-artifact.txt`의 SHA-256이 Portal에 올린 후보의 JAR 체크섬과 같다.
+7. SBOM과 아티팩트 체크섬을 릴리스 증거에 보관했다. Portal 후보를 검사한 `published-artifact.txt`의 SHA-256이 후보 JAR의 체크섬과 같다.
 
 공개 뒤 커밋에 태그를 만들고 GitHub Release를 만든다. 릴리스 노트에 증거 파일 경로를 적는다.

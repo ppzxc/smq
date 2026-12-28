@@ -32,6 +32,20 @@ jobs:
         shell: bash
         run: ./gradlew check --continue --no-daemon --stacktrace
 
+      - name: 배포 아티팩트 검사
+        shell: bash
+        env:
+          SMQ_ARTIFACT_REPORT: build/reports/published-artifact.txt
+        run: |
+          TMPDIR=$(cygpath -m "$RUNNER_TEMP") docs/verification/check-published-artifact.sh
+          test "$(grep -cE ' sha256=[0-9a-f]{64} ' "$SMQ_ARTIFACT_REPORT")" -eq 2
+
+      - name: 배포 아티팩트 검사 결과 업로드
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-published-artifact
+          path: build/reports/published-artifact.txt
+
       - name: PMD 리포트 업로드
         if: always()
         uses: actions/upload-artifact@v7

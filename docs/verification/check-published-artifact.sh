@@ -150,7 +150,7 @@ for mode in classpath module; do
     echo "$mode consumer did not report a readable smq JAR path: $jar_path" >&2
     exit 1
   fi
-  sha256=$(sha256sum "$jar_path" | awk '{print $1}')
+  sha256=$(sha256sum <"$jar_path" | awk '{print $1}')
   line="mode=$mode version=$version sha256=$sha256 jar=$jar_path"
   printf '%s\n' "$line"
   if [[ -n "$artifact_report" ]]; then

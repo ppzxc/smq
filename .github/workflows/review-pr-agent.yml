@@ -1,0 +1,51 @@
+name: Review / PR-Agent
+
+on:
+  # pull_request_target은 쓰지 않는다. 외부인이 PR을 여는 것만으로 API 크레딧이 소모된다.
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-agent:
+    # 저장소가 공개라서 댓글 명령은 OWNER·MEMBER·COLLABORATOR만 실행한다.
+    # fork PR은 secret을 받지 못하므로 자동 리뷰를 건너뛴다.
+    if: >-
+      (github.event_name == 'pull_request' &&
+      github.event.sender.type != 'Bot' &&
+      github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'issue_comment' &&
+      github.event.issue.pull_request &&
+      startsWith(github.event.comment.body, '/') &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      # 0.51.0-github_action. action.yaml은 rolling 이미지를 받으므로 이미지 digest를 직접 고정한다.
+      - uses: docker://pragent/pr-agent@sha256:94c7134dc1d6addde4e3d62738d6076996e3cf0ef561fc5e15eb72d46667e2dd
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Deploy는 OpenAI 호환 API이다. openai/ 접두사는 LiteLLM의 라우팅용이라 API에는 전달되지 않는다.
+          OPENAI_KEY: ${{ secrets.DEPLOY_API_KEY }}
+          OPENAI.API_BASE: https://api.deploy.com/api/v1
+          config.model: openai/zai-org/glm-5.3-flash
+          config.fallback_models: "[]"
+          config.custom_model_max_tokens: "1000000"
+          # 이 모델은 reasoning을 끌 수 없다(low·high·max). 62KB diff가 low에서 1분 이내, high에서 약 2분 30초였다.
+          config.reasoning_effort: low
+          config.additional_reasoning_effort_models: '["zai-org/glm-5.3-flash"]'
+          # 큰 diff는 기본 120초를 넘을 수 있다. 재시도까지 하면 job의 15분을 넘을 수 있어 한 번만 시도한다.
+          config.ai_timeout: "600"
+          config.retry_same_model_on_timeout: "false"
+          config.response_language: ko-KR
+          config.custom_comment_footer: "**검증하고 수용하라.** 이 리뷰는 틀릴 수 있습니다. 지적마다 코드나 실행 결과로 확인한 뒤 맞는 것만 수정하고, 나머지는 근거를 답글로 남기세요."
+          github_action_config.auto_review: "true"
+          github_action_config.auto_describe: "false"

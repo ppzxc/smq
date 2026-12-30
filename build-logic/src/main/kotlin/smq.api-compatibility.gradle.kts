@@ -62,7 +62,7 @@ class SourceIncompatibleRule : AbstractRecordingSeenMembers() {
         else Violation.error(member, "Not source compatible")
 }
 
-val apiBaselineVersion = providers.gradleProperty("apiBaselineVersion").orElse("0.0.1").get()
+val apiBaselineVersion = providers.gradleProperty("apiBaselineVersion").orElse("0.1.0").get()
 val releasedBaselineJar = layout.buildDirectory.file("api-baseline/smq-$apiBaselineVersion.jar")
 val downloadApiBaseline = tasks.register("downloadApiBaseline") {
     outputs.file(releasedBaselineJar)

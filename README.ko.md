@@ -56,7 +56,7 @@ void main() throws InterruptedException {
 - `singleActiveConsumer(true)`는 한 번에 청크 하나만 리스한다. 메시지 순서가 중요할 때 쓴다. 지연 중인 메시지가 있으면 그 뒤의 메시지도 지연이 끝날 때까지 기다린다.
 - `maxMessages(limit)`는 큐에 둘 수 있는 최대 메시지 수를 지정한다. 리스 중인 메시지와 지연된 메시지도 센다. 기본값은 무제한이다. [ADR 0038](docs/adr/0038-a-full-queue-refuses-publishes.md)
 
-발행하면 큐의 메시지 수가 `maxMessages` 한도를 넘는 경우, smq는 `QueueFullException`을 던지고 메시지를 하나도 저장하지 않는다. 동시에 발행하면 한도를 넘을 수 있다. 초과분은 커밋 하나에 담긴 메시지 수 이하다. dead letter 큐로 옮기기와 재투입은 한도를 무시한다.
+발행으로 큐의 메시지 수가 `maxMessages` 한도를 넘게 되면, smq는 `QueueFullException`을 던지고 메시지를 하나도 저장하지 않는다. 동시에 발행하면 한도를 넘을 수 있다. 초과분은 커밋 하나에 담긴 메시지 수 이하다. dead letter 큐로 옮기기와 재투입은 한도를 무시한다.
 
 ### 옵션 변경
 

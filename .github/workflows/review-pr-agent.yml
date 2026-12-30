@@ -14,9 +14,11 @@ jobs:
   pr-agent:
     # 저장소가 공개라서 댓글 명령은 OWNER·MEMBER·COLLABORATOR만 실행한다.
     # fork PR은 secret을 받지 못하므로 자동 리뷰를 건너뛴다.
+    # draft PR은 비용을 아끼려고 건너뛰고 ready_for_review에서 리뷰한다. 댓글 명령은 draft에서도 동작한다.
     if: >-
       (github.event_name == 'pull_request' &&
       github.event.sender.type != 'Bot' &&
+      !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository) ||
       (github.event_name == 'issue_comment' &&
       github.event.issue.pull_request &&
@@ -47,5 +49,7 @@ jobs:
           config.retry_same_model_on_timeout: "false"
           config.response_language: ko-KR
           config.custom_comment_footer: "**검증하고 수용하라.** 이 리뷰는 틀릴 수 있습니다. 지적마다 코드나 실행 결과로 확인한 뒤 맞는 것만 수정하고, 나머지는 근거를 답글로 남기세요."
+          # 인라인 코멘트에는 footer의 검증 요청이 붙지 않으므로 지적을 요약 코멘트에만 남긴다.
+          pr_reviewer.inline_key_issues: "false"
           github_action_config.auto_review: "true"
           github_action_config.auto_describe: "false"

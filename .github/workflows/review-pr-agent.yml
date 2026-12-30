@@ -39,6 +39,9 @@ jobs:
           config.model: openai/deepseek/deepseek-v4.1-flash-eco
           config.fallback_models: "[]"
           config.custom_model_max_tokens: "1000000"
+          # 이 모델은 reasoning을 켜면 응답이 수 분 걸려 PR-Agent의 120초 제한을 넘는다. low도 마찬가지라서 끈다.
+          config.reasoning_effort: none
+          config.additional_reasoning_effort_models: '["deepseek/deepseek-v4.1-flash-eco"]'
           config.response_language: ko-KR
           github_action_config.auto_review: "true"
           github_action_config.auto_describe: "false"

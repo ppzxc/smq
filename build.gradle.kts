@@ -102,6 +102,7 @@ tasks.test {
     inputs.files(
         "AGENTS.md",
         "README.md",
+        "README.ko.md",
         "GLOSSARY.md",
         fileTree("docs"),
         fileTree(".agents"),

@@ -99,6 +99,7 @@ class DocumentationPolicyTest {
         files = new ArrayList<>();
         files.add(ROOT.resolve("AGENTS.md"));
         files.add(ROOT.resolve("README.md"));
+        files.add(ROOT.resolve("README.ko.md"));
         try (Stream<Path> adrs = Files.list(ROOT.resolve("docs/adr"))) {
             adrs.filter(path -> path.toString().endsWith(".md")).forEach(files::add);
         }
@@ -181,7 +182,7 @@ class DocumentationPolicyTest {
     private static List<Path> markdownFiles() throws IOException {
         final List<Path> files;
         files = new ArrayList<>();
-        for (final String root : List.of("AGENTS.md", "README.md", "GLOSSARY.md", "docs", ".agents")) {
+        for (final String root : List.of("AGENTS.md", "README.md", "README.ko.md", "GLOSSARY.md", "docs", ".agents")) {
             final Path path;
             path = ROOT.resolve(root);
             if (Files.isRegularFile(path)) {

@@ -36,13 +36,13 @@ jobs:
           # Deploy는 OpenAI 호환 API이다. openai/ 접두사는 LiteLLM의 라우팅용이라 API에는 전달되지 않는다.
           OPENAI_KEY: ${{ secrets.DEPLOY_API_KEY }}
           OPENAI.API_BASE: https://api.deploy.com/api/v1
-          config.model: openai/deepseek-ai/deepseek-v4.1-flash-1214
+          config.model: openai/zai-org/glm-5.3-flash
           config.fallback_models: "[]"
           config.custom_model_max_tokens: "1000000"
-          # 62KB diff가 low에서 약 3분, 기본값 high에서는 400초 넘게 걸렸다.
+          # 이 모델은 reasoning을 끌 수 없다(low·high·max). 62KB diff가 low에서 1분 이내, high에서 약 2분 30초였다.
           config.reasoning_effort: low
-          config.additional_reasoning_effort_models: '["deepseek-ai/deepseek-v4.1-flash-1214"]'
-          # 기본 120초는 모자란다. 재시도까지 하면 job의 15분을 넘을 수 있어 한 번만 시도한다.
+          config.additional_reasoning_effort_models: '["zai-org/glm-5.3-flash"]'
+          # 큰 diff는 기본 120초를 넘을 수 있다. 재시도까지 하면 job의 15분을 넘을 수 있어 한 번만 시도한다.
           config.ai_timeout: "600"
           config.retry_same_model_on_timeout: "false"
           config.response_language: ko-KR
